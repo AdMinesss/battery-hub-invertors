@@ -89,57 +89,40 @@ const trayDrawScript = (size, fill, color, charging, offline) => `
 })()
 `;
 
-// A device glyph (a 20-unit Fluent path from src/renderer/icons.js) on the left and an upright
-// battery on the right, filled from the bottom, with the same colours and charging bolt.
+// A big device glyph (a 20-unit Fluent path from src/renderer/icons.js) with a level bar under it,
+// in the same colours, and a bolt in the corner while charging.
 const trayKindScript = (size, glyph, fill, color, charging, offline) => `
 (() => {
   const s = ${size};
   const c = document.createElement('canvas'); c.width = s; c.height = s;
   const x = c.getContext('2d');
-  const shell = ${offline ? "'rgba(255,255,255,0.55)'" : "'#ffffff'"};
+  const ink = ${offline ? "'rgba(255,255,255,0.55)'" : "'#ffffff'"};
   x.save();
-  const g = s * 0.66 / 20;
-  x.translate(-s * 0.05, s * 0.17);
+  const g = s * 0.78 / 20;
+  x.translate(s * 0.11, -s * 0.02);
   x.scale(g, g);
-  x.fillStyle = shell;
   const shape = new Path2D(${JSON.stringify(glyph)});
-  x.fill(shape);
-  x.strokeStyle = shell; x.lineWidth = 0.7; x.lineJoin = 'round';
-  x.stroke(shape); // thicker lines, so the glyph still reads at 16px
+  x.fillStyle = ink; x.fill(shape);
+  x.strokeStyle = ink; x.lineWidth = 0.9; x.lineJoin = 'round';
+  x.stroke(shape); // thicker lines, so the picture still reads at 16px
   x.restore();
-  const round = (px, py, pw, ph, r) => {
-    x.beginPath();
-    x.moveTo(px + r, py);
-    x.arcTo(px + pw, py, px + pw, py + ph, r);
-    x.arcTo(px + pw, py + ph, px, py + ph, r);
-    x.arcTo(px, py + ph, px, py, r);
-    x.arcTo(px, py, px + pw, py, r);
-    x.closePath();
-  };
-  const bx = s * 0.63, by = s * 0.12, bw = s * 0.33, bh = s * 0.84;
-  const nubW = bw * 0.46, nubH = s * 0.06;
-  round(bx + (bw - nubW) / 2, by - nubH + s * 0.01, nubW, nubH, s * 0.02);
-  x.fillStyle = shell; x.fill();
-  x.lineWidth = s * 0.055;
-  x.strokeStyle = shell;
-  round(bx, by, bw, bh, s * 0.07);
-  x.stroke();
+  const bx = s * 0.06, by = s * 0.8, bw = s * 0.88, bh = s * 0.17, r = s * 0.06;
+  x.beginPath(); x.roundRect(bx, by, bw, bh, r);
+  x.fillStyle = 'rgba(255,255,255,0.25)'; x.fill();
   ${offline ? '' : `
-  const pad = s * 0.065;
-  const ih = bh - pad * 2, frac = Math.max(0.08, Math.min(1, ${fill} / 100));
-  round(bx + pad, by + pad + ih * (1 - frac), bw - pad * 2, ih * frac, s * 0.03);
+  x.beginPath(); x.roundRect(bx, by, bw * Math.max(0.12, Math.min(1, ${fill} / 100)), bh, r);
   x.fillStyle = ${JSON.stringify(color)}; x.fill();`}
   ${charging ? `
   const p = [[13,3],[7,13],[11,13],[10,21],[17,9],[13,9]];
-  const bs = s * 0.032;
+  const bs = s * 0.022;
   x.save();
-  x.translate(bx + bw / 2 - 12 * bs, by + bh / 2 - 12 * bs);
+  x.translate(s - 19 * bs, -2 * bs);
   x.beginPath();
   x.moveTo(p[0][0]*bs, p[0][1]*bs);
   for (let i = 1; i < p.length; i++) x.lineTo(p[i][0]*bs, p[i][1]*bs);
   x.closePath();
-  x.fillStyle = '#ffffff';
-  x.strokeStyle = ${JSON.stringify(color)}; x.lineWidth = s * 0.04; x.lineJoin = 'round';
+  x.fillStyle = ${JSON.stringify(color)};
+  x.strokeStyle = '#202020'; x.lineWidth = s * 0.04; x.lineJoin = 'round';
   x.stroke(); x.fill();
   x.restore();` : ''}
   return c.toDataURL('image/png');
