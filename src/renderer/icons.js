@@ -40,3 +40,9 @@ function deviceIconName(dev) {
 function iconSvg(name, size = 20) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="currentColor" stroke="none" aria-hidden="true"><path d="${ICON_PATHS[name]}"/></svg>`;
 }
+
+// Device types that have their own tray pictures (assets/tray/tray-<type>-<level>.png).
+const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller'];
+
+// The main process uses this file too, to pick a device's tray picture.
+if (typeof module !== 'undefined' && module.exports) module.exports = { ICON_PATHS, TRAY_KINDS, iconFor, deviceIconName };

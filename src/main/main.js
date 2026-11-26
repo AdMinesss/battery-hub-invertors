@@ -249,6 +249,7 @@ app.whenReady().then(() => {
   applyTheme();
   applyLoginItem();
   tray.setHandlers(showWindow, quitApp, (bounds) => flyout.toggle(bounds, tray.list()));
+  tray.setShowType(store.getSetting('trayShowType'));
   tray.setMode(store.getSetting('trayMode'));
   // The installer opens the window whatever the startup setting. Started hidden, there is no window
   // until it is opened from the tray.
@@ -412,6 +413,7 @@ ipcMain.handle('settings:set', (evt, patch) => {
   if ('notifyStale' in patch || 'notifyStaleDays' in patch) checkStaleReadings();
   if ('trayEnabled' in patch && !patch.trayEnabled) tray.destroyAll();
   if ('trayEnabled' in patch && patch.trayEnabled) restartPoller();
+  if ('trayShowType' in patch) tray.setShowType(patch.trayShowType);
   if ('trayMode' in patch) {
     tray.setMode(patch.trayMode);
     if (!after.trayEnabled) tray.destroyAll(); // switching mode rebuilds icons; keep them off
