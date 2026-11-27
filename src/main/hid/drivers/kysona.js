@@ -30,7 +30,8 @@ const KNOWN_VENDOR_IDS = new Set([0x3554]); // VXE
 // lists for the VXE R1 SE dongle 373b:1085), and receivers that call themselves Compx under
 // 0x25A7 and 0x260D. They're only claimed with the chip's own layout, the command collection
 // 0xFF02/0x0002 next to 0xFF04/0x0002: the same name sits on other chips (NearLink, 0xFFB1).
-const COMPX_CHIP_VENDOR_IDS = new Set([0x373b, 0x25a7, 0x260d]);
+// 0x379A is HATOR's (Quasar 3 PRO 379a:3328, issue #261: its report 8 answer 08 04 .. 5f was the real 95 %).
+const COMPX_CHIP_VENDOR_IDS = new Set([0x373b, 0x25a7, 0x260d, 0x379a]);
 const hasCollection = (logicalDevice, usagePage, usage) => logicalDevice.channels.some((c) => c.usagePage === usagePage && c.usage === usage);
 const hasCompxLayout = (logicalDevice) => hasCollection(logicalDevice, 0xff02, 0x0002) && hasCollection(logicalDevice, 0xff04, 0x0002);
 
@@ -57,7 +58,10 @@ function matches(logicalDevice) {
   if (logicalDevice.vendorId === VGN) return VGN_COMPX_PIDS.has(logicalDevice.productId) && hasCollection(logicalDevice, 0xff02, 0x0002);
   if (OTHER_BRANDS.has(idOf(logicalDevice))) return hasCollection(logicalDevice, 0xff02, 0x0002);
   if (KNOWN_VENDOR_IDS.has(logicalDevice.vendorId)) return !!findChannel(logicalDevice, USAGE_PAGE_COMMAND);
-  return COMPX_CHIP_VENDOR_IDS.has(logicalDevice.vendorId) && hasCompxLayout(logicalDevice);
+  if (COMPX_CHIP_VENDOR_IDS.has(logicalDevice.vendorId) && hasCompxLayout(logicalDevice)) return true;
+  // Redragon-style receivers with only the command collection and the answer-only 0xFF01 (25a7:fa70,
+  // issue #151). Its scan shows no feature report 8, so readSplit sends the request as a plain write.
+  return logicalDevice.vendorId === 0x25a7 && hasCollection(logicalDevice, 0xff02, 0x0002) && !!answerChannel(logicalDevice);
 }
 
 // Turn one raw frame into a reading, or null if it isn't a usable battery frame.
@@ -217,14 +221,22 @@ async function readSplit(channel, answers, tenths = false) {
   const out = await session.acquire(channel.path);
   const dev = await session.acquire(answers.path);
   await session.readQueued(answers.path, dev);
+  // Feature report 8 where the receiver has one; a plain write where it doesn't (25a7:fa70).
+  let byWrite = false;
+  const send = async (request) => {
+    if (!byWrite) {
+      try { return await session.sendFeatureReport(channel.path, out, request); } catch (e) { byWrite = true; }
+    }
+    return session.write(channel.path, out, request);
+  };
   const deadline = Date.now() + RESPONSE_TIMEOUT_MS;
   let nextPoke = 0;
   let offInARow = 0;
   let connected = null;
   while (Date.now() < deadline) {
     if (Date.now() >= nextPoke) {
-      await session.sendFeatureReport(channel.path, out, STATUS_REQUEST);
-      if (connected !== false) await session.sendFeatureReport(channel.path, out, BATTERY_REQUEST);
+      await send(STATUS_REQUEST);
+      if (connected !== false) await send(BATTERY_REQUEST);
       nextPoke = Date.now() + REPOKE_MS;
     }
     const frame = await session.read(answers.path, dev, READ_SLICE_MS);

@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Added
+- HATOR Quasar 3 PRO Wireless (379a:3328, issue #261).
+- Compx 2.4G receiver 25a7:fa70 (issue #151), asked the Redragon way by a plain write.
+
 ## [2.0.9] - 2026-11-27
 
 ### Added
