@@ -13,6 +13,7 @@ All notable changes to this project are documented here. Versions follow
 
 ### Fixed
 - Attack Shark R5 Ultra (issue #265): also asked on its other vendor collection when both 0xFFFF ones refuse.
+- VSG Aquila Fly (issue #224): on its cable it read 0-10 again (6% instead of 60%), which raised a false low-battery alert and kept it "Charging" at full. The wired read now uses the receiver's scale.
 
 ## [2.0.9] - 2026-11-27
 

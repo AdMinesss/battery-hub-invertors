@@ -73,10 +73,11 @@ function matches(logicalDevice) {
 function parseFrame(arr, tenths = false) {
   if (arr[1] !== 0x04) return null;
   if (arr[0] === 0x08) {
-    const capacity = arr[6];
+    let capacity = arr[6];
     // firmware sends a zeroed "not ready yet" frame sometimes; keep waiting for a real one
     if (!(capacity > 0 && capacity <= 100)) return null;
-    return { capacity, charging: !!arr[7], voltageMv: (arr[8] << 8) | arr[9] };
+    if (tenths && capacity <= 10) capacity *= 10;
+    return { capacity, charging: capacity < 100 && !!arr[7], voltageMv: (arr[8] << 8) | arr[9] };
   }
   if (arr[0] !== 0x09 || arr.length < 8) return null;
   let capacity = arr[6] & 0x7f;
@@ -119,9 +120,10 @@ async function readMouse(logicalDevice) {
   // a device report shows where it failed.
   const failures = [];
   const answers = answerChannel(logicalDevice);
+  const tenths = readsTenths(logicalDevice);
   for (const channel of channels) {
     try {
-      return await readFrom(channel, channel === channels[0] ? answers : null, TENTHS_RECEIVERS.has(logicalDevice.productId));
+      return await readFrom(channel, channel === channels[0] ? answers : null, tenths);
     } catch (e) {
       if (!/cannot write|could not read/i.test(e.message)) throw e;
       failures.push({ channel, error: e });
@@ -144,9 +146,9 @@ const sameBytes = (a, b) => a.length >= b.length && b.every((x, i) => a[i] === x
 
 async function readFrom(channel, answers, tenths = false) {
   if (answers && split.has(channel.path)) return readSplit(channel, answers, tenths);
-  if (featureOnly.has(channel.path)) return readByFeature(channel);
+  if (featureOnly.has(channel.path)) return readByFeature(channel, tenths);
   try {
-    return await readByInput(channel);
+    return await readByInput(channel, tenths);
   } catch (e) {
     if (!/could not read/i.test(e.message)) throw e;
     if (answers) {
@@ -160,7 +162,7 @@ async function readFrom(channel, answers, tenths = false) {
     }
     featureOnly.add(channel.path);
     try {
-      return await readByFeature(channel);
+      return await readByFeature(channel, tenths);
     } catch (featureError) {
       if (featureError.message === 'mouse is off') throw featureError;
       // Not a feature-only receiver either: report what went wrong both ways.
@@ -181,7 +183,7 @@ async function askByFeature(channel, dev, request) {
   return [];
 }
 
-async function readByFeature(channel) {
+async function readByFeature(channel, tenths = false) {
   try {
     const dev = await session.acquire(channel.path);
     const deadline = Date.now() + RESPONSE_TIMEOUT_MS;
@@ -192,7 +194,7 @@ async function readByFeature(channel) {
         if (++offInARow >= OFF_ANSWERS) throw new Error('mouse is off');
       } else {
         offInARow = 0;
-        const reading = parseFrame(await askByFeature(channel, dev, BATTERY_REQUEST));
+        const reading = parseFrame(await askByFeature(channel, dev, BATTERY_REQUEST), tenths);
         if (reading) return reading;
       }
       await sleep(REPOKE_MS);
@@ -215,6 +217,11 @@ const split = new Set();
 // checked against VSG's own software from 10 to 100%) and 25a7:fa07, the Redragon M913's receiver,
 // which dokutan/mouse_m908 reads as 0-10.
 const TENTHS_RECEIVERS = new Set([0xfa3f, 0xfa07]);
+// On its cable the mouse shows up under its own wired id, which the poller reads for the receiver's
+// card and marks with savedAs (the card's id, "vendor:product:serial"). That read keeps the
+// receiver's scale: on 2.0.9 the VSG fell back to 0-10 on the cable (issue #224).
+const tenthsId = (id) => { const [v, p] = String(id || '').split(':').map(Number); return v === 0x25a7 && TENTHS_RECEIVERS.has(p); };
+const readsTenths = (d) => TENTHS_RECEIVERS.has(d.productId) || tenthsId(d.savedAs);
 const answerChannel = (logicalDevice) => logicalDevice.channels.find((c) => c.usagePage === 0xff01) || null;
 
 async function readSplit(channel, answers, tenths = false) {
@@ -252,7 +259,7 @@ async function readSplit(channel, answers, tenths = false) {
   throw new Error('timeout waiting for battery response');
 }
 
-async function readByInput(channel) {
+async function readByInput(channel, tenths = false) {
   const dev = await session.acquire(channel.path);
   await session.readQueued(channel.path, dev); // a late reply to an old request is stale
 
@@ -273,7 +280,7 @@ async function readByInput(channel) {
       nextPoke = Date.now() + REPOKE_MS;
     }
     const frame = await session.read(channel.path, dev, READ_SLICE_MS);
-    const reading = parseFrame(frame);
+    const reading = parseFrame(frame, tenths);
     if (reading) return reading;
     const status = parseStatus(frame);
     if (status === true) {
@@ -289,4 +296,4 @@ async function readByInput(channel) {
 }
 
 // The mouse reappears under another product id while charging over its cable.
-module.exports = { id: 'kysona', hasWiredIdentity: true, matches, parseFrame, parseStatus, readBattery, readMouse };
+module.exports = { id: 'kysona', hasWiredIdentity: true, matches, parseFrame, parseStatus, readBattery, readMouse, readsTenths };

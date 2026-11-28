@@ -185,7 +185,9 @@ async function attemptRead(cfg, driver, liveList) {
   let lastError = null;
   for (const candidate of candidates) {
     try {
-      const reading = await hidClient.readBattery(cfg.driverId, candidate, cfg.profile);
+      // A sibling is read for this card, so the driver is told which card it stands in for.
+      const device = candidate === exact ? candidate : { ...candidate, savedAs: cfg.id };
+      const reading = await hidClient.readBattery(cfg.driverId, device, cfg.profile);
       return { status: 'ok', reading };
     } catch (e) {
       lastError = e;

@@ -19,3 +19,18 @@ test('the Attack Shark R5 Ultra (issue #265) is also asked on its 0xFFA0 collect
   assert.equal(sinowealth.matches(lamzu), true);
   assert.deepEqual(sinowealth.channelsOf(lamzu).map((c) => c.usagePage), [0xffff]); // unchanged for the others
 });
+
+test('VSG Aquila Fly on its cable keeps the receiver 0-10 scale (issue #224)', () => {
+  const kysona = require('../src/main/hid/drivers/kysona');
+  const wired = { vendorId: 0x25a7, productId: 0xfa40, savedAs: `${0x25a7}:${0xfa3f}:` };
+  assert.equal(kysona.readsTenths(wired), true);
+  assert.equal(kysona.readsTenths({ vendorId: 0x25a7, productId: 0xfa40 }), false);
+  assert.equal(kysona.readsTenths({ vendorId: 0x25a7, productId: 0xfa3f }), true);
+  assert.equal(kysona.readsTenths({ vendorId: 0x25a7, productId: 0xfa40, savedAs: `${0x1234}:${0xfa3f}:` }), false);
+  const frame8 = (level, charging) => [0x08, 0x04, 0, 0, 0, 0, level, charging, 0x0f, 0xa0, 0, 0, 0, 0, 0, 0, 0];
+  assert.deepEqual(kysona.parseFrame(frame8(6, 1), true), { capacity: 60, charging: true, voltageMv: 4000 });
+  assert.equal(kysona.parseFrame(frame8(10, 1), true).charging, false);
+  assert.equal(kysona.parseFrame(frame8(60, 1)).capacity, 60);
+  const frame9 = [0x09, 0x04, 0, 0, 0, 0, 0x86, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  assert.deepEqual(kysona.parseFrame(frame9, true), { capacity: 60, charging: true });
+});
