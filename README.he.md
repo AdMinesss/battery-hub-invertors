@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/watcher-tile.png" width="112" alt="Battery Hub" />
-
-<h1>Battery Hub</h1>
-
-<p><strong>רמת הסוללה של כל העכברים, המקלדות, האוזניות והשלטים האלחוטיים שלכם, במקום אחד ב-Windows.</strong></p>
+<img src=".github/readme/banner-he.jpg" width="100%" alt="Battery Hub: רמת הסוללה של כל העכברים, המקלדות, האוזניות והשלטים האלחוטיים שלכם, במקום אחד ב-Windows." />
 
 <p>
   <a href="README.md"><img src=".github/readme/lang-en.svg" height="34" alt="English" /></a>
@@ -16,18 +12,16 @@
 </p>
 
 <p>
+  <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-he.svg" height="44" alt="הורדה ל-Windows" /></a>
+  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-he.svg" height="44" alt="קנו לי קפה" /></a>
+</p>
+
+<p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src="https://img.shields.io/github/v/release/battery-hub/battery-hub?sort=semver" alt="הגרסה האחרונה" /></a>
   <a href="https://github.com/battery-hub/battery-hub/releases"><img src="https://img.shields.io/github/downloads/battery-hub/battery-hub/total" alt="הורדות" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/battery-hub/battery-hub" alt="רישיון" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6" alt="פלטפורמה: Windows 10/11" />
 </p>
-
-<p>
-  <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-he.svg" height="44" alt="הורדה ל-Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-he.svg" height="44" alt="קנו לי קפה" /></a>
-</p>
-
-<img src="docs/screenshot.png" width="820" alt="לוח הבקרה של Battery Hub עם חמישה מכשירים, טבעות טעינה, גרפי היסטוריה והערכות זמן שנותר" />
 
 </div>
 

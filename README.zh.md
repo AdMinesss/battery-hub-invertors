@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/watcher-tile.png" width="112" alt="Battery Hub" />
-
-<h1>Battery Hub</h1>
-
-<p><strong>在 Windows 上集中查看所有无线鼠标、键盘、耳机和手柄的电量。</strong></p>
+<img src=".github/readme/banner-zh.jpg" width="100%" alt="Battery Hub: 在 Windows 上集中查看所有无线鼠标、键盘、耳机和手柄的电量。" />
 
 <p>
   <a href="README.md"><img src=".github/readme/lang-en.svg" height="34" alt="English" /></a>
@@ -16,18 +12,16 @@
 </p>
 
 <p>
+  <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-zh.svg" height="44" alt="下载 Windows 版" /></a>
+  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-zh.svg" height="44" alt="请我喝杯咖啡" /></a>
+</p>
+
+<p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src="https://img.shields.io/github/v/release/battery-hub/battery-hub?sort=semver" alt="最新版本" /></a>
   <a href="https://github.com/battery-hub/battery-hub/releases"><img src="https://img.shields.io/github/downloads/battery-hub/battery-hub/total" alt="下载量" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/battery-hub/battery-hub" alt="许可证" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6" alt="平台：Windows 10/11" />
 </p>
-
-<p>
-  <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-zh.svg" height="44" alt="下载 Windows 版" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-zh.svg" height="44" alt="请我喝杯咖啡" /></a>
-</p>
-
-<img src="docs/screenshot.png" width="820" alt="Battery Hub 仪表板，显示五个设备的电量环、历史曲线和剩余时间估计" />
 
 </div>
 

@@ -1,5 +1,6 @@
 // Builds README.md and its translations, one per app language (README.es.md, .zh, .he, .pt, .ru),
 // with the same header, language buttons and sections, plus the button images in .github/readme.
+// The top banners come from scripts/build-banner.js (npx electron scripts/build-banner.js).
 // The texts live here: change them here and run `node scripts/build-readme.js`, not in the .md files.
 // The one exception is the Supported devices table, which is kept by hand in README.md (and in
 // docs/index.html) and carried over from there each time this runs.
@@ -430,14 +431,15 @@ function build(code) {
   const out = [];
   out.push(`<div align="center">
 
-<img src="assets/brand/watcher-tile.png" width="112" alt="Battery Hub" />
-
-<h1>Battery Hub</h1>
-
-<p><strong>${t.tagline}</strong></p>
+<img src="${ART}/banner-${code}.jpg" width="100%" alt="Battery Hub: ${t.tagline}" />
 
 <p>
 ${langButtons}
+</p>
+
+<p>
+  <a href="${REPO}/releases/latest"><img src="${ART}/download-${code}.svg" height="44" alt="${t.download}" /></a>
+  <a href="https://buymeacoffee.com/batteryhub"><img src="${ART}/coffee-${code}.svg" height="44" alt="${t.alt.coffee}" /></a>
 </p>
 
 <p>
@@ -446,13 +448,6 @@ ${langButtons}
   <a href="LICENSE"><img src="https://img.shields.io/github/license/battery-hub/battery-hub" alt="${t.alt.license}" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6" alt="${t.alt.platform}" />
 </p>
-
-<p>
-  <a href="${REPO}/releases/latest"><img src="${ART}/download-${code}.svg" height="44" alt="${t.download}" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src="${ART}/coffee-${code}.svg" height="44" alt="${t.alt.coffee}" /></a>
-</p>
-
-<img src="docs/screenshot.png" width="820" alt="${t.alt.shot}" />
 
 </div>
 `);

@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/watcher-tile.png" width="112" alt="Battery Hub" />
-
-<h1>Battery Hub</h1>
-
-<p><strong>El nivel de batería de todos tus ratones, teclados, auriculares y mandos inalámbricos, en un solo lugar en Windows.</strong></p>
+<img src=".github/readme/banner-es.jpg" width="100%" alt="Battery Hub: El nivel de batería de todos tus ratones, teclados, auriculares y mandos inalámbricos, en un solo lugar en Windows." />
 
 <p>
   <a href="README.md"><img src=".github/readme/lang-en.svg" height="34" alt="English" /></a>
@@ -16,18 +12,16 @@
 </p>
 
 <p>
+  <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-es.svg" height="44" alt="Descargar para Windows" /></a>
+  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-es.svg" height="44" alt="Invítame a un café" /></a>
+</p>
+
+<p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src="https://img.shields.io/github/v/release/battery-hub/battery-hub?sort=semver" alt="Última versión" /></a>
   <a href="https://github.com/battery-hub/battery-hub/releases"><img src="https://img.shields.io/github/downloads/battery-hub/battery-hub/total" alt="Descargas" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/battery-hub/battery-hub" alt="Licencia" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D6" alt="Plataforma: Windows 10/11" />
 </p>
-
-<p>
-  <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-es.svg" height="44" alt="Descargar para Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-es.svg" height="44" alt="Invítame a un café" /></a>
-</p>
-
-<img src="docs/screenshot.png" width="820" alt="El panel de Battery Hub con cinco dispositivos, sus anillos de carga, gráficos de historial y estimaciones de tiempo restante" />
 
 </div>
 
