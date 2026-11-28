@@ -33,8 +33,15 @@ const FFFF_ONLY_PRODUCTS = new Set(['373e:0047']);
 const ffffOnly = (d) => FFFF_ONLY_VENDORS.has(d.vendorId)
   || FFFF_ONLY_PRODUCTS.has(`${(d.vendorId || 0).toString(16)}:${(d.productId || 0).toString(16).padStart(4, '0')}`);
 // The 64-byte feature report lives on a 0xFFFF collection (mxw opens interface 2).
-const channelsOf = (d) => d.channels.filter((c) => c.usagePage === 0xffff || (isGlorious(d) && c.interface === 2))
-  .sort((a, b) => (b.interface === 2) - (a.interface === 2));
+// After those, the other vendor collections, usage 1 first, as attack-shark-r6-cli's open_device does:
+// an R5 Ultra (issue #265) refused the request on both its 0xFFFF collections and also has 0xFFA0/0x0001.
+const channelsOf = (d) => {
+  const main = d.channels.filter((c) => c.usagePage === 0xffff || (isGlorious(d) && c.interface === 2))
+    .sort((a, b) => (b.interface === 2) - (a.interface === 2));
+  if (!FFFF_ONLY_PRODUCTS.has(`${(d.vendorId || 0).toString(16)}:${(d.productId || 0).toString(16).padStart(4, '0')}`)) return main;
+  const others = d.channels.filter((c) => c.usagePage >= 0xff00 && !main.includes(c)).sort((a, b) => (b.usage === 1) - (a.usage === 1));
+  return [...main, ...others];
+};
 
 function matches(logicalDevice) {
   if (isGlorious(logicalDevice)) return channelsOf(logicalDevice).length > 0;
@@ -86,4 +93,4 @@ async function readBattery(logicalDevice) {
   throw lastError;
 }
 
-module.exports = { id: 'sinowealth', matches, readBattery, request, parseReply };
+module.exports = { id: 'sinowealth', matches, readBattery, request, parseReply, channelsOf };

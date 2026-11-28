@@ -9,6 +9,10 @@ All notable changes to this project are documented here. Versions follow
 ### Added
 - HATOR Quasar 3 PRO Wireless (379a:3328, issue #261).
 - Compx 2.4G receiver 25a7:fa70 (issue #151), asked the Redragon way by a plain write.
+- HATOR HELLYBERRY HK75WL keyboard dongle (379a:a006, issue #274).
+
+### Fixed
+- Attack Shark R5 Ultra (issue #265): also asked on its other vendor collection when both 0xFFFF ones refuse.
 
 ## [2.0.9] - 2026-11-27
 
