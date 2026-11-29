@@ -55,3 +55,98 @@ test('Astro A50 Gen 4: a late link reply is not read as 2 % (issue #266)', () =>
   assert.equal(battery(f(0x02)), null);
   assert.deepEqual(battery(f(0x80 | 64)), { capacity: 64, charging: true });
 });
+
+const { detectDriver } = require('../src/main/hid/drivers');
+const dev = (vendorId, productId, pages) => ({ vendorId, productId, product: '', manufacturer: '',
+  channels: pages.map(([usagePage, usage], i) => ({ usagePage, usage, path: `p${i}`, interface: i })) });
+
+test('every new device goes to the driver meant for it', () => {
+  assert.equal(detectDriver(dev(0x046d, 0x0ad8, [[0x0c, 1], [0xff03, 3], [0xff03, 2], [0xff03, 1], [0xff00, 1]])).id, 'logitech-f2');
+  assert.equal(detectDriver(dev(0x9886, 0x0062, [[0xff03, 1], [0xff00, 1], [0x0c, 1]])).id, 'logitech-f2');
+  assert.equal(detectDriver(dev(0x054c, 0x0d5e, [[0x0c, 1], [0xff01, 0x20], [0xff00, 1], [0xff03, 0x20]])).id, 'pulse3d');
+  assert.equal(detectDriver(dev(0x373b, 0x11cb, [[0x0c, 1], [0xff02, 2]])).id, 'atk-serial');
+  assert.equal(detectDriver(dev(0x1d57, 0xfa60, [[0x01, 2], [0x0a, 0]])).id, 'beken');
+  for (const [v, p, pages] of [
+    [0x0c45, 0xfefc, [[1, 6], [1, 2], [0xff70, 0x71], [0x0c, 1], [1, 0x80], [0xff80, 1]]],
+    [0x19f5, 0x2620, [[0x0c, 1], [1, undefined], [1, 6], [1, 2], [1, 0x80]]],
+    [0x19f5, 0x8f01, [[0xff70, 0x71], [1, 2], [1, 6], [1, undefined], [0x0c, 1]]],
+    [0x363c, 0xed00, [[1, 2], [0x0c, 1], [0xffb1, 1], [0xffa0, 2], [0xffdf, 1], [1, 6], [0xffaa, 0x12]]],
+    [0x3434, 0xd027, [[1, 2], [0xff60, 0x61], [1, 0x80], [0x0c, 1], [1, 6]]],
+    [0x3537, 0x1098, [[0xff7a, 1]]],
+  ]) assert.equal(detectDriver(dev(v, p, pages)).id, 'tabled', `${v.toString(16)}:${p.toString(16)}`);
+});
+
+test('Logitech G735 / A30: the F2 frames and the battery answer', () => {
+  const lf = require('../src/main/hid/drivers/logitech-f2');
+  assert.deepEqual(lf.request(0, 0, [0x01, 0x04]).slice(16), [0x00, 0x0b, 0x01, 0x04]);
+  const r = new Array(271).fill(0);
+  r[0] = 0xf2; r.splice(16, 5, 0x02, 0x0b, 41, 40, 0x01);
+  assert.deepEqual(lf.parseBattery(lf.replyTo(r, 2, 0).data), { capacity: 41, charging: true });
+  assert.equal(lf.replyTo(r, 3, 0), null);
+  r.splice(16, 3, 0xff, 0x02, 0x0b);
+  assert.deepEqual(lf.replyTo(r, 2, 0), { error: true });
+  // A frame from the G735 scan (#290) answers index 10 function 1 only, and our own request read back
+  // (F2 01 ...) is never an answer.
+  const seen = [0xf2, 0, 0, 0x0c, 0x1e, 0x82, 0x40, 0, 0, 0xf2, 0, 0x13, 0, 0, 0, 0, 0x10, 0x1b, 0xb0, 0x65].concat(new Array(251).fill(0));
+  assert.equal(lf.replyTo(seen, 0x10, 0), null);
+  assert.equal(lf.replyTo(lf.request(2, 0).concat(new Array(253).fill(0)), 2, 0), null);
+});
+
+test('PULSE 3D: status reports, charging keeps the level, off is off', () => {
+  const { remember } = require('../src/main/hid/drivers/pulse3d');
+  let s = remember(null, [0xb0, 5, 0x64, 70, 0x08, 0, 0x11, 0]);
+  assert.deepEqual(s, { capacity: 70, charging: false, connected: true });
+  s = remember(s, [0xb0, 5, 0x64, 0x80, 0x08, 0, 0x11, 0]);
+  assert.deepEqual(s, { capacity: 70, charging: true, connected: true });
+  assert.equal(remember(s, [0xb0, 5, 0x64, 60, 0x00, 0, 0x11, 0]).connected, false);
+  assert.equal(remember(s, [0xb1, 0, 0, 1, 8, 0, 0, 0]), s);
+});
+
+test('ATK N9 PRO: serial frames', () => {
+  const { findReply, parseBattery } = require('../src/main/hid/drivers/atk-serial');
+  const frame = (cmd, sub, d1) => { const f = new Array(64).fill(0); f[0] = 0x02; f[1] = cmd; f[2] = sub; f[4] = d1; return f; };
+  const stream = [...frame(0x11, 0x01, 9), ...frame(0x00, 0x03, 0x80 | 80)];
+  assert.deepEqual(parseBattery(findReply(stream, [0x00, 0x03])), { capacity: 80, charging: true });
+  assert.equal(findReply(stream, [0x00, 0x04]), null);
+});
+
+test('Xenta receivers: any model byte, event 41, tens, Fury tiers, the lone 100 % (#284 #260)', () => {
+  const { parseFrame, pick } = require('../src/main/hid/drivers/beken');
+  assert.deepEqual(parseFrame([0x03, 0x47, 0x40, 0x01, 0x40]), { capacity: 64, charging: false }); // IO Nova SE
+  assert.deepEqual(parseFrame([0x03, 0x24, 0x41, 0x03, 0x32]), { capacity: 50, charging: true }); // V6
+  assert.deepEqual(parseFrame([0x03, 0x10, 0x40, 0x01, 0x09]), { capacity: 90, charging: false }); // X6 / R1
+  assert.deepEqual(parseFrame([0x03, 0x00, 0x40, 0x33, 0x0a]), { capacity: 50, charging: false }); // Fury V2
+  assert.deepEqual(parseFrame([0x03, 0x30, 0x40, 0x02, 0x50], 0xfa65), { capacity: 100, charging: false });
+  assert.equal(parseFrame([0x03, 0xe5, 0x01, 0x00, 0x00]), null);
+  assert.equal(pick([{ capacity: 100, charging: false }]), null);
+  assert.deepEqual(pick([{ capacity: 100, charging: false }, { capacity: 77, charging: false }, { capacity: 77, charging: false }]), { capacity: 77, charging: false });
+});
+
+test('Rapoo VT3 MAX report 7 as captured at 76 %', () => {
+  const { parseStatus } = require('../src/main/hid/drivers/rapoo');
+  assert.deepEqual(parseStatus([0x07, 0x20, 0x00, 0x20, 0x03, 0x20, 0x03, 0x00, 0x4c, 0x00, 0x03, 0x01, 0x01, 0x17, 0x46, 0, 0, 0x01, 0xb8]), { capacity: 76, charging: false });
+});
+
+test('table parsers: AK820 MAX, NuPhy, AJ200, Nape Pro, GameSir Nova', () => {
+  const step = (v, p, i = 0) => table.find({ vendorId: v, productId: p }).steps[i].parse;
+  const ak = new Array(32).fill(0); ak[0] = 0x55; ak[1] = 0x10; ak[25] = 80;
+  assert.deepEqual(step(0x0c45, 0xfefc)(ak), { capacity: 80 });
+  assert.equal(step(0x0c45, 0xfefc)([0x55, 0xfc, 0x04, ...new Array(29).fill(0)]), null); // seen in #287's scan
+  const nu = new Array(64).fill(0); nu.splice(0, 9, 0xaa, 0x05, 0x00, 0, 0x01, 0x20, 0x00, 0x00, 0x80 | 50);
+  nu[3] = nu.slice(4).reduce((a, b) => a + b, 0) & 0xff;
+  assert.deepEqual(step(0x19f5, 0x2620)(nu), { capacity: 50, charging: true });
+  nu[3] ^= 1;
+  assert.equal(step(0x19f5, 0x2620)(nu), null);
+  const aj = new Array(128).fill(0); aj.splice(0, 4, 0x0b, 0x13, 20, 0); aj[17] = 0; aj[18] = 97; aj[20] = 1;
+  assert.deepEqual(step(0x363c, 0xed00)(aj), { capacity: 97, charging: false });
+  const b2 = new Array(32).fill(0); b2[0] = 0xb2; b2.splice(7, 5, 0x34, 0x34, 0x40, 0x04, 1);
+  assert.deepEqual(step(0x3434, 0xd026)(b2, 0xd026), {});
+  b2[11] = 0;
+  assert.equal(step(0x3434, 0xd026)(b2, 0xd026), null);
+  assert.deepEqual(step(0x3434, 0xd026, 1)([0xa7, 0x31, 64, 1]), { capacity: 64, charging: true });
+  assert.equal(step(0x3434, 0xd026, 1)([0xa7, 0x31, 0, 0]), null);
+  const gs = new Array(64).fill(0); gs[0] = 0x01; gs[18] = 73;
+  assert.deepEqual(step(0x3537, 0x1098)(gs), { capacity: 73, charging: false });
+  gs[18] = 0xff;
+  assert.deepEqual(step(0x3537, 0x1098)(gs), { charging: true });
+});

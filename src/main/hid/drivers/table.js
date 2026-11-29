@@ -191,6 +191,22 @@ function jabraStep(dst) {
   };
 }
 
+// NuPhy IO's GetFunc 05 reply for the battery byte (see the NuPhy entry): AA 05 00 <sum> 01 20 00 00 <value>.
+function nuphyBattery(f) {
+  if (f.length < 9 || f[0] !== 0xaa || f[1] !== 0x05 || f[2] !== 0 || f[4] !== 1 || f[5] !== 0x20 || f[6] !== 0 || f[7] !== 0) return null;
+  let sum = 0;
+  for (let i = 4; i < f.length; i++) sum += f[i];
+  if ((sum & 0xff) !== f[3]) return null;
+  const level = f[8] & 0x7f;
+  return level >= 1 && level <= 100 ? { capacity: level, charging: (f[8] & 0x80) !== 0 } : null;
+}
+
+// The Keychron Link-KM's answer to B2: {} when a Nape Pro (pid 4004) is linked in one of its slots.
+function napeLinked(f) {
+  if (f.length < 17 || f[0] !== 0xb2) return null;
+  return [2, 7, 12].some((o) => ((f[o + 2] << 8) | f[o + 3]) === 0x4004 && f[o + 4] === 1) ? {} : null;
+}
+
 // MCHOSE's 55 65 status, as its M HUB reads it: 2 on battery, 3 charging, 4 full, 26 asleep. A 55 0A
 // frame is the dongle saying the headset is off (HeadsetControl fifine_ht6, the same protocol).
 function mchoseStatus(f) {
@@ -808,6 +824,71 @@ const DEVICES = [
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
       parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 && f[3] <= 100 ? { capacity: f[3] } : null),
+    }],
+  },
+  {
+    // AJAZZ AK820 MAX, AULA F87 Pro V2C and other keyboards on the SONiX receiver 0c45:fefc (issue #287), as
+    // AULA HUB reads them (HaloBattery aula.py, checked on an F87 Pro V2C; Wireless-Device-Battery-Monitor
+    // aula_hub.rs): AA 10 on 0xFF80/0x0001 (33-byte reports), reply 55 10 ... with the level at byte 25.
+    // The AK820 MAX's scan showed other 55 frames on that collection. No charging byte.
+    name: 'AJAZZ AK820 MAX, AULA F87 Pro (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefc],
+    channel: { usagePage: 0xff80, usage: 0x01 },
+    steps: [{
+      request: [0x00, 0xaa, 0x10],
+      parse: (f) => (f.length > 25 && f[0] === 0x55 && f[1] === 0x10 && f[25] >= 1 && f[25] <= 100 ? { capacity: f[25] } : null),
+    }],
+  },
+  {
+    // NuPhy keyboards through NuPhy IO's GetFunc 05 (its web app, drive.nuphy.io; TaskbarVitals nuphy.cpp,
+    // checked on a WH80 on its cable 19f5:a011): 55 05 00 <sum> 01 20 00 00 asks for one byte at offset 0x20,
+    // the battery, on the collection with no usage (unnumbered 64-byte reports). The reply AA 05 00 <sum>
+    // 01 20 00 00 <value> has the percent in bits 0-6 and charging in bit 7; the sum is the low byte of
+    // bytes 4-63. NuPhy IO lists the WH80's dongle 8f01 and the U1 dongle 2620 (Node series) on the same
+    // collection, so they are asked the same way (issues #300, #291); not yet confirmed on a dongle.
+    name: 'NuPhy keyboards (NuPhy IO)', kind: 'keyboard', vendorId: 0x19f5, productIds: [0xa011, 0x8f01, 0x2620],
+    channel: { usagePage: 0x01, usage: null },
+    steps: [{ request: [0x00, 0x55, 0x05, 0x00, 0x21, 0x01, 0x20, 0x00, 0x00], parse: nuphyBattery }],
+  },
+  {
+    // AJAZZ AJ200 / AJ200P "NL AI" mice on their receivers (vendor 0x363c, issue #293), from OpenMouse
+    // mouse-protocol (docs/ajazz-aj200p.md, checked on the ED1C receiver) as Wireless-Device-Battery-Monitor
+    // documents it (ajazz_aj200p.rs): report 0B, 0B 13 reads identity and battery; the reply 0A or 0B, 13,
+    // <length>, 00 = ok, then the payload: [13] charging, [14] level, [16] 1 = on the receiver. The same
+    // 0B 13 as ATK's Hechi mice below.
+    name: 'AJAZZ AJ200 (NL AI)', kind: 'mouse', vendorId: 0x363c,
+    productIds: [0xed00, 0xed05, 0xed08, 0xed0a, 0xed0c, 0xed1c, 0xed1e, 0xed26, 0xfc08, 0xfc0a, 0xfc0c, 0xfc1c, 0xfc1e, 0xfc26],
+    channel: { usagePage: 0xffa0, usage: 0x02 },
+    steps: [{
+      request: [0x0b, 0x13, 0x00],
+      parse: (f) => (f.length < 21 || (f[0] !== 0x0a && f[0] !== 0x0b) || f[1] !== 0x13 || f[2] < 18 || f[3] !== 0 || f[18] < 1 || f[18] > 100 ? null
+        : { capacity: f[18], charging: f[17] === 1 && f[20] !== 1 }),
+    }],
+  },
+  {
+    // Keychron Nape Pro trackball (ZMK) on the Link-KM receiver 3434:d026 or its own cable 0440, from
+    // nvalis/nape_pro (docs/protocol-reference.md, checked on a real d026), KeychronNapeBatteryWidget and
+    // NapeBar: on the raw HID collection 0xFF60/0x61 (32-byte reports), B2 asks the receiver for its three
+    // slots (at bytes 2, 7, 12: vid and pid big-endian, then 1 = linked; the Nape Pro is pid 4004), and
+    // A7 31, passed to the trackball, answers A7 31 <level> <charging>. A7 31 is only sent once a Nape Pro
+    // is linked. d027 (issue #292) is a keyboard-and-mouse receiver like the Link-KM, so it is asked too.
+    name: 'Keychron Nape Pro', kind: 'mouse', vendorId: 0x3434, productIds: [0xd026, 0xd027, 0x0440],
+    channel: { usagePage: 0xff60, usage: 0x61 },
+    steps: [
+      { request: [0x00, 0xb2], parse: (f, productId) => (productId === 0x0440 ? {} : napeLinked(f)) },
+      { request: [0x00, 0xa7, 0x31], parse: (f) => (f.length < 4 || f[0] !== 0xa7 || f[1] !== 0x31 || f[2] < 1 || f[2] > 100 ? null : { capacity: f[2], charging: f[3] !== 0 }) },
+    ],
+  },
+  {
+    // GameSir Nova Lite, Nova 2 and Nova 2 Lite on the receiver (3537:1098; 1040 the Nova Lite 2's) or a
+    // cable (100f), asked as GameSir's own client does (WWWyyy452/GamesirBatteryTray, AJAY0406/Gamesir-
+    // Nova-2-Lite-Battery-Detection; TaskbarVitals gamesir.cpp): 01 01 on 0xFF7A (64-byte reports, no
+    // report id); the reply starts 01, byte 18 is the level, FF while charging (no level then). Unrelated
+    // F4 00 frames are skipped. Issue #284.
+    name: 'GameSir Nova 2 Lite', kind: 'controller', vendorId: 0x3537, productIds: [0x1098, 0x100f, 0x1040],
+    channel: { usagePage: 0xff7a },
+    steps: [{
+      request: [0x00, 0x01, 0x01],
+      parse: (f) => (f.length < 19 || f[0] !== 0x01 ? null : f[18] === 0xff ? { charging: true } : f[18] >= 1 && f[18] <= 100 ? { capacity: f[18], charging: false } : null),
     }],
   },
   {

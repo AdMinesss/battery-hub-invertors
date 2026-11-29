@@ -12,6 +12,10 @@ const VENDOR = 0x24ae;
 const PRODUCTS = new Set([0x1413, 0x1417, 0x14a9, 0x4613]);
 const UNLOCK = [0x06, 0xa5, 0xa3].concat(new Array(30).fill(0));
 const TIMEOUT_MS = 4000;
+// The VT3 MAX (1417, issue #285) sends report 7 only every 6-10 s while idle, as
+// Wireless-Device-Battery-Monitor measured on one (rapoo.rs, issue #424 there), so it is heard longer.
+const SLOW_PUSHERS = new Set([0x1417]);
+const SLOW_TIMEOUT_MS = 10500;
 const REPOKE_MS = 1000;
 
 const statusChannel = (d) => d.channels.find((c) => c.usagePage === 0xff00 && c.usage === 0x02);
@@ -38,7 +42,7 @@ async function readBattery(d) {
   if (queued.length) return queued[queued.length - 1];
   const command = commandChannel(d);
   const out = command ? await session.acquire(command.path) : null;
-  const deadline = Date.now() + TIMEOUT_MS;
+  const deadline = Date.now() + (SLOW_PUSHERS.has(d.productId) ? SLOW_TIMEOUT_MS : TIMEOUT_MS);
   let nextPoke = 0;
   while (Date.now() < deadline) {
     if (out && Date.now() >= nextPoke) {

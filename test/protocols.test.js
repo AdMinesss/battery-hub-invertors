@@ -602,7 +602,8 @@ test('the Beken/Xenta receiver broadcast is read, and the link-blink frame is no
   // An Attack Shark X11 receiver (issue #175) sends 55 where others send e5, same layout.
   assert.deepEqual(beken.parseFrame([0x03, 0x55, 0x40, 0x01, 100]), { capacity: 100, charging: false });
   assert.equal(beken.parseFrame([0x03, 0x55, 0x01, 0x00, 0x00]), null);
-  assert.equal(beken.parseFrame([0x03, 0x44, 0x40, 0x01, 50]), null);
+  // The model byte isn't checked: it differs per mouse (issues #260, #284).
+  assert.deepEqual(beken.parseFrame([0x03, 0x44, 0x40, 0x01, 50]), { capacity: 50, charging: false });
   const channels = [{ usagePage: 1, usage: 2, path: 'm' }, { usagePage: 0x0a, path: 'v' }, { usagePage: 0x0b, path: 'w' }];
   assert.equal(detectDriver({ vendorId: 0x1d57, productId: 0xfa60, channels }).id, 'beken');
 });
@@ -757,7 +758,7 @@ test('Ultra-Link 8K (Keychron and SKN) asks b3 06 and reads level | charging at 
 test('Beken receivers also send 03 55 40 and fa55 is listened to', () => {
   const beken = require('../src/main/hid/drivers/beken');
   assert.deepEqual(beken.parseFrame([0x03, 0x55, 0x40, 0x01, 0x64]), { capacity: 100, charging: false });
-  assert.equal(beken.parseFrame([0x03, 0x56, 0x40, 0x01, 0x64]), null);
+  assert.deepEqual(beken.parseFrame([0x03, 0x56, 0x40, 0x01, 0x64]), { capacity: 100, charging: false });
   const ch = (usagePage, usage) => ({ usagePage, usage, path: `${usagePage}:${usage}` });
   assert.equal(detectDriver({ vendorId: 0x1d57, productId: 0xfa55, channels: [ch(1, 2), ch(0x0a, 1)] }).id, 'beken');
 });

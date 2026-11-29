@@ -109,13 +109,13 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Bluetooth | Any paired device that reports its battery to Windows |
 | Xbox | Wireless controllers |
 | PlayStation | DualSense, DualSense Edge, DualShock 4 (USB and Bluetooth) |
-| Sony | INZONE Buds (USB dongle), INZONE H5, INZONE H9 II |
+| Sony | INZONE Buds (USB dongle), INZONE H5, INZONE H9 II; PULSE 3D, Gold and Platinum wireless headsets |
 | Nintendo | Switch Pro Controller and clones, Joy-Con (Bluetooth) |
 | Flydigi | Vader 4 Pro, Vader 5 Pro, Apex 4, 5 and 6 |
 | 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 3 (D-input mode) |
 | Valve | Steam Controller (2015, on its receiver) and Steam Controller (2026) |
 | Other controllers | NVIDIA SHIELD controller, Amazon Luna (Bluetooth), SInput pads such as the ProGCC |
-| Logitech | Mice and keyboards using HID++ 2.0 (Bolt, Unifying, Lightspeed, including the newest receiver of the PRO X3 SUPERSTRIKE); G PRO, G PRO X 2, G325, G533, G535, G633, G733, G933, G935 headsets |
+| Logitech | Mice and keyboards using HID++ 2.0 (Bolt, Unifying, Lightspeed, including the newest receiver of the PRO X3 SUPERSTRIKE); G PRO, G PRO X 2, G325, G533, G535, G633, G733, G735, G933, G935 headsets |
 | Razer | 90 wireless mice and keyboards (including the Basilisk V4 Pro and HyperSpeed, Naga V3 Pro, Orochi V2 and BlackWidow V4 Low Profile TKL); BlackShark V3, V3 Pro, V3 X HyperSpeed, V2 HyperSpeed, V2 Pro (2020), Kraken V4, Kraken V4 Pro (cable), Nari and Barracuda X (2022, 2.4 GHz) headsets |
 | SteelSeries | Arctis 1, 7, 7+, 9, Nova 3P, Nova 5, Nova 7, Nova Pro Wireless, Nova Pro Omni, Nova Elite headsets, Arctis GameBuds; Aerox, Aerox 3 Wireless Gen 2, Prime, Rival 3 Wireless, Rival 650 Wireless and Rival Pro mice; Apex Pro TKL Wireless and Apex Pro Mini Wireless keyboards |
 | HyperX | Cloud Alpha Wireless, Cloud Alpha 2 Wireless, Cloud Core Wireless, Cloud Flight (also for PlayStation), Cloud Flight S, Cloud II Wireless, Cloud II Core Wireless, Cloud III Wireless, Cloud III S Wireless, Cloud Stinger 2 Wireless headsets; Pulsefire Haste 2 Wireless, Haste 2 Core and Dart mice |
@@ -123,7 +123,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Audeze | Maxwell, Maxwell 2 (including the Xbox and ANC dongles) |
 | Skullcandy | PLYR, Crusher PLYR 720 |
 | ELECOM | BlueLED Mouse over Bluetooth (056e:00e5, listed as "Broadcom Bluetooth Wireless Mouse") |
-| Astro | A50 Gen 4, A50 Gen 5 |
+| Astro | A30, A50 Gen 4, A50 Gen 5 |
 | Jabra | Link 380 and Link 390 dongles, Evolve3 75, Evolve2 65 Flex |
 | Poly (Plantronics) | Voyager headsets on the BT600 dongle |
 | JBL | Quantum 350, Quantum 360X, Quantum 810, Quantum 910 |
@@ -132,7 +132,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | MCHOSE | V9 Turbo+, V9 PRO, V9 Pro 2, X9 headsets; A7 V2 Ultra, A7 V2 Pro, A5 Ultra, K7 Ultra, A7 Ultra, G3 A mice; G75 V2, G87 V2, K87S, K99 V3, K87, G98 Pro keyboards; A5 V3, A7 V3, A7X Ultra, K7 V2, R7 Ultra, V7 Pro, G3 V3, G3 Ultra and A5 V2 Ultra mice |
 | VXE, ATK, MADLIONS | Dragonfly R1 Pro, NordicMouse and other mice on Compx receivers; ATK NearLink and BitMouse receivers, X1 NearLink; ATK 8K Nano and 1K/8K dongles; Pulsar 8K Dongle Gen.2 and CrazyLight mice, Pulsar Xlite V4, X3 and Feinmann (Fusion2), G-Wolves 8K receiver, Endgame Gear XM2we, ATK A9 PRO MAX and Duckbill ELITE, ATK NearLink 8K dongle, A9 Ultimate and F1 NearLink, iRocks M31R, Zebronics receiver, HATOR Quasar 3 PRO Wireless |
 | Glorious, LAMZU | Model O, O-, D, D- Wireless; Maya X, Atlantis OG and Mini, TACHI, INCA, PARO, THORN and other LAMZU mice; WLmouse mice (Beast X Max and others), Attack Shark R5 Ultra |
-| Beken/Xenta 2.4G receiver | Attack Shark and other mice on 1d57:fa60 and fa55 |
+| Beken/Xenta 2.4G receiver | Attack Shark (X1, X3 Max, X6, X11, R1, V3 Pro, V6), IO Nova SE, ARDOR GAMING Fury V2 and other mice on 1d57:fa60 and fa55; Delux M900 Pro and Inphic IN10 on fa65 |
 | ASUS | ROG Strix Go 2.4 and TUF Gaming H3 Wireless headsets; ROG Claymore II, Azoth, Azoth X, Azoth Extreme, Falchion, Falchion RX LP, Strix Scope II 96 and Scope RX TKL Wireless keyboards; ROG Gladius III, Gladius III AimPoint (and EVA-02), Chakram X, Harpe Ace, Harpe II Ace, Keris AimPoint, Keris II, Spatha X, TUF Gaming M4 and Mini, ProArt MD301, MD200 and mice on the ROG OMNI receiver |
 | MSI | VERSA 300 Elite Wireless, VERSA PRO Wireless |
 | Bloody | R73 Pro and other Bloody wireless mice |
@@ -144,9 +144,13 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | CROCIRIS | X7 |
 | DARKRIM | SHADOW |
 | Delux | M800 Pro |
+| NuPhy | WH80 (cable and dongle) and Node series keyboards on the U1 dongle |
+| AJAZZ | AJ200 and AJ200P (NL AI) mice |
+| ATK headsets | N9 PRO, N9 Ultra (first generation) |
+| GameSir | Nova Lite, Nova 2, Nova 2 Lite |
 | Redragon | M690 PRO (receiver); M901P-KS, M913 and other mice on Compx receivers |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
-| AULA, EWEADN | Keyboards on their SONiX 2.4G receiver; AULA F108 Pro dongle |
+| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, including the AJAZZ AK820 MAX and AULA F87 Pro V2C; AULA F108 Pro dongle |
 | Lofree | Flow Lite84 |
 | GANSS | GS3075T (2.4G) |
 | Alienware | Pro Wireless Gaming Keyboard |
@@ -158,7 +162,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | BY Tech | PIAO 8K, EWEADN S9 and other BY Tech mice |
 | Akko, Telink, Wobkey | Mice on the Akko 8K receiver, and Telink mice and Wobkey keyboards on the same platform |
 | VGN | Dragonfly 3 MasterGT, Dragonfly Y2 / F1 V2, F1 V2 Extreme, Falcon3 Extreme and other VGN mice; N75 V2, V108, V87 V2, V98pro V3 keyboard dongles |
-| Keychron, SKN | Mice on the Ultra-Link 8K receiver |
+| Keychron, SKN | Mice on the Ultra-Link 8K receiver; Nape Pro trackball |
 | YJX-chip 2.4G receiver | AJAZZ, XCTECH and other mice on YJX receivers (the same platform as MCHOSE G-series mice) |
 | Compx 2.4G receiver | AULA F87 Pro and F99 Pro, Lingbao K98, MCHOSE G75, HATOR HELLYBERRY HK75WL keyboards |
 

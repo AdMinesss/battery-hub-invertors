@@ -12,10 +12,21 @@ All notable changes to this project are documented here. Versions follow
 - HATOR HELLYBERRY HK75WL keyboard dongle (379a:a006, issue #274).
 - Razer Barracuda X (2022) on its 2.4 GHz dongle, both versions (1532:0550 and 0552; issues #120, #221). The dongle only passes the headset's voltage, so the level is worked out from it, and charging from how the voltage moves.
 - JBL Quantum 350 Wireless (0ecb:206b, issue #280) and, to be confirmed, Quantum 360X Wireless (0ecb:20a5, issue #281).
+- Logitech G735 (046d:0ad8, issue #290) and, to be confirmed, ASTRO A30 (9886:0062, issue #279), whose dongle sends the same frames.
+- Sony PULSE 3D (054c:0d5e, issue #295) and the Sony Gold and Platinum wireless headsets: their dongle only reports when something changes, so Battery Hub keeps listening and remembers the last level.
+- ATK N9 PRO and N9 Ultra headsets (373b:11cb, issue #289), read through the serial port their dongle also creates. Close ATK HUB while Battery Hub reads it.
+- AJAZZ AK820 MAX and AULA F87 Pro V2C on the SONiX receiver 0c45:fefc (issue #287).
+- NuPhy WH80 (cable and dongle) and the U1 dongle of the Node series (issues #300, #291), asked the way NuPhy's own app does; the dongles are not confirmed yet.
+- AJAZZ AJ200 / AJ200P mice on their 363c receivers (issue #293).
+- GameSir Nova Lite, Nova 2 and Nova 2 Lite (3537:1098, issue #284).
+- Keychron Nape Pro trackball on its Link-KM receiver, also tried on the 3434:d027 receiver (issue #292).
+- Attack Shark X1, X3 Max, X6, R1, V6, IO Nova SE, ARDOR GAMING Fury V2, Delux M900 Pro and Inphic IN10 on Xenta receivers.
 
 ### Fixed
 - Attack Shark R5 Ultra (issue #265): also asked on its other vendor collection when both 0xFFFF ones refuse.
 - Astro A50 Gen 4 (issue #266): no more random drops to 2 %.
+- Attack Shark and other mice on the 1d57:fa60 receiver (issues #284, #260): only two mouse models were recognised, and "could not read data from device" while the vendor's app was open. Every model is read now, and the receiver is opened read-only when the vendor's app holds it. A lone 100 % sent as the mouse reconnects is no longer taken.
+- Rapoo VT3 MAX (issue #285): "mouse is not answering", because it reports only every 6-10 seconds when idle; it is listened to long enough now.
 - NACODEX receivers (a8a4/a8a5:2167, issues #296, #298, #299): "Cannot write" when asking the mouse; the request is now sent in the shorter form these receivers take.
 - VSG Aquila Fly (issue #224): on its cable it read 0-10 again (6% instead of 60%), which raised a false low-battery alert and kept it "Charging" at full. The wired read now uses the receiver's scale.
 
