@@ -10,9 +10,13 @@ All notable changes to this project are documented here. Versions follow
 - HATOR Quasar 3 PRO Wireless (379a:3328, issue #261).
 - Compx 2.4G receiver 25a7:fa70 (issue #151), asked the Redragon way by a plain write.
 - HATOR HELLYBERRY HK75WL keyboard dongle (379a:a006, issue #274).
+- Razer Barracuda X (2022) on its 2.4 GHz dongle, both versions (1532:0550 and 0552; issues #120, #221). The dongle only passes the headset's voltage, so the level is worked out from it, and charging from how the voltage moves.
+- JBL Quantum 350 Wireless (0ecb:206b, issue #280) and, to be confirmed, Quantum 360X Wireless (0ecb:20a5, issue #281).
 
 ### Fixed
 - Attack Shark R5 Ultra (issue #265): also asked on its other vendor collection when both 0xFFFF ones refuse.
+- Astro A50 Gen 4 (issue #266): no more random drops to 2 %.
+- NACODEX receivers (a8a4/a8a5:2167, issues #296, #298, #299): "Cannot write" when asking the mouse; the request is now sent in the shorter form these receivers take.
 - VSG Aquila Fly (issue #224): on its cable it read 0-10 again (6% instead of 60%), which raised a false low-battery alert and kept it "Charging" at full. The wired read now uses the receiver's scale.
 
 ## [2.0.9] - 2026-11-27

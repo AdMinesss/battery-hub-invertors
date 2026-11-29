@@ -611,11 +611,13 @@ const DEVICES = [
     // HeadsetControl logitech_astro_a50_gen4 (issue #35): one reply per request, 02 STATUS LEN
     // PAYLOAD, status 0x02 = ok with payload. The base keeps the last level after the headset is
     // off, so the link (0x54, bit 1) is asked first. Battery 0x7c: bit 7 charging, the rest percent.
+    // The replies don't say which request they answer, and a late link reply (02 02 01 02) read as the
+    // battery showed 2 % now and then (issue #266), so a battery of 3 % or less isn't taken.
     name: 'Astro A50 Gen 4', kind: 'headset', vendorId: 0x9886, productIds: [0x002c],
     channel: { usagePage: 0xff32, usage: 0x74 },
     steps: [
       { request: pad([0x02, 0x54, 0x00], 64), parse: (f) => (f.length < 4 || f[0] !== 0x02 || f[1] !== 0x02 ? null : f[3] & 0x02 ? {} : OFFLINE) },
-      { request: pad([0x02, 0x7c, 0x00], 64), parse: (f) => (f.length < 4 || f[0] !== 0x02 || f[1] !== 0x02 ? null : { capacity: clampPercent(f[3] & 0x7f), charging: !!(f[3] & 0x80) }) },
+      { request: pad([0x02, 0x7c, 0x00], 64), parse: (f) => (f.length < 4 || f[0] !== 0x02 || f[1] !== 0x02 || (f[3] & 0x7f) <= 3 ? null : { capacity: clampPercent(f[3] & 0x7f), charging: !!(f[3] & 0x80) }) },
     ],
   },
   {
@@ -1093,6 +1095,18 @@ const DEVICES = [
     // 0x68 = headset on, 0x49 = level in 5 % steps (kept from before when off, so 0x68 comes first).
     name: 'JBL Quantum 810, 910', kind: 'headset', vendorId: 0x0ecb, productIds: [0x2069, 0x2088],
     channel: { usagePage: 0xff13 },
+    steps: [
+      { via: 'feature', reportId: 0x68, length: 2, wait: 0, tries: 1, parse: (f) => (f[0] !== 0x68 ? null : f[1] === 1 ? {} : OFFLINE) },
+      { via: 'feature', reportId: 0x49, length: 2, wait: 0, tries: 1, parse: (f) => (f[0] !== 0x49 || f[1] < 1 || f[1] > 100 ? null : { capacity: f[1] }) },
+    ],
+  },
+  {
+    // JBL Quantum 350 Wireless receiver (issue #280): the same two feature reports, on the generic-desktop
+    // collection with no usage (krisgfx9/Wireless-Device-Battery-Monitor's JBL driver; HaloBattery
+    // jbl_quantum350.py). The Quantum 360X (20a5, issue #281) shows the same collection and is tried
+    // the same way; not yet confirmed. No charging byte.
+    name: 'JBL Quantum 350, 360X Wireless', kind: 'headset', vendorId: 0x0ecb, productIds: [0x206b, 0x20a5],
+    channel: { usagePage: 0x0001, usage: null },
     steps: [
       { via: 'feature', reportId: 0x68, length: 2, wait: 0, tries: 1, parse: (f) => (f[0] !== 0x68 ? null : f[1] === 1 ? {} : OFFLINE) },
       { via: 'feature', reportId: 0x49, length: 2, wait: 0, tries: 1, parse: (f) => (f[0] !== 0x49 || f[1] < 1 || f[1] > 100 ? null : { capacity: f[1] }) },

@@ -11,6 +11,7 @@ const atkHoltek = require('./atk-holtek');
 const tabled = require('./tabled');
 const hidpp = require('./hidpp');
 const razer = require('./razer');
+const barracudaX = require('./barracuda-x');
 const playstation = require('./playstation');
 const audeze = require('./audeze');
 const elecom = require('./elecom');
@@ -28,7 +29,7 @@ const generic = require('./generic');
 // before the general Logitech driver. The Compx keyboard receiver shares its vendor id with the
 // Kysona mice, so it comes first. The INZONE Buds dongle shares Sony's vendor id with the
 // PlayStation controllers; each claims only its own product ids.
-const knownDrivers = [compx, kysona, mchose, mchoseMouse, sinowealth, beken, bitmouse, yjx, akko, rapoo, gearhub, bytech, bloody, darmoshark, atkHoltek, tabled, audeze, razer, inzone, playstation, nintendo, controllers, elecom, hidpp];
+const knownDrivers = [compx, kysona, mchose, mchoseMouse, sinowealth, beken, bitmouse, yjx, akko, rapoo, gearhub, bytech, bloody, darmoshark, atkHoltek, tabled, audeze, barracudaX, razer, inzone, playstation, nintendo, controllers, elecom, hidpp];
 const byId = new Map(knownDrivers.map((d) => [d.id, d]));
 
 function detectDriver(logicalDevice) {

@@ -43,6 +43,17 @@ function parseReply(f) {
   return { capacity: f[8], charging: f[9] === 1 };
 }
 
+// Some receivers take a shorter output report on this collection (NACODEX a8a4/a8a5:2167, issues #296,
+// #298, #299), and Windows refuses a longer one with "Cannot write". A shorter one is padded to the
+// collection's own length by hidapi, so the request is sent again without its trailing zeros.
+const trimmed = (request) => request.slice(0, request.length - [...request].reverse().findIndex((b) => b !== 0));
+function ask(channel, request) {
+  return exchange(channel, request, parseReply).catch((e) => {
+    if (!/cannot write/i.test(e.message)) throw e;
+    return exchange(channel, trimmed(request), parseReply);
+  });
+}
+
 async function readBattery(logicalDevice) {
   const channel = channelOf(logicalDevice);
   if (!channel) throw new Error('no command channel');
@@ -56,9 +67,9 @@ async function readBattery(logicalDevice) {
       });
       if (online === false) throw new Error('mouse is off');
     }
-    reading = await exchange(channel, REQUEST, parseReply).catch((e) => {
+    reading = await ask(channel, REQUEST).catch((e) => {
       if (!/^timeout/.test(e.message) || !isVgnYjx(logicalDevice)) throw e;
-      return exchange(channel, VGN_REQUEST, parseReply);
+      return ask(channel, VGN_REQUEST);
     });
   } catch (e) {
     if (/^timeout/.test(e.message)) throw new Error('mouse is not answering');
@@ -68,4 +79,4 @@ async function readBattery(logicalDevice) {
   return reading;
 }
 
-module.exports = { id: 'yjx', matches, readBattery, parseReply, parseStatus, REQUEST };
+module.exports = { id: 'yjx', matches, readBattery, parseReply, parseStatus, REQUEST, trimmed };
