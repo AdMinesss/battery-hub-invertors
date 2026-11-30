@@ -251,6 +251,7 @@ app.whenReady().then(() => {
   applyTheme();
   applyLoginItem();
   tray.setHandlers(showWindow, quitApp, (bounds) => flyout.toggle(bounds, tray.list()));
+  tray.setShowType(store.getSetting('trayShowType'));
   tray.setMode(store.getSetting('trayMode'));
   // The installer opens the window whatever the startup setting. Started hidden, there is no window
   // until it is opened from the tray.
@@ -346,10 +347,12 @@ ipcMain.handle('devices:rename', (evt, { id, name }) => {
   return saved;
 });
 
-// Custom device emoji (null = fall back to the auto-derived icon). Cosmetic only —
-// the tray uses battery glyphs, so no poller restart is needed here.
+// Custom device icon (null = fall back to the auto-derived icon). No poller restart is needed:
+// the device's tray picture is switched straight away.
 ipcMain.handle('devices:set-icon', (evt, { id, icon }) => {
-  return store.upsertDevice(id, { customIcon: icon || null });
+  const saved = store.upsertDevice(id, { customIcon: icon || null });
+  try { tray.setDeviceIcon(id, icon || null); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+  return saved;
 });
 
 // Old reading alert for one device: days its last reading may age (null = off, the default).
@@ -415,6 +418,7 @@ ipcMain.handle('settings:set', (evt, patch) => {
   if ('notifyStale' in patch || 'notifyStaleDays' in patch) checkStaleReadings();
   if ('trayEnabled' in patch && !patch.trayEnabled) tray.destroyAll();
   if ('trayEnabled' in patch && patch.trayEnabled) restartPoller();
+  if ('trayShowType' in patch) tray.setShowType(patch.trayShowType);
   if ('trayMode' in patch) {
     tray.setMode(patch.trayMode);
     if (!after.trayEnabled) tray.destroyAll(); // switching mode rebuilds icons; keep them off

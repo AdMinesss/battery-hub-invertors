@@ -121,6 +121,8 @@ All notable changes to this project are documented here. Versions follow
   so a scan found nothing; it now gets its HID Battery Strength report by asking for it (pull request #239 by @rurute).
 - Several devices on one Logitech Lightspeed receiver (046d:c547) each get their own card; before, only the first one
   that answered was read (pull request #230 by @rurute, issue #210).
+- Per-device tray icons show the device type (mouse, keyboard, headset, controller) beside an upright battery,
+  so several icons can be told apart (issues #213, #236). Settings → System tray → Show device type turns it off.
 
 ### Fixed
 

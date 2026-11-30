@@ -2,6 +2,7 @@ const { Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const { moodFor } = require('./mood');
 const { tr } = require('./lang');
+const { TRAY_KINDS, deviceIconName } = require('../renderer/icons');
 
 // System-tray battery indicators, in one of two modes:
 //   'perDevice' — one tray icon per paired device (default)
@@ -15,6 +16,7 @@ const TRAY_DIR = path.join(__dirname, '..', '..', 'assets', 'tray');
 
 let handlers = { open: () => {}, quit: () => {}, flyout: () => {} };
 let mode = 'perDevice';
+let showType = true;           // per-device icons show the device's type beside the battery
 const devices = new Map();     // id -> info { name, capacity, charging, offline }  (source of truth)
 const perTrays = new Map();    // id -> { tray, lastKey }   (perDevice mode)
 let listTray = null;           // single Tray                (list mode)
@@ -25,15 +27,24 @@ function setHandlers(open, quit, flyout) {
   handlers = { open, quit, flyout };
 }
 
-function imageFile(fill, charging, offline) {
-  if (offline || fill == null) return 'tray-offline.png';
-  if (charging) return 'tray-charging.png';
+// kind: a device type with its own pictures (TRAY_KINDS), or null for the plain battery.
+function imageFile(fill, charging, offline, kind) {
+  const prefix = kind ? `tray-${kind}-` : 'tray-';
+  if (offline || fill == null) return `${prefix}offline.png`;
+  if (charging) return `${prefix}charging.png`;
   const bucket = Math.max(0, Math.min(100, Math.round(fill / 5) * 5));
-  return `tray-${bucket}.png`;
+  return `${prefix}${bucket}.png`;
 }
 
-function imageFor(fill, charging, offline) {
-  const file = imageFile(fill, charging, offline);
+// The type picture to show for a device, or null (setting off, or no picture for its type).
+function kindOf(info) {
+  if (!showType) return null;
+  const kind = deviceIconName({ product: info.product, driverId: info.driverId, customIcon: info.customIcon });
+  return TRAY_KINDS.includes(kind) ? kind : null;
+}
+
+function imageFor(fill, charging, offline, kind = null) {
+  const file = imageFile(fill, charging, offline, kind);
   let img = imageCache.get(file);
   if (!img) {
     img = nativeImage.createFromPath(path.join(TRAY_DIR, file));
@@ -66,6 +77,15 @@ function updateDevice(id, info) {
   else renderPerDeviceOne(id);
 }
 
+// The icon chosen for a device in the app (null = the automatic one): its tray picture follows at once.
+function setDeviceIcon(id, icon) {
+  const info = devices.get(id);
+  if (!info) return;
+  info.customIcon = icon || null;
+  if (mode === 'list') renderList();
+  else renderPerDeviceOne(id);
+}
+
 function removeDevice(id) {
   devices.delete(id);
   const entry = perTrays.get(id);
@@ -79,7 +99,7 @@ function renderPerDeviceOne(id) {
   const info = devices.get(id);
   if (!info) return;
   const offline = info.offline || info.capacity == null;
-  const { img, file } = imageFor(info.capacity, info.charging, offline);
+  const { img, file } = imageFor(info.capacity, info.charging, offline, kindOf(info));
   // The tooltip and menu show the exact level, which changes within one 5% picture.
   const status = statusText(info);
   const key = `${file}|${info.name}|${status}`;
@@ -160,6 +180,12 @@ function rebuild() {
   else for (const id of devices.keys()) renderPerDeviceOne(id);
 }
 
+function setShowType(on) {
+  if (showType === !!on) return;
+  showType = !!on;
+  if (mode === 'perDevice') for (const id of devices.keys()) renderPerDeviceOne(id);
+}
+
 function setMode(newMode) {
   const m = newMode === 'list' ? 'list' : 'perDevice';
   if (m === mode) return;
@@ -180,4 +206,4 @@ function destroyAll() {
 
 const list = () => Array.from(devices.values());
 
-module.exports = { setHandlers, setMode, updateDevice, removeDevice, sync, destroyAll, list };
+module.exports = { setHandlers, setMode, setShowType, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list };
