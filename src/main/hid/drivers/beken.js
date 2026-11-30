@@ -1,4 +1,4 @@
-// The Xenta/Beken 2.4G receivers (1d57:fa60, fa55, fa65) and the IO Nova SE on its cable (1d57:2015),
+// The Xenta/Beken 2.4G receivers (1d57:fa60, fa61, fa55, fa65) and the IO Nova SE on its cable (1d57:2015),
 // used by Attack Shark, Delux, Inphic, IO and other mice (issues #20, #73, #88, #175, #260, #284). The
 // battery isn't asked for: the receiver broadcasts it about every 2 seconds on its own interface:
 //
@@ -24,8 +24,9 @@ const session = require('../session');
 
 const VENDOR = 0x1d57;
 const RECEIVER = 0xfa60;
+const RECEIVER_R1 = 0xfa61; // the X6 / R1's own receiver (issue #304)
 const RECEIVER_8K = 0xfa65;
-const PRODUCTS = new Set([RECEIVER, 0xfa55, RECEIVER_8K, 0x2015]);
+const PRODUCTS = new Set([RECEIVER, RECEIVER_R1, 0xfa55, RECEIVER_8K, 0x2015]);
 const LISTEN_MS = 4500; // a frame every ~2 s; two equal ones confirm a reading
 const READ_SLICE_MS = 100;
 const TENS_MODEL = 0x10;
@@ -46,7 +47,7 @@ function parseFrame(f, productId = RECEIVER) {
   }
   if ((f[2] !== 0x40 && f[2] !== 0x41) || f[4] > 100) return null;
   let level = f[4];
-  if (productId === RECEIVER && f[1] === TENS_MODEL && level <= 10) level *= 10;
+  if ((productId === RECEIVER || productId === RECEIVER_R1) && f[1] === TENS_MODEL && level <= 10) level *= 10;
   if (productId === RECEIVER_8K && f[3] === 0x02) return { capacity: 100, charging: false };
   if (level < 1) return null;
   return { capacity: level, charging: f[3] === 0x03 };

@@ -13,12 +13,14 @@ let child = null;
 let seq = 0;
 const pending = new Map(); // requestId -> { resolve, reject, timer }
 
-function rejectAll(reason) {
-  for (const [, p] of pending) {
+// Rejects the calls posted to proc (all calls when proc is not given).
+function rejectAll(reason, proc = null) {
+  for (const [id, p] of pending) {
+    if (proc && p.proc !== proc) continue;
     clearTimeout(p.timer);
     p.reject(new Error(reason));
+    pending.delete(id);
   }
-  pending.clear();
 }
 
 function spawn() {
@@ -36,12 +38,13 @@ function spawn() {
     if (msg.ok) p.resolve(msg.result);
     else p.reject(new Error(msg.error));
   });
-  // A crash or clean exit lands here; drop the handle so the next call respawns.
-  // A stale exit from a worker that has already been replaced must not touch the new one.
+  // A crash or clean exit lands here; drop the handle so the next call respawns. The calls that
+  // were posted to this worker fail at once (they would otherwise wait out their whole timeout,
+  // which is how a scan's recycle made the device reader look broken, issue #304); the calls on
+  // a worker that has already replaced it are left alone.
   proc.on('exit', () => {
-    if (child !== proc) return;
-    child = null;
-    rejectAll(WORKER_EXITED);
+    if (child === proc) child = null;
+    rejectAll(WORKER_EXITED, proc);
   });
 }
 
@@ -62,7 +65,7 @@ function call(cmd, args, timeoutMs, onProgress = null) {
     const timer = setTimeout(() => {
       if (pending.has(id)) { pending.delete(id); reject(new Error(`${cmd} timed out`)); }
     }, timeoutMs);
-    pending.set(id, { resolve, reject, timer, onProgress });
+    pending.set(id, { resolve, reject, timer, onProgress, proc: child });
     try {
       child.postMessage({ id, cmd, args });
     } catch (e) {
@@ -76,7 +79,14 @@ function call(cmd, args, timeoutMs, onProgress = null) {
 module.exports = {
   // Listing devices can take several seconds on PCs with many USB devices or a slow receiver.
   // fresh: ask Lightspeed receivers for their pairings again instead of using what they said last.
-  enumerate: (options) => call('enumerate', [options || {}], 20000),
+  // A worker that ends mid-list (a scan's recycle, a crash) says nothing about the devices: ask again.
+  enumerate: (options) => {
+    const list = () => call('enumerate', [options || {}], 20000);
+    return list().catch((e) => {
+      if (e.message === WORKER_EXITED) return list();
+      throw e;
+    });
+  },
   // Headroom over the drivers' own internal timeouts (generic input-mode waits up to 8s). A
   // worker that dies mid-read says nothing about the device, so that gets one more try.
   // The Compx keyboard receiver's first read can try the keyboard session, its PowerShell send and

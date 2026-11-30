@@ -21,8 +21,14 @@ All notable changes to this project are documented here. Versions follow
 - GameSir Nova Lite, Nova 2 and Nova 2 Lite (3537:1098, issue #284).
 - Keychron Nape Pro trackball on its Link-KM receiver, also tried on the 3434:d027 receiver (issue #292).
 - Attack Shark X1, X3 Max, X6, R1, V6, IO Nova SE, ARDOR GAMING Fury V2, Delux M900 Pro and Inphic IN10 on Xenta receivers.
+- The R1 mouse's own receiver 1d57:fa61 (issue #304).
+- MCHOSE K87 V3 and G87 V3 keyboards on their 2.4G receiver (3837:1015, issue #305).
+- AJAZZ AK820 Pro on its 2.4G dongle (0c45:fdfd, issue #307).
+- 8BitDo Ultimate 2C Wireless and Ultimate 2 on their 2.4G dongle (2dc8:310a, 310b; issue #309).
+- HECATE G5 Max headset on its receiver, dock base and cable (35bb:a00b, a228, a211; issue #310); the dock base is not confirmed yet.
 
 ### Fixed
+- "Device reader didn't start" in the check report right after a scan (issue #304): calls still waiting on the reader when it was restarted after the scan hung until they timed out. They are now asked again at once.
 - Attack Shark R5 Ultra (issue #265): also asked on its other vendor collection when both 0xFFFF ones refuse.
 - Astro A50 Gen 4 (issue #266): no more random drops to 2 %.
 - Attack Shark and other mice on the 1d57:fa60 receiver (issues #284, #260): only two mouse models were recognised, and "could not read data from device" while the vendor's app was open. Every model is read now, and the receiver is opened read-only when the vendor's app holds it. A lone 100 % sent as the mouse reconnects is no longer taken.

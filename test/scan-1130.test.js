@@ -1,0 +1,53 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const table = require('../src/main/hid/drivers/table');
+const beken = require('../src/main/hid/drivers/beken');
+const controllers = require('../src/main/hid/drivers/controllers');
+const { detectDriver } = require('../src/main/hid/drivers');
+
+const entry = (v, p) => table.find({ vendorId: v, productId: p });
+
+test('Xenta R1 receiver 1d57:fa61 is read, with the R1 level in tens (#304)', () => {
+  const rx = { vendorId: 0x1d57, productId: 0xfa61, channels: [{ usagePage: 0x0a, usage: 0, path: 'p' }] };
+  assert.equal(detectDriver(rx).id, 'beken');
+  assert.deepEqual(beken.parseFrame([0x03, 0x10, 0x40, 0x03, 0x0a], 0xfa61), { capacity: 100, charging: true });
+  assert.deepEqual(beken.parseFrame([0x03, 0x10, 0x40, 0x01, 0x06], 0xfa61), { capacity: 60, charging: false });
+});
+
+test('MCHOSE K87 V3: QHW request and reply (#305)', () => {
+  const e = entry(0x3837, 0x1015);
+  const r = e.steps[0].request();
+  assert.deepEqual(r.slice(0, 7), [0x4d, 1, 3, 0, 4, 9, 0]);
+  assert.equal(r[8], r.slice(2, 8).reduce((x, b) => x ^ b, 0));
+  const reply = [0x4d, 1, 3, 2, 4, 9, 0, r[7], 0, 57, ...Array(54).fill(0)];
+  assert.deepEqual(e.steps[0].parse(reply), { capacity: 57, charging: false });
+  reply[8] = 1;
+  assert.deepEqual(e.steps[0].parse(reply), { capacity: 57, charging: true });
+  assert.equal(e.steps[0].parse(r), null); // the request read back
+});
+
+test('HECATE G5 Max: receiver, dock base and cable replies (#310)', () => {
+  const rx = entry(0x35bb, 0xa228);
+  assert.equal(rx, entry(0x35bb, 0xa00b));
+  assert.deepEqual(rx.steps[0].parse([0xd0, 0x35, 0xbb, 0x0a, 0, 1, 73, 0]), { capacity: 73, charging: false });
+  assert.equal(rx.steps[0].parse([0xd0, 0x35, 0xbb, 0x01, 0, 0, 0, 0]), null);
+  assert.equal(rx.steps[0].parse([0x4a, 0x4c, 0, 0, 0, 0, 0, 0]), null);
+  const cable = entry(0x35bb, 0xa211);
+  assert.deepEqual(cable.steps[0].parse([0xe0, 0x35, 0xbb, 0x07, 0, 1, 40, 1]), { capacity: 40, charging: true });
+});
+
+test('AJAZZ AK820 Pro dongle 0c45:fdfd is read as the SONiX receiver (#307)', () => {
+  const e = entry(0x0c45, 0xfdfd);
+  assert.ok(e);
+  assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 55]), { capacity: 55 });
+});
+
+test('8BitDo Ultimate 2C dongle: config-channel battery read (#309)', () => {
+  const pad = { vendorId: 0x2dc8, productId: 0x310a, channels: [{ usagePage: 1, usage: 5, path: 'a' }, { usagePage: 0xff7a, usage: 1, path: 'b' }] };
+  assert.equal(detectDriver(pad).id, 'controllers');
+  const reply = [0x02, 0x04, 0x04, 0x00, 0x21, 0x01, ...Array(12).fill(0), 0x80 | 64];
+  assert.deepEqual(controllers.parseUltimate2(reply), { capacity: 64, charging: true });
+  assert.equal(controllers.parseUltimate2([0x81, 0x04, 0x21, 0x01, 0, 0, 0x06]), null);
+  const xinput = { vendorId: 0x2dc8, productId: 0x310b, channels: [{ usagePage: 0xff7a, usage: 1, path: 'b' }] };
+  assert.equal(detectDriver(xinput).id, 'controllers');
+});

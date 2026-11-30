@@ -201,6 +201,19 @@ function nuphyBattery(f) {
   return level >= 1 && level <= 100 ? { capacity: level, charging: (f[8] & 0x80) !== 0 } : null;
 }
 
+// MCHOSE QHW battery request (see the K87 V3 entry), with a running sequence byte.
+let qhwSeq = 0;
+function qhwRequest() {
+  const f = [0x4d, 1, 3, 0, 4, 9, 0, (qhwSeq = (qhwSeq + 1) & 0xff)];
+  return [...f, f.slice(2).reduce((x, b) => x ^ b, 0)];
+}
+
+// HECATE G5 Max reply: <report> 35 BB <type> 00 01 <level> <charging>.
+function hecateBattery(f, report) {
+  if (f.length < 8 || f[0] !== report || f[1] !== 0x35 || f[2] !== 0xbb || f[3] === 0x01 || f[4] !== 0 || f[5] !== 1) return null;
+  return f[6] >= 1 && f[6] <= 100 ? { capacity: f[6], charging: f[7] !== 0 } : null;
+}
+
 // The Keychron Link-KM's answer to B2: {} when a Nape Pro (pid 4004) is linked in one of its slots.
 function napeLinked(f) {
   if (f.length < 17 || f[0] !== 0xb2) return null;
@@ -819,7 +832,9 @@ const DEVICES = [
     // AULA and EWEADN keyboards on their SONiX 2.4G receiver 0c45:fefe (issues #109, #160 asked on the
     // cable, which has no battery command), as AulaToolkit and vigil-watt read them (checked on an X87):
     // output report 0, 20 01 and a last byte that sums the 31 before it; reply 20 01 00 <percent>.
-    name: 'AULA, EWEADN keyboards (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefe],
+    // The AJAZZ AK820 Pro's dongle 0c45:fdfd is read the same way (sonix-keyboard-studio, ak820-rs;
+    // issue #307).
+    name: 'AULA, EWEADN, AJAZZ AK820 Pro keyboards (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefe, 0xfdfd],
     channel: { usagePage: 0xff60, usage: 0x61 },
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
@@ -890,6 +905,34 @@ const DEVICES = [
       request: [0x00, 0x01, 0x01],
       parse: (f) => (f.length < 19 || f[0] !== 0x01 ? null : f[18] === 0xff ? { charging: true } : f[18] >= 1 && f[18] <= 100 ? { capacity: f[18], charging: false } : null),
     }],
+  },
+  {
+    // MCHOSE K87 V3 / G87 V3 on the 2.4G receiver 3837:1015 (issue #305). MCHOSE's CZ SDK reads it with
+    // the QHW command 0x0904 on 0xFF80/0x0001, as Wireless-Device-Battery-Monitor documents it
+    // (mchose_qhw.rs): 4D 01 03 00 04 09 00 <seq> <xor of bytes 2-7>; the reply 4D 01 03 02 04 09 00
+    // <seq> <state> <level> has state 0 on battery, 1 charging, 2 full.
+    name: 'MCHOSE K87 V3, G87 V3 (2.4G)', kind: 'keyboard', vendorId: 0x3837, productIds: [0x1015],
+    channel: { usagePage: 0xff80, usage: 0x01 },
+    steps: [{
+      request: () => qhwRequest(),
+      parse: (f) => (f.length < 10 || f[0] !== 0x4d || f[1] !== 1 || f[2] !== 3 || f[3] !== 2 || f[4] !== 4 || f[5] !== 9
+        || f[8] > 2 || f[9] < 1 || f[9] > 100 ? null : { capacity: f[9], charging: f[8] === 1 }),
+    }],
+  },
+  {
+    // HECATE G5 Max headset (issue #310), as markiz-dev captured HECATE's own software and checked on the
+    // headset (Wireless-Device-Battery-Monitor issue #386, hecate.rs): on 0xFF02/0x0002 the receiver
+    // (a00b) answers D0 35 BB 01 with D0 35 BB 0A 00 01 <level> <charging>, the cable (a211) answers
+    // E0 35 BB 01 with E0 35 BB 07 00 01 <level> <charging>. The dock edition's base (a228) is asked as
+    // the receiver; not yet confirmed there.
+    name: 'HECATE G5 Max', kind: 'headset', vendorId: 0x35bb, productIds: [0xa00b, 0xa228],
+    channel: { usagePage: 0xff02, usage: 0x02 },
+    steps: [{ request: [0xd0, 0x35, 0xbb, 0x01], parse: (f) => hecateBattery(f, 0xd0) }],
+  },
+  {
+    name: 'HECATE G5 Max (cable)', kind: 'headset', wired: true, vendorId: 0x35bb, productIds: [0xa211],
+    channel: { usagePage: 0xff02, usage: 0x02 },
+    steps: [{ request: [0xe0, 0x35, 0xbb, 0x01], parse: (f) => hecateBattery(f, 0xe0) }],
   },
   {
     // ATK X1 NearLink (issue #129), from ATK's web driver (v3-hub.atkgear.com, the Evision mouse

@@ -4,6 +4,7 @@
 //
 //   Flydigi Vader 4/5 Pro, Apex 4/5/6 (issues #25, #125)  SDL_hidapi_flydigi.c, padctl vader5.toml
 //   8BitDo Ultimate 2 Wireless / BT, Ultimate 3             SDL_hidapi_8bitdo.c (powerstate block)
+//   8BitDo Ultimate 2 / 2C on the dongle                    8bitdo-ultimate2-linux (battery request)
 //   Steam Controller (2015 receiver)                        Linux hid-steam.c steam_do_battery_event
 //   Steam Controller (2026)                                 SDL_hidapi_steam_triton.c, hid-steam.c ibex
 //   NVIDIA SHIELD controller                                SDL_hidapi_shield.c
@@ -54,7 +55,18 @@ function parseFlydigi(f, productId) {
 // ---- 8BitDo in D-input mode: f[14] bit 7 charging, bits 0-6 percent, on firmware that sends 34-byte
 // reports. The Pro 2/3 and SN30/SF30 Pro need a mode switch first, so they're left out.
 const EIGHTBITDO = 0x2dc8;
-const EIGHTBITDO_PIDS = new Set([0x6012, 0x6011, 0x202f]);
+const EIGHTBITDO_PIDS = new Set([0x6012, 0x6011, 0x202f, 0x310a, 0x301a, 0x301b]);
+// The Ultimate 2 / 2C on its dongle (2dc8:310b X-input, 310a; issue #309): on 0xFF7A/0x0001,
+// 81 04 21 01 00 00 06 asks for the battery; the reply 02 04 04 00 21 01 ... has the status (bit 7
+// charging, bits 0-6 percent) at byte 18 (8bitdo-ultimate2-linux, as wireless-battery reads it).
+const EIGHTBITDO_CONFIG = new Set([0x310b, 0x310a]);
+const ULTIMATE2_REQUEST = [0x81, 0x04, 0x21, 0x01, 0x00, 0x00, 0x06];
+function parseUltimate2(f) {
+  if (f.length < 19 || f[0] !== 0x02 || f[1] !== 0x04 || f[2] !== 0x04 || f[3] !== 0 || f[4] !== 0x21 || f[5] !== 0x01) return null;
+  const level = f[18] & 0x7f;
+  if (level < 1 || level > 100) return null;
+  return { capacity: level, charging: level < 100 && !!(f[18] & 0x80) };
+}
 function parse8BitDo(f) {
   if (f.length < 15 || ![0x01, 0x03, 0x04].includes(f[0])) return null;
   const level = f[14] & 0x7f;
@@ -113,7 +125,16 @@ function plan(d) {
     const requests = flydigiRequest(d.productId);
     return channel && { channel, read: (c) => listen(c, (f) => parseFlydigi(f, d.productId), { ms: 1500, request: () => [requests[turn++ % 2]], repoke: 500 }) };
   }
-  if (d.vendorId === EIGHTBITDO && EIGHTBITDO_PIDS.has(d.productId)) return pad && { channel: pad, read: (c) => listen(c, parse8BitDo, { ms: 1500 }) };
+  if (d.vendorId === EIGHTBITDO && (EIGHTBITDO_PIDS.has(d.productId) || EIGHTBITDO_CONFIG.has(d.productId))) {
+    const config = EIGHTBITDO_CONFIG.has(d.productId) && has(d, 0xff7a, 0x01);
+    const usePad = EIGHTBITDO_PIDS.has(d.productId) && pad;
+    if (!usePad && !config) return null;
+    return {
+      channel: usePad || config,
+      read: async () => (usePad && await listen(usePad, parse8BitDo, { ms: 1500 }))
+        || (config && await listen(config, parseUltimate2, { ms: 1500, request: ULTIMATE2_REQUEST, repoke: 500 })),
+    };
+  }
   if (d.vendorId === 0x28de && d.productId === 0x1142) {
     const channel = has(d, 0xff00);
     return channel && { channel, read: (c) => listen(c, parseSteam2015, { ms: 3000 }) };
@@ -144,4 +165,4 @@ async function readBattery(d) {
   return reading;
 }
 
-module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parse8BitDo, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };
+module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parse8BitDo, parseUltimate2, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };

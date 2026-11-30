@@ -112,7 +112,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Sony | INZONE Buds (USB dongle), INZONE H5, INZONE H9 II; PULSE 3D, Gold and Platinum wireless headsets |
 | Nintendo | Switch Pro Controller and clones, Joy-Con (Bluetooth) |
 | Flydigi | Vader 4 Pro, Vader 5 Pro, Apex 4, 5 and 6 |
-| 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 3 (D-input mode) |
+| 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 2C Wireless (2.4G dongle), Ultimate 3 (D-input mode) |
 | Valve | Steam Controller (2015, on its receiver) and Steam Controller (2026) |
 | Other controllers | NVIDIA SHIELD controller, Amazon Luna (Bluetooth), SInput pads such as the ProGCC |
 | Logitech | Mice and keyboards using HID++ 2.0 (Bolt, Unifying, Lightspeed, including the newest receiver of the PRO X3 SUPERSTRIKE); G PRO, G PRO X 2, G325, G533, G535, G633, G733, G735, G933, G935 headsets |
@@ -129,10 +129,10 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | JBL | Quantum 350, Quantum 360X, Quantum 810, Quantum 910 |
 | Lenovo | Wireless VoIP Headset |
 | FIFINE | HT6 |
-| MCHOSE | V9 Turbo+, V9 PRO, V9 Pro 2, X9 headsets; A7 V2 Ultra, A7 V2 Pro, A5 Ultra, K7 Ultra, A7 Ultra, G3 A mice; G75 V2, G87 V2, K87S, K99 V3, K87, G98 Pro keyboards; A5 V3, A7 V3, A7X Ultra, K7 V2, R7 Ultra, V7 Pro, G3 V3, G3 Ultra and A5 V2 Ultra mice |
+| MCHOSE | V9 Turbo+, V9 PRO, V9 Pro 2, X9 headsets; A7 V2 Ultra, A7 V2 Pro, A5 Ultra, K7 Ultra, A7 Ultra, G3 A mice; G75 V2, G87 V2, K87S, K99 V3, K87, K87 V3, G87 V3, G98 Pro keyboards; A5 V3, A7 V3, A7X Ultra, K7 V2, R7 Ultra, V7 Pro, G3 V3, G3 Ultra and A5 V2 Ultra mice |
 | VXE, ATK, MADLIONS | Dragonfly R1 Pro, NordicMouse and other mice on Compx receivers; ATK NearLink and BitMouse receivers, X1 NearLink; ATK 8K Nano and 1K/8K dongles; Pulsar 8K Dongle Gen.2 and CrazyLight mice, Pulsar Xlite V4, X3 and Feinmann (Fusion2), G-Wolves 8K receiver, Endgame Gear XM2we, ATK A9 PRO MAX and Duckbill ELITE, ATK NearLink 8K dongle, A9 Ultimate and F1 NearLink, iRocks M31R, Zebronics receiver, HATOR Quasar 3 PRO Wireless |
 | Glorious, LAMZU | Model O, O-, D, D- Wireless; Maya X, Atlantis OG and Mini, TACHI, INCA, PARO, THORN and other LAMZU mice; WLmouse mice (Beast X Max and others), Attack Shark R5 Ultra |
-| Beken/Xenta 2.4G receiver | Attack Shark (X1, X3 Max, X6, X11, R1, V3 Pro, V6), IO Nova SE, ARDOR GAMING Fury V2 and other mice on 1d57:fa60 and fa55; Delux M900 Pro and Inphic IN10 on fa65 |
+| Beken/Xenta 2.4G receiver | Attack Shark (X1, X3 Max, X6, X11, R1, V3 Pro, V6), IO Nova SE, ARDOR GAMING Fury V2 and other mice on 1d57:fa60, fa61 and fa55; Delux M900 Pro and Inphic IN10 on fa65 |
 | ASUS | ROG Strix Go 2.4 and TUF Gaming H3 Wireless headsets; ROG Claymore II, Azoth, Azoth X, Azoth Extreme, Falchion, Falchion RX LP, Strix Scope II 96 and Scope RX TKL Wireless keyboards; ROG Gladius III, Gladius III AimPoint (and EVA-02), Chakram X, Harpe Ace, Harpe II Ace, Keris AimPoint, Keris II, Spatha X, TUF Gaming M4 and Mini, ProArt MD301, MD200 and mice on the ROG OMNI receiver |
 | MSI | VERSA 300 Elite Wireless, VERSA PRO Wireless |
 | Bloody | R73 Pro and other Bloody wireless mice |
@@ -146,11 +146,12 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Delux | M800 Pro |
 | NuPhy | WH80 (cable and dongle) and Node series keyboards on the U1 dongle |
 | AJAZZ | AJ200 and AJ200P (NL AI) mice |
+| HECATE | G5 Max headset (receiver, dock base and cable) |
 | ATK headsets | N9 PRO, N9 Ultra (first generation) |
 | GameSir | Nova Lite, Nova 2, Nova 2 Lite |
 | Redragon | M690 PRO (receiver); M901P-KS, M913 and other mice on Compx receivers |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
-| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, including the AJAZZ AK820 MAX and AULA F87 Pro V2C; AULA F108 Pro dongle |
+| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, including the AJAZZ AK820 MAX, AJAZZ AK820 Pro and AULA F87 Pro V2C; AULA F108 Pro dongle |
 | Lofree | Flow Lite84 |
 | GANSS | GS3075T (2.4G) |
 | Alienware | Pro Wireless Gaming Keyboard |
