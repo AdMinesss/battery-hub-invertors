@@ -344,10 +344,12 @@ ipcMain.handle('devices:rename', (evt, { id, name }) => {
   return saved;
 });
 
-// Custom device emoji (null = fall back to the auto-derived icon). Cosmetic only —
-// the tray uses battery glyphs, so no poller restart is needed here.
+// Custom device icon (null = fall back to the auto-derived icon). No poller restart is needed:
+// the device's tray picture is switched straight away.
 ipcMain.handle('devices:set-icon', (evt, { id, icon }) => {
-  return store.upsertDevice(id, { customIcon: icon || null });
+  const saved = store.upsertDevice(id, { customIcon: icon || null });
+  try { tray.setDeviceIcon(id, icon || null); flyout.update(tray.list()); } catch (e) { logLine('ERROR', `tray icon change failed: ${e && e.stack || e}`); }
+  return saved;
 });
 
 // Old reading alert for one device: days its last reading may age (null = off, the default).

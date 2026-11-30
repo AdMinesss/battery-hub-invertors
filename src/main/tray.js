@@ -76,6 +76,15 @@ function updateDevice(id, info) {
   else renderPerDeviceOne(id);
 }
 
+// The icon chosen for a device in the app (null = the automatic one): its tray picture follows at once.
+function setDeviceIcon(id, icon) {
+  const info = devices.get(id);
+  if (!info) return;
+  info.customIcon = icon || null;
+  if (mode === 'list') renderList();
+  else renderPerDeviceOne(id);
+}
+
 function removeDevice(id) {
   devices.delete(id);
   const entry = perTrays.get(id);
@@ -187,4 +196,4 @@ function destroyAll() {
 
 const list = () => Array.from(devices.values());
 
-module.exports = { setHandlers, setMode, setShowType, updateDevice, removeDevice, sync, destroyAll, list };
+module.exports = { setHandlers, setMode, setShowType, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list };

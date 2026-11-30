@@ -91,28 +91,47 @@ const trayDrawScript = (size, fill, color, charging, offline) => `
 
 // A simple device picture drawn on a 32-unit grid with a level bar under it, in the same colours,
 // and a bolt in the corner while charging. Plain strokes and fills, so it stays sharp at 16px.
-const DRAW_TRAY_KIND = `// Clean tray picture: a simple device glyph drawn on a 32-unit grid, a level bar under it.
-function drawTrayKind(x, s, kind, fill, color, charging, offline) {
+const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging, offline) {
   const u = s / 32;
   const ink = offline ? 'rgba(255,255,255,0.55)' : '#ffffff';
   x.save(); x.scale(u, u);
   x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 2.5; x.lineCap = 'round'; x.lineJoin = 'round';
   const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
+  const line = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
   if (kind === 'mouse') {
     rr(10.25, 1.75, 11.5, 19.5, 5.75); x.stroke();
-    x.beginPath(); x.moveTo(16, 5.5); x.lineTo(16, 9); x.stroke();
+    line(16, 5.5, 16, 9);
   } else if (kind === 'keyboard') {
     rr(2.25, 5.25, 27.5, 15.5, 3); x.stroke();
     for (const k of [7, 11.5, 16, 20.5, 25]) x.fillRect(k - 1.25, 8.75, 2.5, 2.5);
-    x.beginPath(); x.moveTo(10, 16); x.lineTo(22, 16); x.stroke();
+    line(10, 16, 22, 16);
   } else if (kind === 'headset') {
     x.beginPath(); x.arc(16, 13, 10.5, Math.PI, 0); x.stroke();
     rr(4.25, 12, 6.5, 10, 2.5); x.fill();
     rr(21.25, 12, 6.5, 10, 2.5); x.fill();
-  } else {
+  } else if (kind === 'controller') {
     rr(2.75, 6.75, 26.5, 14, 7); x.stroke();
-    x.beginPath(); x.moveTo(6.5, 13.75); x.lineTo(12.5, 13.75); x.moveTo(9.5, 10.75); x.lineTo(9.5, 16.75); x.stroke();
+    line(6.5, 13.75, 12.5, 13.75); line(9.5, 10.75, 9.5, 16.75);
     for (const [a, b] of [[20.5, 11.75], [24, 15.25]]) { x.beginPath(); x.arc(a, b, 1.6, 0, 7); x.fill(); }
+  } else if (kind === 'mic') {
+    rr(12, 1.5, 8, 13, 4); x.fill();
+    x.beginPath(); x.arc(16, 10.5, 7.5, 0, Math.PI); x.stroke();
+    line(16, 18, 16, 21.5);
+  } else if (kind === 'speaker') {
+    x.beginPath(); x.moveTo(4, 9); x.lineTo(8, 9); x.lineTo(14, 3.5); x.lineTo(14, 20.5); x.lineTo(8, 15); x.lineTo(4, 15); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.arc(15, 12, 5.5, -0.8, 0.8); x.stroke();
+    x.beginPath(); x.arc(15, 12, 10, -0.8, 0.8); x.stroke();
+  } else if (kind === 'camera') {
+    rr(2.75, 6.25, 26.5, 15.5, 3); x.stroke();
+    line(11, 6, 13, 2.75, 19, 2.75, 21, 6);
+    x.beginPath(); x.arc(16, 14, 4.25, 0, 7); x.stroke();
+  } else if (kind === 'pen') {
+    line(22.5, 2.5, 27.5, 7.5, 10.5, 20.5, 4.5, 21.5, 5.5, 15.5, 22.5, 2.5);
+    line(19.5, 5.5, 24.5, 10.5);
+  } else { // plug
+    line(12, 2, 12, 7); line(20, 2, 20, 7);
+    x.beginPath(); x.moveTo(7.5, 7); x.lineTo(24.5, 7); x.lineTo(24.5, 11); x.arc(16, 11, 8.5, 0, Math.PI); x.closePath(); x.fill(); x.stroke();
+    line(16, 19, 16, 22);
   }
   // the level bar
   rr(3, 25, 26, 6, 3); x.fillStyle = 'rgba(255,255,255,0.22)'; x.fill();
