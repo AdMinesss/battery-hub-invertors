@@ -429,10 +429,14 @@ const DEVICES = [
     channel: NOVA_CHANNEL, steps: [{ request: STATUS_REQUEST, parse: nova7 }],
   },
   {
-    name: 'SteelSeries Arctis Nova Pro Wireless', kind: 'headset', vendorId: STEELSERIES, productIds: [0x12e0, 0x12e5],
-    channel: { interface: 4 },
+    // Issue #313: "Cannot write" with a 31-byte request. Windows takes a write only at the collection's own
+    // output length, so the request goes short and hidapi pads it; the base station's command collection
+    // on interface 4 is 0xFFC0/0x0001 (HeadsetControl), tried before the others there. 225d is a later
+    // revision (Wireless-Device-Battery-Monitor, TaskbarVitals).
+    name: 'SteelSeries Arctis Nova Pro Wireless', kind: 'headset', vendorId: STEELSERIES, productIds: [0x12e0, 0x12e5, 0x225d],
+    channel: [{ interface: 4, usagePage: 0xffc0, usage: 0x01 }, { interface: 4 }],
     steps: [{
-      request: pad([0x06, 0xb0], 31),
+      request: [0x06, 0xb0],
       parse: (f) => (f.length < 16 ? null : f[15] === 0x01 ? OFFLINE : { capacity: scale(f[6], 0, 8), charging: f[15] === 0x02 }),
     }],
   },

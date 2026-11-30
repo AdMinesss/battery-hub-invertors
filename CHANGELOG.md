@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Versions follow
 
 ### Added
 - Per-device tray icons show the device's picture (the icon chosen for it in the app) with its battery level under it, so several icons can be told apart (issues #213, #236). Changing a device's icon switches its tray icon at once. Settings → System tray → Show device type turns it off.
-- HATOR Quasar 3 PRO Wireless (379a:3328, issue #261).
+- HATOR Quasar 3 PRO Wireless (379a:3328, issue #261) and Pulsar 3 PRO Wireless (379a:3904, issue #312).
 - Compx 2.4G receiver 25a7:fa70 (issue #151), asked the Redragon way by a plain write.
 - HATOR HELLYBERRY HK75WL keyboard dongle (379a:a006, issue #274).
 - Razer Barracuda X (2022) on its 2.4 GHz dongle, both versions (1532:0550 and 0552; issues #120, #221). The dongle only passes the headset's voltage, so the level is worked out from it, and charging from how the voltage moves.
@@ -29,6 +29,7 @@ All notable changes to this project are documented here. Versions follow
 - HECATE G5 Max headset on its receiver, dock base and cable (35bb:a00b, a228, a211; issue #310); the dock base is not confirmed yet.
 
 ### Fixed
+- SteelSeries Arctis Nova Pro Wireless (issue #313): "Cannot write to hid device". The request is now sent at the size Windows expects, on the base station's command collection.
 - "Device reader didn't start" in the check report right after a scan (issue #304): calls still waiting on the reader when it was restarted after the scan hung until they timed out. They are now asked again at once.
 - Attack Shark R5 Ultra (issue #265): also asked on its other vendor collection when both 0xFFFF ones refuse.
 - Astro A50 Gen 4 (issue #266): no more random drops to 2 %.
