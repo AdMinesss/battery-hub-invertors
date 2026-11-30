@@ -4,7 +4,7 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { flat } = require('./brand-marks');
-const { ICON_PATHS, TRAY_KINDS } = require('../src/renderer/icons');
+const { TRAY_KINDS } = require('../src/renderer/icons');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(ASSETS)) fs.mkdirSync(ASSETS, { recursive: true });
@@ -89,42 +89,46 @@ const trayDrawScript = (size, fill, color, charging, offline) => `
 })()
 `;
 
-// A big device glyph (a 20-unit Fluent path from src/renderer/icons.js) with a level bar under it,
-// in the same colours, and a bolt in the corner while charging.
-const trayKindScript = (size, glyph, fill, color, charging, offline) => `
-(() => {
-  const s = ${size};
-  const c = document.createElement('canvas'); c.width = s; c.height = s;
-  const x = c.getContext('2d');
-  const ink = ${offline ? "'rgba(255,255,255,0.55)'" : "'#ffffff'"};
-  x.save();
-  const g = s * 0.78 / 20;
-  x.translate(s * 0.11, -s * 0.02);
-  x.scale(g, g);
-  const shape = new Path2D(${JSON.stringify(glyph)});
-  x.fillStyle = ink; x.fill(shape);
-  x.strokeStyle = ink; x.lineWidth = 0.9; x.lineJoin = 'round';
-  x.stroke(shape); // thicker lines, so the picture still reads at 16px
+// A simple device picture drawn on a 32-unit grid with a level bar under it, in the same colours,
+// and a bolt in the corner while charging. Plain strokes and fills, so it stays sharp at 16px.
+const DRAW_TRAY_KIND = `// Clean tray picture: a simple device glyph drawn on a 32-unit grid, a level bar under it.
+function drawTrayKind(x, s, kind, fill, color, charging, offline) {
+  const u = s / 32;
+  const ink = offline ? 'rgba(255,255,255,0.55)' : '#ffffff';
+  x.save(); x.scale(u, u);
+  x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 2.5; x.lineCap = 'round'; x.lineJoin = 'round';
+  const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
+  if (kind === 'mouse') {
+    rr(10.25, 1.75, 11.5, 19.5, 5.75); x.stroke();
+    x.beginPath(); x.moveTo(16, 5.5); x.lineTo(16, 9); x.stroke();
+  } else if (kind === 'keyboard') {
+    rr(2.25, 5.25, 27.5, 15.5, 3); x.stroke();
+    for (const k of [7, 11.5, 16, 20.5, 25]) x.fillRect(k - 1.25, 8.75, 2.5, 2.5);
+    x.beginPath(); x.moveTo(10, 16); x.lineTo(22, 16); x.stroke();
+  } else if (kind === 'headset') {
+    x.beginPath(); x.arc(16, 13, 10.5, Math.PI, 0); x.stroke();
+    rr(4.25, 12, 6.5, 10, 2.5); x.fill();
+    rr(21.25, 12, 6.5, 10, 2.5); x.fill();
+  } else {
+    rr(2.75, 6.75, 26.5, 14, 7); x.stroke();
+    x.beginPath(); x.moveTo(6.5, 13.75); x.lineTo(12.5, 13.75); x.moveTo(9.5, 10.75); x.lineTo(9.5, 16.75); x.stroke();
+    for (const [a, b] of [[20.5, 11.75], [24, 15.25]]) { x.beginPath(); x.arc(a, b, 1.6, 0, 7); x.fill(); }
+  }
+  // the level bar
+  rr(3, 25, 26, 6, 3); x.fillStyle = 'rgba(255,255,255,0.22)'; x.fill();
+  if (!offline) { rr(3, 25, Math.max(6, 26 * Math.min(1, fill / 100)), 6, 3); x.fillStyle = color; x.fill(); }
+  if (charging) {
+    x.beginPath();
+    [[25, 0.5], [19.5, 10], [23.5, 10], [22, 17], [29, 7], [25, 7]].forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
+    x.closePath(); x.lineWidth = 2.2; x.strokeStyle = '#202020'; x.stroke(); x.fillStyle = color; x.fill();
+  }
   x.restore();
-  const bx = s * 0.06, by = s * 0.8, bw = s * 0.88, bh = s * 0.17, r = s * 0.06;
-  x.beginPath(); x.roundRect(bx, by, bw, bh, r);
-  x.fillStyle = 'rgba(255,255,255,0.25)'; x.fill();
-  ${offline ? '' : `
-  x.beginPath(); x.roundRect(bx, by, bw * Math.max(0.12, Math.min(1, ${fill} / 100)), bh, r);
-  x.fillStyle = ${JSON.stringify(color)}; x.fill();`}
-  ${charging ? `
-  const p = [[13,3],[7,13],[11,13],[10,21],[17,9],[13,9]];
-  const bs = s * 0.022;
-  x.save();
-  x.translate(s - 19 * bs, -2 * bs);
-  x.beginPath();
-  x.moveTo(p[0][0]*bs, p[0][1]*bs);
-  for (let i = 1; i < p.length; i++) x.lineTo(p[i][0]*bs, p[i][1]*bs);
-  x.closePath();
-  x.fillStyle = ${JSON.stringify(color)};
-  x.strokeStyle = '#202020'; x.lineWidth = s * 0.04; x.lineJoin = 'round';
-  x.stroke(); x.fill();
-  x.restore();` : ''}
+}`;
+const trayKindScript = (size, kind, fill, color, charging, offline) => `
+(() => {
+  ${DRAW_TRAY_KIND}
+  const c = document.createElement('canvas'); c.width = ${size}; c.height = ${size};
+  drawTrayKind(c.getContext('2d'), ${size}, ${JSON.stringify(kind)}, ${fill}, ${JSON.stringify(color)}, ${charging}, ${offline});
   return c.toDataURL('image/png');
 })()
 `;
@@ -190,7 +194,7 @@ app.whenReady().then(async () => {
   // several per-device icons can be told apart: tray-mouse-55.png, tray-headset-charging.png, ...
   for (const kind of TRAY_KINDS) {
     for (const v of variants) {
-      const dataUrl = await win.webContents.executeJavaScript(trayKindScript(32, ICON_PATHS[kind], v.fill, v.color, v.charging, v.offline));
+      const dataUrl = await win.webContents.executeJavaScript(trayKindScript(32, kind, v.fill, v.color, v.charging, v.offline));
       fs.writeFileSync(path.join(TRAY_DIR, v.file.replace(/^tray-/, `tray-${kind}-`)), Buffer.from(dataUrl.split(',')[1], 'base64'));
     }
   }
