@@ -10,6 +10,10 @@ const LOGITECH = 0x046d;
 const LONG = 0x11;
 const LONG_LENGTH = 20;
 const SOFTWARE_ID = 0x0b;
+// identify asks with its own software ID. A getFeature reply doesn't say which feature it answers,
+// so a late reply to one kind of call must not be taken for the other's (a reply to identify's
+// 0x0003 lookup, read as the battery's feature index, gave the firmware info as 1 %).
+const IDENTIFY_ID = 0x0c;
 const ROOT_INDEX = 0x00;
 const ERROR_INDEX = 0xff; // HID++ 2.0 error: the device itself refused the call
 const OLD_ERROR_INDEX = 0x8f; // HID++ 1.0 error: usually the receiver answering for a device it can't reach
@@ -20,6 +24,7 @@ const DIRECT = 0xff;
 const RECEIVER_SLOTS = [1, 2, 3, 4, 5, 6];
 const REPLY_MS = 400;
 
+const DEVICE_INFO = 0x0003;
 const UNIFIED_BATTERY = 0x1004;
 const BATTERY_STATUS = 0x1000;
 const BATTERY_VOLTAGE = 0x1001;
@@ -39,21 +44,21 @@ function matches(logicalDevice) {
   return logicalDevice.vendorId === LOGITECH && !!channelOf(logicalDevice);
 }
 
-function request(device, index, fn, params = []) {
-  return pad([LONG, device, index, (fn << 4) | SOFTWARE_ID, ...params], LONG_LENGTH);
+function request(device, index, fn, params = [], sw = SOFTWARE_ID) {
+  return pad([LONG, device, index, (fn << 4) | sw, ...params], LONG_LENGTH);
 }
 
 // The params of a reply to exactly this call; throws on an error answer to it. As in Linux's
 // hidpp_match_error, an error belongs to this call only when it repeats the call's feature index
 // and function: other software such as G HUB talks to the same device, and its errors arrive here too.
-function replyTo(frame, device, index, fn) {
+function replyTo(frame, device, index, fn, sw = SOFTWARE_ID) {
   if (frame.length < 6 || frame[1] !== device) return null;
   if (frame[2] === ERROR_INDEX || frame[2] === OLD_ERROR_INDEX) {
-    if (frame[3] !== index || frame[4] !== ((fn << 4) | SOFTWARE_ID)) return null;
+    if (frame[3] !== index || frame[4] !== ((fn << 4) | sw)) return null;
     if (frame[2] === OLD_ERROR_INDEX && UNREACHABLE.has(frame[5])) throw new Error('device is off');
     throw new Error(`device refused the request (error ${frame[5]})`);
   }
-  if (frame[2] !== index || frame[3] !== ((fn << 4) | SOFTWARE_ID)) return null;
+  if (frame[2] !== index || frame[3] !== ((fn << 4) | sw)) return null;
   return frame.slice(4);
 }
 
@@ -66,12 +71,12 @@ const isOutcome = (e) => SILENT.test(e.message) || ANSWERED.test(e.message);
 // silence says least: it may be an empty slot as much as a device that is off.
 const weight = (e) => (/^device refused/.test(e.message) ? 3 : /is off$/.test(e.message) ? 2 : 1);
 
-const call = (channel, device, index, fn, params) => exchange(
-  channel, request(device, index, fn, params), (f) => replyTo(f, device, index, fn), REPLY_MS,
+const call = (channel, device, index, fn, params, sw = SOFTWARE_ID) => exchange(
+  channel, request(device, index, fn, params, sw), (f) => replyTo(f, device, index, fn, sw), REPLY_MS,
 );
 
-async function featureIndex(channel, device, feature) {
-  const params = await call(channel, device, ROOT_INDEX, 0, [feature >> 8, feature & 0xff]);
+async function featureIndex(channel, device, feature, sw = SOFTWARE_ID) {
+  const params = await call(channel, device, ROOT_INDEX, 0, [feature >> 8, feature & 0xff], sw);
   return params[0];
 }
 
@@ -172,4 +177,31 @@ async function readOn(channel, logicalDevice) {
   }
 }
 
-module.exports = { id: 'hidpp', matches, readBattery, parseUnified, parseStatus, parseVoltage, replyTo, request };
+const hex = (bytes) => bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// 0x0003 getDeviceInfo: <entities> <unit ID x4> <transport x2> <model ID x6> <extended model>.
+// The model ID lists the device's PID on each transport, so it reads the same on the cable and on
+// the receiver; the unit ID tells two of one model apart. No usable unit ID means no proof.
+function identityFromInfo(p) {
+  if (p.length < 13) return null; // a cut-off reply would make the same short key for any device
+  const unit = p.slice(1, 5);
+  if (unit.every((b) => b === 0x00) || unit.every((b) => b === 0xff)) return null;
+  return `logi:${hex(p.slice(7, 13))}:${hex(unit)}`;
+}
+
+// Which physical unit this is, so its cable and its receiver slot share one card. A receiver that
+// isn't split per device (see lightspeed.js) says nothing about which of its devices it means.
+async function identify(logicalDevice) {
+  const channel = channelOf(logicalDevice);
+  if (!channel) return null;
+  const { receiver } = logicalDevice;
+  if (!receiver && /receiver/i.test(logicalDevice.product)) return null;
+  const device = receiver ? receiver.slot : DIRECT;
+  return serialize(channel.path, async () => {
+    const index = await featureIndex(channel, device, DEVICE_INFO, IDENTIFY_ID);
+    if (!index) return null;
+    return identityFromInfo(await call(channel, device, index, 0, [], IDENTIFY_ID));
+  });
+}
+
+module.exports = { id: 'hidpp', needsIdentify: true, matches, readBattery, identify, identityFromInfo, parseUnified, parseStatus, parseVoltage, replyTo, request };

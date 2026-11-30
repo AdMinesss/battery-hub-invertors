@@ -7,6 +7,8 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- A Logitech device plugged in by cable and also paired to its receiver now shows as one card instead of two (issue #243; thanks @rurute, PR #283).
+- CHERRY XTRFY K63W Pro and other CHERRY EVision wireless keyboards (046a:0144; thanks @Tsuki-07, PR #255). They were found before but never read.
 - Per-device tray icons show the device's picture (the icon chosen for it in the app) with its battery level under it, so several icons can be told apart (issues #213, #236). Changing a device's icon switches its tray icon at once. Settings → System tray → Show device type turns it off.
 - HATOR Quasar 3 PRO Wireless (379a:3328, issue #261) and Pulsar 3 PRO Wireless (379a:3904, issue #312).
 - Compx 2.4G receiver 25a7:fa70 (issue #151), asked the Redragon way by a plain write.
