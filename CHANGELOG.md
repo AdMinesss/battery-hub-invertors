@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- Per-device tray icons show the device's picture (the icon chosen for it in the app) with its battery level under it, so several icons can be told apart (issues #213, #236). Changing a device's icon switches its tray icon at once. Settings → System tray → Show device type turns it off.
 - HATOR Quasar 3 PRO Wireless (379a:3328, issue #261).
 - Compx 2.4G receiver 25a7:fa70 (issue #151), asked the Redragon way by a plain write.
 - HATOR HELLYBERRY HK75WL keyboard dongle (379a:a006, issue #274).
@@ -121,8 +122,6 @@ All notable changes to this project are documented here. Versions follow
   so a scan found nothing; it now gets its HID Battery Strength report by asking for it (pull request #239 by @rurute).
 - Several devices on one Logitech Lightspeed receiver (046d:c547) each get their own card; before, only the first one
   that answered was read (pull request #230 by @rurute, issue #210).
-- Per-device tray icons show the device type (mouse, keyboard, headset, controller) beside an upright battery,
-  so several icons can be told apart (issues #213, #236). Settings → System tray → Show device type turns it off.
 
 ### Fixed
 
