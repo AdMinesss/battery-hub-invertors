@@ -169,7 +169,7 @@ async function getLiveDevices(force) {
   liveCacheAt = Date.now();
   return liveCache;
 }
-function invalidateLiveCache() { liveCache = null; wantFresh = true; }
+function invalidateLiveCache() { liveCache = null; wantFresh = true; identifyFailedAt.clear(); }
 
 // Resolve a pollable device to a reading. Tries the exact saved id plus any live sibling
 // the same driver recognises (the mouse's wired charging identity), reading each until one
@@ -197,6 +197,9 @@ async function attemptRead(cfg, driver, liveList) {
 }
 
 const identities = new Map(); // live device -> identity it reported, which needs a device read
+// live device -> when identify last went unanswered. Asked again after LIVE_TTL_MS, or on a manual
+// Refresh: a sleeping device would otherwise hold up every poll for its timeouts.
+const identifyFailedAt = new Map();
 let onCardsChanged = () => {};
 const setCardsChangedHandler = (fn) => { onCardsChanged = fn; };
 
@@ -204,10 +207,20 @@ async function identityOfLive(device, driver) {
   const known = identityOf(device);
   if (known || !driver.needsIdentify) return known;
   const key = `${device.id}|${device.channels[0].path}`;
-  if (!identities.has(key)) {
-    try { identities.set(key, await hidClient.identify(driver.id, device)); } catch (_) { return null; }
+  if (identities.has(key)) return identities.get(key);
+  const failedAt = identifyFailedAt.get(key);
+  const since = failedAt === undefined ? Infinity : Date.now() - failedAt;
+  if (since >= 0 && since < LIVE_TTL_MS) return null;
+  try {
+    identities.set(key, await hidClient.identify(driver.id, device));
+    identifyFailedAt.delete(key);
+  } catch (e) {
+    // A device that refused has answered: asking again gets the same answer. Except HID++ 2.0
+    // error 8 (busy), which passes: that waits like a timeout. A refusal outlasts a Refresh.
+    if (/^device refused/.test(e.message) && !/\(error 8\)$/.test(e.message)) identities.set(key, null);
+    else identifyFailedAt.set(key, Date.now());
   }
-  return identities.get(key);
+  return identities.get(key) ?? null;
 }
 
 // Everything connected right now that can be read, as routes.
