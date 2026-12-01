@@ -51,17 +51,25 @@ let holds = 0;       // something else needs the devices to itself (a calibratio
 
 // Short in-memory history of recent capacity readings per device, used to infer
 // charging for devices that don't expose a hardware charging flag: a battery that
-// climbs across consecutive readings is being charged.
-const trend = new Map(); // id -> number[] (most recent last)
+// climbs across consecutive readings is being charged. A rise across a long silence
+// (the device was off or asleep) or a big jump in one step is a battery recovering
+// after rest or a reconnect, not charging, so either starts the trend over; and a
+// level that last went down isn't charging either.
+const trend = new Map(); // id -> { c, at }[] (most recent last)
 const TREND_LEN = 4;
+const TREND_GAP_MS = 15 * 60 * 1000;
+const TREND_MAX_STEP = 5;
 
-function inferCharging(id, capacity) {
-  const history = trend.get(id) || [];
-  history.push(capacity);
+function inferCharging(id, capacity, now = Date.now()) {
+  let history = trend.get(id) || [];
+  const prev = history[history.length - 1];
+  if (prev && (now - prev.at > TREND_GAP_MS || Math.abs(capacity - prev.c) > TREND_MAX_STEP)) history = [];
+  history.push({ c: capacity, at: now });
   while (history.length > TREND_LEN) history.shift();
   trend.set(id, history);
   if (history.length < 2) return false;
-  return history[history.length - 1] > history[0];
+  const last = history[history.length - 1].c;
+  return last > history[0].c && last >= history[history.length - 2].c;
 }
 
 // A read can take seconds, so the user may remove or hide a device while one is in flight.
@@ -418,4 +426,4 @@ function restart(onUpdate) {
   start(onUpdate);
 }
 
-module.exports = { start, stop, restart, pollOnce, withPollingPaused, isClaimed, setCardsChangedHandler, isAway, isNapping };
+module.exports = { start, stop, restart, pollOnce, withPollingPaused, isClaimed, setCardsChangedHandler, isAway, isNapping, inferCharging };

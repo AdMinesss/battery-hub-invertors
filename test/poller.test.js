@@ -551,3 +551,29 @@ test('a device that answered busy is asked again like one that timed out', async
     assert.ok(oneCard(), 'the two cards become one');
   });
 });
+
+// The charging guess for devices that send no charging flag.
+const T_MIN = 60 * 1000;
+
+test('a steady climb reads as charging', () => {
+  assert.strictEqual(poller.inferCharging('trend-a', 40, 0), false);
+  assert.strictEqual(poller.inferCharging('trend-a', 41, 2 * T_MIN), true);
+  assert.strictEqual(poller.inferCharging('trend-a', 42, 4 * T_MIN), true);
+});
+
+test('a rise after the headset was off is not charging (MCHOSE V9 Turbo+)', () => {
+  poller.inferCharging('trend-b', 32, 0);
+  assert.strictEqual(poller.inferCharging('trend-b', 36, 60 * T_MIN), false);
+  assert.strictEqual(poller.inferCharging('trend-b', 36, 61 * T_MIN), false);
+});
+
+test('a big jump in one step is not charging', () => {
+  poller.inferCharging('trend-c', 32, 0);
+  assert.strictEqual(poller.inferCharging('trend-c', 40, T_MIN), false);
+});
+
+test('a level that last went down is not charging', () => {
+  poller.inferCharging('trend-d', 40, 0);
+  poller.inferCharging('trend-d', 41, T_MIN);
+  assert.strictEqual(poller.inferCharging('trend-d', 40, 2 * T_MIN), false);
+});

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Fixed
+- Devices that don't report charging (like the MCHOSE V9 Turbo+ headset) showed "Charging" after being turned back on, because a battery reads a bit higher after resting. A rise after a long pause or a big jump in one step no longer counts as charging, and neither does a level that last went down.
+
 ## [2.0.10] - 2026-11-30
 
 ### Added
