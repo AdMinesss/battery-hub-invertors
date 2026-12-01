@@ -97,10 +97,10 @@ const hexFrame = (text) => text.split(' ').map((b) => parseInt(b, 16));
 const statusOn = () => hexFrame('08 03 00 00 00 01 01 b5 b6 0d 00 00 00 00 00 00 d0');
 const statusOff = () => hexFrame('08 03 00 00 00 01 00 b5 b6 0d 00 00 00 00 00 00 d1');
 
-test('kysona: the receiver saying it has no mouse twice means the mouse is off', async () => {
+test('kysona: the receiver saying it has no mouse twice means the mouse is asleep (as VXE’s own app shows it)', async () => {
   const { dev, logical } = mouse();
   dev.reads = [[], statusOff(), [], [], [], [], [], statusOff()];
-  await assert.rejects(kysona.readBattery(logical), /^Error: mouse is off$/);
+  await assert.rejects(kysona.readBattery(logical), /^Error: mouse is asleep$/);
   assert.equal(dev.closes, 0);
 });
 
@@ -114,13 +114,13 @@ test('kysona: a "connected" answer from a receiver busy reaching a sleeping mous
   // As seen with two programs asking at once: "connected" first, then the truth.
   const { dev, logical } = mouse();
   dev.reads = [[], statusOn(), [], [], statusOff(), [], [], statusOff()];
-  await assert.rejects(kysona.readBattery(logical), /^Error: mouse is off$/);
+  await assert.rejects(kysona.readBattery(logical), /^Error: mouse is asleep$/);
 });
 
 test('kysona: no battery request goes out while the receiver says it has no mouse', async () => {
   const { dev, logical } = mouse();
   dev.reads = [[], statusOff(), [], [], statusOff()];
-  await assert.rejects(kysona.readBattery(logical), /mouse is off/);
+  await assert.rejects(kysona.readBattery(logical), /mouse is asleep/);
   assert.ok(dev.sent.length > 0 && !dev.sent.includes(0x04), `sent ${dev.sent}`);
 });
 
@@ -360,10 +360,10 @@ test('kysona: report 9 with a percent level, and charging', () => {
   assert.equal(kysona.parseFrame(frame9([9, 0x0a, 0, 0, 0, 1, 5, 0])), null);
 });
 
-test('kysona: a Redragon receiver saying twice it has no mouse means the mouse is off', async () => {
+test('kysona: a Redragon receiver saying twice it has no mouse means the mouse is asleep', async () => {
   const { answers, logical } = redragon();
   answers.reads = [[], frame9([9, 3, 0, 0, 0, 1, 0]), frame9([9, 3, 0, 0, 0, 1, 0])];
-  await assert.rejects(kysona.readBattery(logical), /^Error: mouse is off$/);
+  await assert.rejects(kysona.readBattery(logical), /^Error: mouse is asleep$/);
 });
 
 test('kysona: the VSG Aquila Fly receiver reads 0-10, and 100 on the cable is full, not charging (#224)', async () => {

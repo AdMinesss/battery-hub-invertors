@@ -8,9 +8,12 @@
 //
 // Linux now runs this family in drivers/hid/hid-pulsar.c, which also asks the receiver whether it
 // has the mouse at all (CMD_STATUS): subcommand 0x03, checksum 0x4a. byte[6] of the answer is 1
-// while the mouse is connected and 0 when it isn't. A switched-off mouse never answers the battery
-// request, so without this it could only look asleep. Checked on a VXE R1 Pro: 0 within a second of
-// switching it off, 1 again on switching it on.
+// while the mouse is connected and 0 when it isn't. Checked on a VXE R1 Pro: 0 within a second of
+// switching it off, 1 again on switching it on, and also 0 once it naps, about 10 s after the last
+// move. VXE's own app (V HUB, hub.atk.pro) asks the receiver the same before reading the battery and,
+// when the mouse isn't there, shows it as sleeping and keeps its last battery level (its tray gets
+// the last level with a sleep flag). So that answer is "mouse is asleep", not "off": the card keeps
+// the last level.
 const { findChannel } = require('../catalog');
 const session = require('../session');
 const compx = require('./compx');
@@ -21,6 +24,7 @@ const BATTERY_REQUEST = [0x08, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0
 const STATUS_REQUEST = [0x08, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4a];
 const FRAME_LENGTH = 17;
 const OFF_ANSWERS = 2; // "not connected" this many times in a row; one can catch the switch moving
+const ASLEEP = 'mouse is asleep';
 const RESPONSE_TIMEOUT_MS = 4000;
 const REPOKE_MS = 500; // this firmware often ignores a single request; poke until it answers
 const READ_SLICE_MS = 100;
@@ -157,14 +161,14 @@ async function readFrom(channel, answers, tenths = false) {
         split.add(channel.path);
         return reading;
       } catch (splitError) {
-        if (splitError.message === 'mouse is off') throw splitError;
+        if (splitError.message === ASLEEP) throw splitError;
       }
     }
     featureOnly.add(channel.path);
     try {
       return await readByFeature(channel, tenths);
     } catch (featureError) {
-      if (featureError.message === 'mouse is off') throw featureError;
+      if (featureError.message === ASLEEP) throw featureError;
       // Not a feature-only receiver either: report what went wrong both ways.
       throw new Error(`${e.message} (feature reports: ${featureError.message})`);
     }
@@ -191,7 +195,7 @@ async function readByFeature(channel, tenths = false) {
     while (Date.now() < deadline) {
       const status = parseStatus(await askByFeature(channel, dev, STATUS_REQUEST));
       if (status === false) {
-        if (++offInARow >= OFF_ANSWERS) throw new Error('mouse is off');
+        if (++offInARow >= OFF_ANSWERS) throw new Error(ASLEEP);
       } else {
         offInARow = 0;
         const reading = parseFrame(await askByFeature(channel, dev, BATTERY_REQUEST), tenths);
@@ -201,7 +205,7 @@ async function readByFeature(channel, tenths = false) {
     }
     throw new Error('timeout waiting for battery response');
   } catch (e) {
-    if (e.message !== 'mouse is off') featureOnly.delete(channel.path);
+    if (e.message !== ASLEEP) featureOnly.delete(channel.path);
     throw e;
   }
 }
@@ -253,7 +257,7 @@ async function readSplit(channel, answers, tenths = false) {
     if (status === true) { connected = true; offInARow = 0; }
     else if (status === false) {
       connected = false;
-      if (++offInARow >= OFF_ANSWERS) throw new Error('mouse is off');
+      if (++offInARow >= OFF_ANSWERS) throw new Error(ASLEEP);
     }
   }
   throw new Error('timeout waiting for battery response');
@@ -289,7 +293,7 @@ async function readByInput(channel, tenths = false) {
       offInARow = 0;
     } else if (status === false) {
       connected = false;
-      if (++offInARow >= OFF_ANSWERS) throw new Error('mouse is off');
+      if (++offInARow >= OFF_ANSWERS) throw new Error(ASLEEP);
     }
   }
   throw new Error('timeout waiting for battery response');

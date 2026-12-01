@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Changed
+- VXE, ATK and other mice on Compx receivers: a mouse that naps (its receiver stops seeing it about 10 seconds after the last move) no longer turns into "Asleep or off" after two minutes or disappears from the tray. As VXE's own app (V HUB) shows it, it keeps its card and tray icon with its last level until it answers again.
 - The tray follows the cards: its icons (and the list in single-icon mode, and the panel that opens from the tray) are in the same order as the cards, most urgent first or your own order. A device that isn't connected no longer shows a gray icon: it is hidden until it comes back. With nothing connected, one Battery Hub icon stays so the app can always be opened.
 
 ### Fixed

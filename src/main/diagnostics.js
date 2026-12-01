@@ -150,7 +150,7 @@ function vendorProduct(id) {
 // Windows shows Bluetooth devices under the name the user gave them.
 const reportName = (device) => (/^(bt|ble):/.test(String(device.id)) ? 'Bluetooth device' : device.product || 'Unknown');
 
-const ASLEEP = /^(not connected|waiting\b)|\bis off$/i;
+const ASLEEP = /^(not connected|waiting\b)|\bis (off|asleep)$/i;
 const TURNED_OFF_IN_SETTINGS = /in Settings$/;
 const NEEDS_PYTHON = /^needs Python/;
 const NO_ANSWER = /timeout|timed out|not answering/i;

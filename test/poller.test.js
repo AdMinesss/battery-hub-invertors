@@ -769,3 +769,16 @@ test('Add device: isClaimed takes the list\'s short device entries (no collectio
     assert.deepEqual(listed.map((d) => poller.isClaimed(d)), [true, true, false, false]);
   });
 });
+
+test('a VXE-type mouse its receiver reports asleep stays on its card with its last level, however long it sleeps', async () => {
+  addMouse();
+  await pollWithChangeMidRead(() => {}, () => finishRead.resolve({ capacity: 35, charging: false }));
+  devices.mouse.lastReadingAt = Date.now() - 60 * 60000; // asleep for an hour
+  await failRead('mouse is asleep');
+  assert.equal(devices.mouse.online, true, 'shown as VXE\'s own app shows it: the last level, not off');
+  assert.equal(devices.mouse.lastReading.capacity, 35);
+  assert.equal(devices.mouse.failedReads, 0);
+  await pollWithChangeMidRead(() => {}, () => finishRead.resolve({ capacity: 34, charging: false }));
+  assert.equal(devices.mouse.lastReading.capacity, 34);
+  delete devices.mouse;
+});

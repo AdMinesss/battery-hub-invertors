@@ -511,3 +511,9 @@ test('the latest version falls back to the releases page when the API refuses (r
   const down = async () => { throw new Error('offline'); };
   await assert.rejects(fetchLatestVersion(down), /offline/);
 });
+
+test('a sleeping VXE-type mouse is not a failed read', () => {
+  const { isExpectedFailure } = require('../src/main/diagnostics');
+  assert.equal(isExpectedFailure('mouse is asleep', true), true);
+  assert.equal(isExpectedFailure('mouse is asleep', false), true);
+});
