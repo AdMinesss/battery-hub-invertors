@@ -51,3 +51,13 @@ test('8BitDo Ultimate 2C dongle: config-channel battery read (#309)', () => {
   const xinput = { vendorId: 0x2dc8, productId: 0x310b, channels: [{ usagePage: 0xff7a, usage: 1, path: 'b' }] };
   assert.equal(detectDriver(xinput).id, 'controllers');
 });
+
+test('AK820 Pro asleep or not on 2.4G: the dongle echoes with no level, read as off; asked twice (#314)', () => {
+  const e = entry(0x0c45, 0xfdfd);
+  const echo = (level) => [0x20, 0x01, 0x00, level, ...new Array(28).fill(0)];
+  assert.deepEqual(e.steps[0].parse(echo(0)), { offline: true });
+  assert.deepEqual(e.steps[0].parse(echo(56)), { capacity: 56 });
+  assert.equal(e.steps[0].parse([0, 0, 0, 0]), null); // the dongle's idle zero reports
+  assert.equal(e.fallbackSteps.length, 1);
+  assert.equal(e.channel.usage, undefined); // any usage on 0xFF60, as the AK820 tools open it
+});
