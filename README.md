@@ -152,7 +152,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | GameSir | not confirmed yet: Nova Lite, Nova 2, Nova 2 Lite |
 | Redragon | M690 PRO (receiver); M913 and other mice on Compx receivers; not confirmed yet: M901P-KS |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
-| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle; not confirmed yet: AJAZZ AK820 MAX, AJAZZ AF82 (2.4G dongle), AULA F87 Pro V2C and AULA MINI60 HE (cable). The AJAZZ AK820 Pro gives no level over its 2.4G dongle (also not to AJAZZ's app); over Bluetooth it shows |
+| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle; not confirmed yet: AJAZZ AK820 MAX, AJAZZ AK820 Pro (in 4 steps, from its battery bars), AJAZZ AF82 (2.4G dongle), AULA F87 Pro V2C and AULA MINI60 HE (cable) |
 | Lofree | Flow Lite84 |
 | GANSS | GS3075T (2.4G) |
 | Alienware | Pro Wireless Gaming Keyboard |

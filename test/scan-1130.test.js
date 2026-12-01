@@ -50,7 +50,14 @@ test('AJAZZ AK820 Pro dongle 0c45:fdfd: 20 01 with its checksum, as the same mak
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 55]), { capacity: 55 });
   assert.equal(e.steps[0].parse([0x20, 0x00, 0x05, 55]), null, 'the answer must start 20 01 00');
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 180]), { capacity: 100 });
-  assert.throws(() => e.steps[0].parse([0x20, 0x01, 0x00, 0]), /no battery level over its 2.4 GHz dongle/, 'level 0 is what the dongle gives, also to AJAZZ’s app');
+  assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 0]), { _noLevel: true }, 'level 0, also to AJAZZ’s app: the bars are asked next');
+  assert.equal(e.steps[1].request({ capacity: 55 }), null, 'not asked when 20 01 had a level');
+  const hs = e.steps[1].request({ _noLevel: true });
+  assert.equal(hs.length, 33); assert.deepEqual([hs[1], hs[32]], [0x02, 0x02]);
+  const reply = [0x02, 0x00, 0x00, 0x40, 0x30, 0x00, 0x00, 0x45, 0x0c, 0x09, 0x80, 0x14, 0x01, 0xff, 0xff, ...new Array(17).fill(0)];
+  assert.deepEqual(e.steps[1].parse(reply), { capacity: 88 }, '4 bars, as captured in #774');
+  reply[3] = 0x10; assert.deepEqual(e.steps[1].parse(reply), { capacity: 13 });
+  reply[3] = 0x45; assert.throws(() => e.steps[1].parse(reply), /no battery level over its 2.4 GHz dongle/);
   assert.equal(e.steps[0].parse([0, 0, 0, 0]), null); // the dongle's zero answers
   assert.equal(entry(0x0c45, 0xfefe).steps[0].request.at(-1), 33, 'the AULA receiver keeps its checksum');
 });

@@ -125,8 +125,8 @@ test('AK820 Pro: the level-0 answer on FF60 is kept, not overwritten by another 
   const Module = require('node:module');
   const load = Module._load;
   const fakeSession = {
-    acquire: async () => ({}), readQueued: async () => {}, write: async () => {},
-    read: async (path) => (path === 'ff60' ? [0x20, 0x01, 0x00, 0x00, ...new Array(29).fill(0)] : []),
+    n: 0, acquire: async () => ({}), readQueued: async () => {}, write: async () => {},
+    read: async (path) => (path === 'ff60' ? (fakeSession.n++ % 2 === 0 ? [0x20, 0x01, 0x00, 0x00, ...new Array(29).fill(0)] : [0x02, 0x00, 0x00, 0x00, ...new Array(29).fill(0)]) : []),
   };
   Module._load = function (request, parent, isMain) {
     if (request === '../session' && /tabled|exchange/.test(parent.filename)) return fakeSession;

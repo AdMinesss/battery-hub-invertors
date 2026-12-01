@@ -6,7 +6,8 @@
 //                         `reportId` (`length` bytes) up to `tries` times, `wait` ms apart
 //   via: 'feature-input'  sends the request as a feature report, then reads input reports
 //   noReply: true         writes the request and waits `wait` ms: a setup frame with nothing to read
-//   request               may be a function, for a frame that changes every time (a sequence number)
+//   request               may be a function, for a frame that changes every time (a sequence number);
+//                         it may return null to skip the step (an earlier step already has the level)
 //   reportIds             report ids to put in the request's first byte, tried in turn while Windows
 //                         refuses the write ("Cannot write"): for a vendor whose own app takes the id
 //                         from the collection's report descriptor, which the scans don't show. The id
@@ -89,6 +90,7 @@ async function exchangeTryingIds(channel, step, request, accept) {
 
 async function runStep(channel, step, productId, reading) {
   const request = typeof step.request === 'function' ? step.request(reading) : step.request;
+  if (request === null) return {}; // a step the earlier ones made needless
   const accept = (frame) => step.parse(frame, productId, reading);
   if (step.via === 'feature') return featureRead(channel, step, request, accept);
   if (step.via === 'feature-input') return featureThenInput(channel, step, request, accept);
