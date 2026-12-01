@@ -11,8 +11,8 @@
 // Wireless-Device-Battery-Monitor documents them (sony_pulse3d.rs; the Gold's reports checked there).
 // Windows only keeps input reports for a handle that is open, and the session keeps this one open
 // between polls, so each poll reads what arrived since the last one. The level is remembered, since a
-// report can come an hour after the last; the first time, the current report is asked for once with
-// HidD_GetInputReport, which some dongles answer.
+// report can come an hour after the last; on each new handle, the current report is asked for once
+// with HidD_GetInputReport, which some dongles answer.
 const { execFile } = require('child_process');
 const path = require('path');
 const session = require('../session');
@@ -50,16 +50,32 @@ function askOnce(channelPath) {
 
 const states = new Map(); // channel path -> { capacity, charging, connected }
 const asked = new Set();
+const handles = new Map(); // channel path -> the handle the remembered state was read on
+
+// Reports that arrive while no handle is open are lost (after a failed read, or the dongle being
+// unplugged), so a remembered "charging" can't be trusted across a new handle: the report that said
+// the charger came off may be one of them, and a stuck "charging" also holds back low-battery alerts.
+// The level is kept, and the dongle is asked once more.
+function forgetOnNewHandle(channelPath, dev) {
+  if (handles.get(channelPath) === dev) return;
+  if (handles.has(channelPath)) {
+    const state = states.get(channelPath);
+    if (state) states.set(channelPath, { ...state, charging: false });
+    asked.delete(channelPath);
+  }
+  handles.set(channelPath, dev);
+}
 
 async function readBattery(logicalDevice) {
   const channel = channelOf(logicalDevice);
   if (!channel) throw new Error('no status channel');
   const dev = await session.acquire(channel.path);
+  forgetOnNewHandle(channel.path, dev);
   let state = states.get(channel.path) || null;
   for (const f of await session.readQueued(channel.path, dev)) state = remember(state, f);
-  if (!state && !asked.has(channel.path)) {
+  if (!asked.has(channel.path)) {
     asked.add(channel.path);
-    state = remember(state, await askOnce(channel.path));
+    state = remember(state, await askOnce(channel.path)); // once per handle; no answer keeps the state
   }
   if (state) states.set(channel.path, state);
   if (!state) throw new Error('waiting for headset update');

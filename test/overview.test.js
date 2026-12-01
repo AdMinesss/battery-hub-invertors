@@ -42,6 +42,11 @@ test('lastChargedAt treats a rise as charging for devices with no charging flag'
   assert.equal(lastChargedAt(h), NOW - 20 * HOUR);
 });
 
+test('lastChargedAt does not take a small rise (a battery recovering after rest) as a charge', () => {
+  const h = hist([[30, 40], [20, 32], [10, 40], [0, 38]]);
+  assert.equal(lastChargedAt(h), null);
+});
+
 test('lastChargedAt is null when the battery only ever fell', () => {
   assert.equal(lastChargedAt(hist([[10, 80], [0, 70]])), null);
   assert.equal(lastChargedAt(undefined), null);

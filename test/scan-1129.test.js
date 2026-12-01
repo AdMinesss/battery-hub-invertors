@@ -150,3 +150,31 @@ test('table parsers: AK820 MAX, NuPhy, AJ200, Nape Pro, GameSir Nova', () => {
   gs[18] = 0xff;
   assert.deepEqual(step(0x3537, 0x1098)(gs), { charging: true });
 });
+
+test('PULSE 3D: a remembered "charging" is dropped when the handle is reopened (reports may have been lost)', async () => {
+  const Module = require('node:module');
+  const frames = [];
+  let handle = { n: 1 };
+  const session = { acquire: async () => handle, readQueued: async () => frames.splice(0) };
+  const cp = { execFile: (cmd, args, opts, cb) => cb(new Error('no answer'), '') };
+  const load = Module._load;
+  const path = require.resolve('../src/main/hid/drivers/pulse3d');
+  delete require.cache[path];
+  Module._load = function (request, ...rest) {
+    if (request === '../session') return session;
+    if (request === 'child_process') return cp;
+    return load.call(this, request, ...rest);
+  };
+  const pulse = require('../src/main/hid/drivers/pulse3d');
+  Module._load = load;
+  delete require.cache[path];
+  const device = { vendorId: 0x054c, productId: 0x0d5e, channels: [{ path: 'p3d', usagePage: 0xff01, usage: 0x20 }] };
+
+  frames.push([0xb0, 0, 0, 60, 0x08, 0, 0x11, 0]);
+  assert.deepEqual(await pulse.readBattery(device), { capacity: 60, charging: false });
+  frames.push([0xb0, 0, 0, 0x80, 0x08, 0, 0x11, 0]);
+  assert.deepEqual(await pulse.readBattery(device), { capacity: 60, charging: true });
+  assert.deepEqual(await pulse.readBattery(device), { capacity: 60, charging: true }); // same handle: still charging
+  handle = { n: 2 };
+  assert.deepEqual(await pulse.readBattery(device), { capacity: 60, charging: false });
+});

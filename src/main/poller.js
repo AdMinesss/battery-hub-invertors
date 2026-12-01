@@ -54,7 +54,9 @@ let holds = 0;       // something else needs the devices to itself (a calibratio
 // climbs by at least two points within the window, and hasn't gone down since, is
 // being charged. One point up is often just noise (40, 39, 40). A rise across a long
 // silence (the device was off or asleep) or a big jump in one step is a battery
-// recovering after rest or a reconnect, not charging, so either starts over.
+// recovering after rest or a reconnect, not charging, so either starts over. Levels that only come
+// in coarse steps (an Xbox controller's 5, 35, 65, 100; Bluetooth devices that count in tens) move
+// by a whole step at a time, so a step between two such levels isn't a jump.
 const trend = new Map(); // id -> { c, at }[] (most recent last)
 const TREND_WINDOW_MS = 30 * 60 * 1000;
 const TREND_GAP_MS = 20 * 60 * 1000;
@@ -64,7 +66,9 @@ const TREND_MIN_RISE = 2;
 function inferCharging(id, capacity, now = Date.now()) {
   let history = trend.get(id) || [];
   const prev = history[history.length - 1];
-  if (prev && (now - prev.at > TREND_GAP_MS || Math.abs(capacity - prev.c) > TREND_MAX_STEP)) history = [];
+  const step = prev ? Math.abs(capacity - prev.c) : 0;
+  const coarse = prev && capacity % 5 === 0 && prev.c % 5 === 0;
+  if (prev && (now - prev.at > TREND_GAP_MS || (step > TREND_MAX_STEP && !coarse))) history = [];
   history = history.filter((r) => now - r.at <= TREND_WINDOW_MS);
   history.push({ c: capacity, at: now });
   trend.set(id, history);

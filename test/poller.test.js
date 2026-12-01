@@ -588,6 +588,11 @@ test('a big jump in one step is not charging', () => {
   assert.strictEqual(poller.inferCharging('trend-c', 40, T_MIN), false);
 });
 
+test('an Xbox controller climbing its coarse steps reads as charging', () => {
+  poller.inferCharging('trend-x', 35, 0);
+  assert.strictEqual(poller.inferCharging('trend-x', 65, 10 * T_MIN), true);
+});
+
 test('a level that last went down is not charging', () => {
   poller.inferCharging('trend-d', 40, 0);
   poller.inferCharging('trend-d', 42, T_MIN);
