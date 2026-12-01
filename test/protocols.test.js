@@ -539,15 +539,16 @@ test('mice on the Compx receiver chip use the VXE protocol, other chips with the
   assert.equal(detectDriver(device(0x3554, 0xfa09, compxLayout)).id, 'compx');
 });
 
-test('MCHOSE 2.4G keyboards read the base info block, on the collection with no usage', () => {
+test('MCHOSE 2.4G keyboards read the func config block (command 5), on the collection with no usage', () => {
   const kb = entry(0x3837, 0x3033);
   const step = kb.steps[0];
-  assert.deepEqual(step.request.slice(0, 9), [0x00, 0x55, 0x04, 0x00, 0x38, 0x38, 0x00, 0x00, 0x00]);
+  assert.deepEqual(step.request.slice(0, 9), [0x00, 0x55, 0x05, 0x00, 0x38, 0x38, 0x00, 0x00, 0x00]);
   assert.equal(step.request.length, 65);
-  const reply = (b) => { const f = new Array(64).fill(0); f[0] = 0xaa; f[1] = 0x04; f[4] = 56; f[40] = b; return f; };
+  const reply = (b) => { const f = new Array(64).fill(0); f[0] = 0xaa; f[1] = 0x05; f[4] = 56; f[40] = b; return f; };
   assert.deepEqual(step.parse(reply(73)), { capacity: 73, charging: false });
   assert.deepEqual(step.parse(reply(0x80 | 40)), { capacity: 40, charging: true });
-  assert.equal(step.parse([0xaa, 0x05, 0, 0, 56, 0, 0, ...new Array(57).fill(0)]), null);
+  const base = reply(73); base[1] = 0x04;
+  assert.equal(step.parse(base), null, 'the base info (command 4) holds no battery');
   const channels = [{ usagePage: 1, usage: 6, path: 'kbd' }, { usagePage: 1, path: 'cmd' }, { usagePage: 0xff31, usage: 0x74, path: 'v' }];
   assert.deepEqual(channelsFor({ channels }, kb).map((c) => c.path), ['cmd']);
 });

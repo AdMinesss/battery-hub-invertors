@@ -10,7 +10,9 @@
 //   remote mode   group 0x0E, body 02 E1 01  (only then does the dongle pass commands to the headset;
 //                                            in local mode it answers the battery request itself with
 //                                            a meaningless value)
-//   battery       group 0x06, body 01 00 31  reply [13..14] = millivolts, little-endian
+//   percent       group 0x08, body 03 21 00 00  reply 50 49 08 .. [10]=21 [11]=01 [12]=len [13]=percent
+//   cable         group 0x08, body 03 2A 00 00  reply [10]=2A [11]=01 [13]=01 plugged, 00 not
+//   battery       group 0x06, body 01 00 31  reply [13..14] = millivolts, little-endian (fallback)
 //   local mode    group 0x0E, body 02 E1 00  always sent on the way out, as Razer's own tool does
 //
 // Two bridges exist, told apart by product id:
@@ -21,10 +23,14 @@
 //                    'O'/'F' (taken/busy) acknowledgement with HidD_GetInputReport, which node-hid doesn't
 //                    have, so here a request that gets no reply is simply sent again.
 //
-// The headset reports only its voltage over 2.4 GHz: no percentage and no charging flag. The level is
-// read off a Li-ion curve (checked against Razer's mobile app, 3975 mV = 70 %), and charging is inferred
-// as the reference does: several samples, charging when they spread by 12 mV or more, or the lowest is
-// 4180 mV or above.
+// The level is the headset's own percentage and charging is its cable flag, both "customer data" GETs
+// (group 0x08) answered with op 01 and no 0x80|seq: from nightdevx/barracuda-x-battery (MIT, barracuda.py,
+// checked on a 0550) and leag/razer-barracuda (docs/PROTOCOL.md, 0552 captures: GET 21 -> 21 01 01 VV,
+// GET 2a -> 2a 01 01 VV; the headset also pushes 21/2a with op 02). Razer's PC software doesn't read this
+// headset (its level is in the Razer Audio phone app). When the percentage gets no answer, the voltage is
+// read instead and the level taken off a Li-ion curve (checked against Razer's mobile app, 3975 mV =
+// 70 %), with charging inferred from several samples: they spread by 12 mV or more, or the lowest is
+// 4180 mV or above. Not confirmed on hardware here.
 const session = require('../session');
 
 const RAZER = 0x1532;
@@ -35,6 +41,9 @@ const REPORT_SIZE = 64;
 const REMOTE_MODE = [0x0e, [0x02, 0xe1, 0x01]];
 const LOCAL_MODE = [0x0e, [0x02, 0xe1, 0x00]];
 const GET_BATTERY = [0x06, [0x01, 0x00, 0x31]];
+const PERCENT = 0x21;
+const CABLE = 0x2a;
+const customGet = (cmd) => [0x08, [0x03, cmd, 0x00, 0x00]];
 const SAMPLES = 5;
 const SAMPLE_GAP_MS = 300;
 const REPLY_TIMEOUT_MS = 800;
@@ -76,33 +85,39 @@ function frameFor(productId, race) {
   return frame;
 }
 
+// Which frames answer a request: by default the group and 0x80|seq; a customer-data GET (group 0x08)
+// is answered by its command id with op 01 instead.
+const answers = (group, seq) => (f) => f[10] === group && f[11] === (0x80 | seq);
+const customAnswer = (cmd) => () => (f) => f[2] === 0x08 && f[10] === cmd && f[11] === 0x01;
+
 // One input report can carry several RACE frames back to back (the dongle also sends status events),
 // so all of them are walked for the one answering this request.
-function findFrame(report, offset, length, group, seq) {
+function findFrame(report, offset, length, match) {
   const end = Math.min(offset + length, report.length);
   for (let pos = offset; pos + 10 <= end;) {
     if (report[pos] !== 0x50 || report[pos + 1] !== 0x49) return null;
     const frameEnd = pos + 10 + (report[pos + 8] | (report[pos + 9] << 8));
     if (frameEnd > end) return null;
     const frame = report.slice(pos, frameEnd);
-    if (frame.length >= 13 && frame[10] === group && frame[11] === (0x80 | seq)) return frame;
+    if (frame.length >= 13 && match(frame)) return frame;
     pos = frameEnd;
   }
   return null;
 }
 
 // The RACE frame in an input report from either bridge, or null.
-function replyIn(productId, r, group, seq) {
+function replyIn(productId, r, group, seq, match = answers(group, seq)) {
   if (productId === MACRONIX) {
     if (r.length < 3 || r[0] !== 0x01 || r[1] !== 0x80) return null;
-    return findFrame(r, 3, r[2], group, seq);
+    return findFrame(r, 3, r[2], match);
   }
   if (r.length < 2 || r[0] !== 0x02) return null;
-  return findFrame(r, 2, r[1], group, seq);
+  return findFrame(r, 2, r[1], match);
 }
 
-async function race(channel, dev, productId, [group, body]) {
+async function race(channel, dev, productId, [group, body], matchFor = (seq) => answers(group, seq)) {
   const seq = nextSequence();
+  const match = matchFor(seq);
   const out = frameFor(productId, [0x50, 0x41, group, seq, ...body]);
   for (let send = 0; send < SENDS; send++) {
     await session.write(channel.path, dev, out);
@@ -110,7 +125,7 @@ async function race(channel, dev, productId, [group, body]) {
     while (Date.now() < deadline) {
       const frame = await session.read(channel.path, dev, Math.max(1, deadline - Date.now()));
       if (!frame.length) break;
-      const reply = replyIn(productId, frame, group, seq);
+      const reply = replyIn(productId, frame, group, seq, match);
       if (reply) return reply;
     }
   }
@@ -132,6 +147,12 @@ function millivolts(reply) {
   if (!reply || reply.length < 15 || reply[12] !== 0x00) return null;
   const mv = reply[13] | (reply[14] << 8);
   return mv >= 2500 && mv <= 4500 ? mv : null;
+}
+
+// The first value byte of a customer-data reply, or null.
+function customValue(reply) {
+  if (!reply || reply.length < 14 || reply[12] < 1 || reply.length < 13 + reply[12]) return null;
+  return reply[13];
 }
 
 function toPercent(mv) {
@@ -156,11 +177,17 @@ async function readBattery(logicalDevice) {
   await session.readQueued(channel.path, dev);
   if (productId === MACRONIX && !(await enterAppMode(channel, dev))) throw new Error('headset is not answering');
   const samples = [];
+  let direct = null;
   try {
     const remote = await race(channel, dev, productId, REMOTE_MODE);
     if (!remote) throw new Error('headset is not answering');
     if (remote[12] !== 0x00) throw new Error('headset is off');
-    for (let i = 0; i < SAMPLES; i++) {
+    const percent = customValue(await race(channel, dev, productId, customGet(PERCENT), customAnswer(PERCENT)));
+    if (percent !== null && percent <= 100) {
+      const cable = customValue(await race(channel, dev, productId, customGet(CABLE), customAnswer(CABLE)));
+      direct = { capacity: Math.max(1, percent), charging: cable === 1 };
+    }
+    for (let i = 0; !direct && i < SAMPLES; i++) {
       if (i) await sleep(SAMPLE_GAP_MS);
       const mv = millivolts(await race(channel, dev, productId, GET_BATTERY));
       if (mv !== null) samples.push(mv);
@@ -169,8 +196,12 @@ async function readBattery(logicalDevice) {
     // Back to local mode whatever happened, so the dongle is left the way Razer's software expects.
     await race(channel, dev, productId, LOCAL_MODE).catch(() => {});
   }
+  if (direct) return direct;
   if (!samples.length) throw new Error('headset is off');
   return fromSamples(samples);
 }
 
-module.exports = { id: 'barracuda-x', matches, readBattery, crc16Xmodem, frameFor, replyIn, toPercent, fromSamples };
+module.exports = {
+  id: 'barracuda-x', matches, readBattery, crc16Xmodem, frameFor, replyIn, toPercent, fromSamples,
+  customGet, customAnswer, customValue,
+};

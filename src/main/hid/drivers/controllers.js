@@ -56,10 +56,11 @@ function parseFlydigi(f, productId) {
 // reports. The Pro 2/3 and SN30/SF30 Pro need a mode switch first, so they're left out.
 const EIGHTBITDO = 0x2dc8;
 const EIGHTBITDO_PIDS = new Set([0x6012, 0x6011, 0x202f, 0x310a, 0x301a, 0x301b]);
-// The Ultimate 2 / 2C on its dongle (2dc8:310b X-input, 310a; issue #309): on 0xFF7A/0x0001,
-// 81 04 21 01 00 00 06 asks for the battery; the reply 02 04 04 00 21 01 ... has the status (bit 7
-// charging, bits 0-6 percent) at byte 18 (8bitdo-ultimate2-linux, as wireless-battery reads it).
-const EIGHTBITDO_CONFIG = new Set([0x310b, 0x310a]);
+// The Ultimate 2 (2dc8:310b): on 0xFF7A/0x0001, 81 04 21 01 00 00 06 asks for the battery; the reply
+// 02 04 04 00 21 01 ... has the status (bit 7 charging, bits 0-6 percent) at byte 18 (8bitdo-ultimate2-linux,
+// as wireless-battery reads it). The Ultimate 2C (310a, issue #309) is not asked this way: no source sends
+// it there (wireless-battery reads the 2C from its gamepad report only), so it stays on that report.
+const EIGHTBITDO_CONFIG = new Set([0x310b]);
 const ULTIMATE2_REQUEST = [0x81, 0x04, 0x21, 0x01, 0x00, 0x00, 0x06];
 function parseUltimate2(f) {
   if (f.length < 19 || f[0] !== 0x02 || f[1] !== 0x04 || f[2] !== 0x04 || f[3] !== 0 || f[4] !== 0x21 || f[5] !== 0x01) return null;

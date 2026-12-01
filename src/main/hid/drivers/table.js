@@ -200,9 +200,15 @@ function jabraStep(dst) {
   };
 }
 
-// NuPhy IO's GetFunc 05 reply for the battery byte (see the NuPhy entry): AA 05 00 <sum> 01 20 00 00 <value>.
-function nuphyBattery(f) {
-  if (f.length < 9 || f[0] !== 0xaa || f[1] !== 0x05 || f[2] !== 0 || f[4] !== 1 || f[5] !== 0x20 || f[6] !== 0 || f[7] !== 0) return null;
+// NuPhy IO's GetFunc request for one byte at offset off: 55 05 00 <sum> 01 <off lo> <off hi> 00.
+const nuphyFuncRequest = (off) => [0x00, 0x55, 0x05, 0x00, (1 + (off & 0xff) + (off >> 8)) & 0xff, 0x01, off & 0xff, off >> 8, 0x00];
+// The battery byte of the keyboard's current mode (NuPhy IO getBatteryState: mode x 64 + 32).
+const nuphyOffset = (reading) => ((reading && reading._nuphyMode) || 0) * 64 + 32;
+
+// NuPhy IO's GetFunc 05 reply for the battery byte at offset off (see the NuPhy entry):
+// AA 05 00 <sum> 01 <off lo> <off hi> 00 <value>.
+function nuphyBattery(f, off = 0x20) {
+  if (f.length < 9 || f[0] !== 0xaa || f[1] !== 0x05 || f[2] !== 0 || f[4] !== 1 || f[5] !== (off & 0xff) || f[6] !== (off >> 8) || f[7] !== 0) return null;
   let sum = 0;
   for (let i = 4; i < f.length; i++) sum += f[i];
   if ((sum & 0xff) !== f[3]) return null;
@@ -219,14 +225,17 @@ function qhwRequest() {
 
 // HECATE G5 Max reply: <report> 35 BB <type> 00 01 <level> <charging>.
 function hecateBattery(f, report) {
-  if (f.length < 8 || f[0] !== report || f[1] !== 0x35 || f[2] !== 0xbb || f[3] === 0x01 || f[4] !== 0 || f[5] !== 1) return null;
+  // byte 5 is 01, or 00 on some firmware (Wireless-Device-Battery-Monitor #929, hecate.rs accepts both)
+  if (f.length < 8 || f[0] !== report || f[1] !== 0x35 || f[2] !== 0xbb || f[3] === 0x01 || f[4] !== 0 || f[5] > 1) return null;
   return f[6] >= 1 && f[6] <= 100 ? { capacity: f[6], charging: f[7] !== 0 } : null;
 }
 
 // The Keychron Link-KM's answer to B2: {} when a Nape Pro (pid 4004) is linked in one of its slots.
 function napeLinked(f) {
   if (f.length < 17 || f[0] !== 0xb2) return null;
-  return [2, 7, 12].some((o) => ((f[o + 2] << 8) | f[o + 3]) === 0x4004 && f[o + 4] === 1) ? {} : null;
+  // each slot: vid lo hi, pid lo hi, status (Keychron Launcher: getVpid([re[3],re[2]],[re[5],re[4]])); the
+  // Nape Pro is 3434:0440 in Keychron's product list
+  return [2, 7, 12].some((o) => ((f[o + 3] << 8) | f[o + 2]) === 0x0440 && f[o + 4] === 1) ? {} : null;
 }
 
 // MCHOSE's 55 65 status, as its M HUB reads it: 2 on battery, 3 charging, 4 full, 26 asleep. A 55 0A
@@ -441,15 +450,17 @@ const DEVICES = [
     channel: NOVA_CHANNEL, steps: [{ request: STATUS_REQUEST, parse: nova7 }],
   },
   {
-    // Issue #313: "Cannot write" with a 31-byte request. Windows takes a write only at the collection's own
-    // output length, so the request goes short and hidapi pads it; the base station's command collection
-    // on interface 4 is 0xFFC0/0x0001 (HeadsetControl), tried before the others there. 225d is a later
-    // revision (Wireless-Device-Battery-Monitor, TaskbarVitals).
+    // Issue #313: "Cannot write". On interface 4 the base station has two vendor collections: 0xFFC0/0x0001
+    // takes output report 6 and 0xFF00/0x0001 only report 7 (rigstats SteelSeriesBaseStation.cs, read on
+    // hardware with GG's level; Wireless-Device-Battery-Monitor #805), so 06 B0 goes to 0xFFC0 only, short,
+    // and hidapi pads it. The reply starts 06 B0: byte 6 the level 0-8, byte 15 01 off / 02 charging on the
+    // cable (HeadsetControl, Linux-Arctis-Manager). 225d is a later revision. Not confirmed on hardware here.
     name: 'SteelSeries Arctis Nova Pro Wireless', kind: 'headset', vendorId: STEELSERIES, productIds: [0x12e0, 0x12e5, 0x225d],
-    channel: [{ interface: 4, usagePage: 0xffc0, usage: 0x01 }, { interface: 4 }],
+    channel: [{ interface: 4, usagePage: 0xffc0, usage: 0x01 }, { interface: 4, usagePage: 0xffc0 }],
     steps: [{
       request: [0x06, 0xb0],
-      parse: (f) => (f.length < 16 ? null : f[15] === 0x01 ? OFFLINE : { capacity: scale(f[6], 0, 8), charging: f[15] === 0x02 }),
+      parse: (f) => (f.length < 16 || f[0] !== 0x06 || f[1] !== 0xb0 ? null : f[15] === 0x01 ? OFFLINE
+        : f[6] > 8 ? null : { capacity: scale(f[6], 0, 8), charging: f[15] === 0x02 }),
     }],
   },
   {
@@ -677,15 +688,18 @@ const DEVICES = [
   },
   {
     // MCHOSE keyboards on the 3837:3033 2.4G receiver (G75 V2, G87 V2, K87S, K99 V3; issue #50).
-    // From MCHOSE's own web driver (mchose.com.cn, the "glw" family): an unnumbered 64-byte report
-    // on the collection with no usage, 55 <command> 00 <sum of the next four> <size> <offset lo hi>
-    // 00. Command 4 reads the base info; the reply starts aa 04, and its byte 32 (40 in the frame)
-    // holds the level in the low 7 bits and charging in the top bit.
+    // From MCHOSE's own web driver (M HUB, mchose.com.cn, the CZ SDK "glw" family): an unnumbered
+    // 64-byte report on the collection with no usage, 55 <command> 00 <sum of the next four> <size>
+    // <offset lo hi> 00. Command 5 reads the func config (getFuncConfig, offset 64 x profile): its
+    // byte 32 (40 in the reply, which starts aa 05) is rf_battery in the low 7 bits and isCharging in
+    // the top bit (getFuncConfigStructByData). Command 4, asked before 2026-12-01, is the base info,
+    // which holds no battery. Profile 0 is read, as Wireless-Device-Battery-Monitor does (checked there
+    // on a G75 V2 on this receiver). Not confirmed on hardware here.
     name: 'MCHOSE G75 V2, G87 V2, K87S, K99 V3 (2.4G)', kind: 'keyboard', vendorId: 0x3837, productIds: [0x3033],
     channel: { usagePage: 0x01, usage: null },
     steps: [{
-      request: pad([0x00, 0x55, 0x04, 0x00, 0x38, 0x38, 0x00, 0x00, 0x00], 65),
-      parse: (f) => (f.length < 41 || f[0] !== 0xaa || f[1] !== 0x04 || f[5] !== 0 || f[6] !== 0 ? null
+      request: pad([0x00, 0x55, 0x05, 0x00, 0x38, 0x38, 0x00, 0x00, 0x00], 65),
+      parse: (f) => (f.length < 41 || f[0] !== 0xaa || f[1] !== 0x05 || f[5] !== 0 || f[6] !== 0 ? null
         : (f[40] & 0x7f) === 0 ? null : { capacity: clampPercent(f[40] & 0x7f), charging: !!(f[40] & 0x80) }),
     }],
   },
@@ -845,14 +859,26 @@ const DEVICES = [
     }],
   },
   {
-    // AULA and EWEADN keyboards on their SONiX 2.4G receiver 0c45:fefe (issues #109, #160 asked on the
-    // cable, which has no battery command), as AulaToolkit and vigil-watt read them (checked on an X87):
-    // output report 0, 20 01 and a last byte that sums the 31 before it; reply 20 01 00 <percent>.
+    // AULA and EWEADN keyboards on their SONiX 2.4G receiver 0c45:fefe (the scans of issues #109 and #160
+    // were taken on the cable, 0c45:8006 / 800a), as AulaToolkit and vigil-watt read them (checked on an
+    // X87): output report 0, 20 01 and a last byte that sums the 31 before it; reply 20 01 00 <percent>.
+    // AULA's own web hub (aula.driveall.cn, re-checked 2026-12-01) reads the fefe dongles it lists (its HE
+    // boards) with GET_DEVICE_INFO instead: AA 10 18 on this collection, the level at byte 25 of the
+    // 55 10 reply; that is tried when 20 01 gets no answer (same parse as the GANSS GS3075T entry).
     name: 'AULA, EWEADN keyboards (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefe],
     channel: { usagePage: 0xff60, usage: 0x61 },
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
       parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 && f[3] <= 100 ? { capacity: f[3] } : null),
+    }],
+    fallbackSteps: [{
+      request: pad([0x00, 0xaa, 0x10, 0x18], 33),
+      parse(f) {
+        const o = f[0] === 0x00 && f[1] === 0x55 ? 1 : 0;
+        if (f.length < o + 27 || f[o] !== 0x55 || f[o + 1] !== 0x10 || f[o + 3] !== 0 || f[o + 4] !== 0) return null;
+        const level = f[o + 25];
+        return level >= 1 && level <= 100 ? { capacity: level, charging: f[o + 26] === 0x01 || f[o + 26] === 0x02 } : null;
+      },
     }],
   },
   {
@@ -893,15 +919,25 @@ const DEVICES = [
     ],
   },
   {
-    // NuPhy keyboards through NuPhy IO's GetFunc 05 (its web app, drive.nuphy.io; TaskbarVitals nuphy.cpp,
-    // checked on a WH80 on its cable 19f5:a011): 55 05 00 <sum> 01 20 00 00 asks for one byte at offset 0x20,
-    // the battery, on the collection with no usage (unnumbered 64-byte reports). The reply AA 05 00 <sum>
-    // 01 20 00 00 <value> has the percent in bits 0-6 and charging in bit 7; the sum is the low byte of
-    // bytes 4-63. NuPhy IO lists the WH80's dongle 8f01 and the U1 dongle 2620 (Node series) on the same
-    // collection, so they are asked the same way (issues #300, #291); not yet confirmed on a dongle.
+    // NuPhy keyboards as NuPhy IO reads them (its web app, drive.nuphy.io, re-checked 2026-12-01), on the
+    // collection with no usage (unnumbered 64-byte reports): 55 <cmd> 00 <sum> <len> <off lo> <off hi> 00,
+    // the sum the low byte of bytes 4-63; replies start AA <cmd>, data from byte 8. GetBase (04, 16 bytes)
+    // gives the current mode at byte 8; the battery is one byte of GetFunc (05) at mode x 64 + 32
+    // (getBatteryState): percent in bits 0-6, charging in bit 7. When GetBase gets no answer, offset 0x20
+    // (mode 0) is read, as TaskbarVitals nuphy.cpp does (checked on a WH80 on its cable 19f5:a011). NuPhy IO
+    // drives the WH80's dongle 8f01 as the keyboard itself (issue #300); the Node series' U1 dongle 2620
+    // (#291) it opens only to update its firmware, so that one may never answer. Dongles not yet confirmed.
     name: 'NuPhy keyboards (NuPhy IO)', kind: 'keyboard', vendorId: 0x19f5, productIds: [0xa011, 0x8f01, 0x2620],
     channel: { usagePage: 0x01, usage: null },
-    steps: [{ request: [0x00, 0x55, 0x05, 0x00, 0x21, 0x01, 0x20, 0x00, 0x00], parse: nuphyBattery }],
+    steps: [
+      {
+        request: [0x00, 0x55, 0x04, 0x00, 0x10, 0x10, 0x00, 0x00, 0x00],
+        parse: (f) => (f.length < 9 || f[0] !== 0xaa || f[1] !== 0x04 || f[5] !== 0 || f[6] !== 0 ? null
+          : { _nuphyMode: f[8] <= 7 ? f[8] : 0 }),
+      },
+      { request: (reading) => nuphyFuncRequest(nuphyOffset(reading)), parse: (f, _p, reading) => nuphyBattery(f, nuphyOffset(reading)) },
+    ],
+    fallbackSteps: [{ request: nuphyFuncRequest(0x20), parse: nuphyBattery }],
   },
   {
     // AJAZZ AJ200 / AJ200P "NL AI" mice on their receivers (vendor 0x363c, issue #293), from OpenMouse
@@ -929,7 +965,7 @@ const DEVICES = [
     channel: { usagePage: 0xff60, usage: 0x61 },
     steps: [
       { request: [0x00, 0xb2], parse: (f, productId) => (productId === 0x0440 ? {} : napeLinked(f)) },
-      { request: [0x00, 0xa7, 0x31], parse: (f) => (f.length < 4 || f[0] !== 0xa7 || f[1] !== 0x31 || f[2] < 1 || f[2] > 100 ? null : { capacity: f[2], charging: f[3] !== 0 }) },
+      { request: [0x00, 0xa7, 0x31], parse: (f) => (f.length < 4 || f[0] !== 0xa7 || f[1] !== 0x31 || f[2] < 1 || f[2] > 100 ? null : { capacity: f[2], charging: f[3] === 1 }) },
     ],
   },
   {
@@ -946,10 +982,10 @@ const DEVICES = [
     }],
   },
   {
-    // MCHOSE K87 V3 / G87 V3 on the 2.4G receiver 3837:1015 (issue #305). MCHOSE's CZ SDK reads it with
-    // the QHW command 0x0904 on 0xFF80/0x0001, as Wireless-Device-Battery-Monitor documents it
-    // (mchose_qhw.rs): 4D 01 03 00 04 09 00 <seq> <xor of bytes 2-7>; the reply 4D 01 03 02 04 09 00
-    // <seq> <state> <level> has state 0 on battery, 1 charging, 2 full.
+    // MCHOSE K87 V3 / G87 V3 on the 2.4G receiver 3837:1015 (issue #305), as MCHOSE's own M HUB reads it
+    // (CZ SDK QhwSDK.getBattery, command 2308 = 0x0904, filter 0xFF80/0x0001; re-checked 2026-12-01; also
+    // Wireless-Device-Battery-Monitor mchose_qhw.rs): 4D 01 03 00 04 09 00 <seq> <xor of bytes 2-7>; the
+    // reply 4D 01 03 02 04 09 00 <seq> <state> <level> has state 0 on battery, 1 charging, 2 full.
     name: 'MCHOSE K87 V3, G87 V3 (2.4G)', kind: 'keyboard', vendorId: 0x3837, productIds: [0x1015],
     channel: { usagePage: 0xff80, usage: 0x01 },
     steps: [{
@@ -1003,7 +1039,11 @@ const DEVICES = [
     channel: { usagePage: 0xffc1, usage: 0x01 },
     steps: [{
       request: pad([0xb3, 0x06], 64),
-      parse: (f) => (f.length < 21 || f[0] !== 0xb4 || f[1] !== 0x06 ? null
+      // Keychron Launcher also takes the receiver's pushed status, b6 e2 <mode> <linked> <charging> <level>
+      // (its "monitor-base" frame; #164's scan: b6 e2 01 01 00 55 = 85 %, the owner's level)
+      parse: (f) => (f.length >= 6 && f[0] === 0xb6 && f[1] === 0xe2
+        ? (f[3] !== 1 ? null : f[5] >= 1 && f[5] <= 100 ? { capacity: f[5], charging: f[4] !== 0 } : null)
+        : f.length < 21 || f[0] !== 0xb4 || f[1] !== 0x06 ? null
         : (f[20] & 0x7f) === 0 || (f[20] & 0x7f) > 100 ? OFFLINE : { capacity: f[20] & 0x7f, charging: f[20] >= 0x80 }),
     }],
   })),

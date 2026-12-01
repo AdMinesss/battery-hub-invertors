@@ -4,8 +4,11 @@ Persistent battery reader for the MCHOSE V9 Turbo+ wireless headset.
 
 Battery Hub spawns this as a long-lived subprocess. It mirrors the user's proven
 hidapi widget logic: enumerate the device, open every interface, and continuously
-read. The headset is event-driven — it only emits a 0x55 frame when the battery
-level changes or the headset is powered off/on.
+read. The headset sends its battery frame on its own when the level or its state changes, and
+answers the same frame when asked, as MCHOSE's own app (M HUB, profile V9_TURBO) asks it: output
+report 0x55, 65 01, on the 0xFF90 collection. The frame is 55 65 <level> <state>: state 2 on
+battery, 3 charging, 4 full, 0x1A asleep or off (level 0). Checked on the user's headset: asked,
+it answered 55 65 1e 02 (30 %, on battery).
 
 Important robustness detail learned from live testing: when the headset is power-
 cycled, at least one interface (e.g. usage page 0xff22) starts throwing read errors
@@ -21,7 +24,7 @@ the headset is charging: "cable" is sent instead of "off", and "uncabled" when i
 
 Output protocol (one JSON object per line on stdout, flushed):
   {"event": "ready"}
-  {"event": "battery", "capacity": 95}
+  {"event": "battery", "capacity": 95, "charging": false, "full": false}
   {"event": "status",  "state": "connected" | "disconnected" | "off" | "cable" | "uncabled"}
 """
 import sys
@@ -37,7 +40,11 @@ except Exception as e:  # hidapi not installed
 VENDOR_ID = 0x3837
 PRODUCT_ID = 0x600A
 CABLE_PRODUCT_ID = 0x6009
-SKIP_LEVELS = (1, 2, 4)
+BATTERY_PAGE = 0xFF90
+# M HUB's battery request: report 0x55, command 0x65, 1, padded to the 64-byte report
+POLL = [0x55, 0x65, 0x01] + [0] * 61
+POLL_EVERY_S = 60.0
+ASLEEP = 0x1A
 # The dongle says "off" about a second before Windows shows the headset on its cable (seen on
 # hardware), so "off" waits this long for the cable before it is passed on.
 OFF_GRACE_S = 3.0
@@ -54,10 +61,20 @@ def open_all():
             h = hid.device()
             h.open_path(d["path"])
             h.set_nonblocking(True)
-            handles.append(h)
+            handles.append((h, d.get("usage_page")))
         except Exception:
             pass
     return handles
+
+
+def ask(handles):
+    """Ask for the battery on the 0xFF90 collection; the answer comes in like any battery frame."""
+    for h, page in handles:
+        if page == BATTERY_PAGE:
+            try:
+                h.write(POLL)
+            except Exception:
+                pass
 
 
 def cable_present():
@@ -108,15 +125,13 @@ def run():
             last_emitted = "connected"
 
         # Inner loop: keep the same handles open, tolerate per-handle read errors.
+        last_ask = 0.0
         while True:
+            if time.time() - last_ask >= POLL_EVERY_S:
+                last_ask = time.time()
+                ask(handles)
             got_read = False
-            for h in handles:
-                # keep-alive write; firmware refuses it (returns -1) but data still
-                # arrives as spontaneous input frames
-                try:
-                    h.write([0x00, 0x55, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00])
-                except Exception:
-                    pass
+            for h, _page in handles:
                 try:
                     data = h.read(64)
                 except Exception:
@@ -124,19 +139,25 @@ def run():
                     continue
                 if data:
                     got_read = True
-                    if data[0] == 0x55:
-                        level = data[2]
-                        if level == 0:
+                    # 55 65 <level> <state>; other 55 xx frames (settings, audio mode) are not battery
+                    if len(data) >= 4 and data[0] == 0x55 and data[1] == 0x65:
+                        level, status = data[2], data[3]
+                        if level == 0 or status == ASLEEP:
                             # on its cable the headset leaves the dongle: charging, not off
                             if not state["off"]:
                                 state["off_since"] = time.time()
                             state["off"] = True
-                        elif level not in SKIP_LEVELS and 0 < level <= 100:
+                        elif status in (2, 3, 4) and level <= 100:
+                            was_off = state["off"]
                             state["off"] = False
                             state["off_since"] = None
-                            if last_emitted != level:
-                                emit({"event": "battery", "capacity": level})
-                                last_emitted = level
+                            key = (level, status)
+                            if last_emitted != key:
+                                emit({"event": "battery", "capacity": level,
+                                      "charging": status == 3, "full": status == 4})
+                                last_emitted = key
+                            if was_off:
+                                last_ask = 0.0  # back on: ask again soon for a settled level
 
             # A "headset off" from the dongle, once the cable has had its chance to show up.
             if state["off_since"] is not None:
@@ -159,7 +180,7 @@ def run():
 
             time.sleep(0.4 if got_read else 0.15)
 
-        for h in handles:
+        for h, _page in handles:
             try:
                 h.close()
             except Exception:

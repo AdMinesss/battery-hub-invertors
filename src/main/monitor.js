@@ -48,7 +48,8 @@ function start(deviceId, onReading, onStatus) {
       if (msg.event === 'ready') {
         started = true;
       } else if (msg.event === 'battery' && onReading) {
-        onReading({ capacity: msg.capacity, charging: null, voltageMv: null });
+        // the headset's own state when it gave one (55 65 frame), else the app infers it
+        onReading({ capacity: msg.capacity, charging: typeof msg.charging === 'boolean' ? msg.charging : null, voltageMv: null });
       } else if (msg.event === 'status' && onStatus) {
         onStatus(msg.state);
       }

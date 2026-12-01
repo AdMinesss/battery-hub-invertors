@@ -50,7 +50,8 @@ const MCHOSE_KB_PRODUCTS = new Set([0x2001, 0x2004]);
 // SinoWealth's, and other keyboards under it take flash writes on their command channel.
 const VGN_KB = new Set(['391d:2a01', '391d:2a02', '258a:027b', '258a:024f', '258a:027f',
   // HATOR HELLYBERRY HK75WL 379a:a006 (issue #274): its scan caught 13 0A 01 00 04 02 01 00 .. 25 on
-  // 0xFF02/0x0002, this frame with its sum.
+  // 0xFF02/0x0002: this framing with its sum, but sub-report 02, not the 05 battery frame, so the scan
+  // holds no level. HATOR's web hub doesn't list it. Not confirmed.
   '379a:a006']);
 
 function matches(logicalDevice) {

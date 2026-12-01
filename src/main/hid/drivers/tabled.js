@@ -64,7 +64,7 @@ async function featureThenInput(channel, step, request, accept) {
 }
 
 async function runStep(channel, step, productId, reading) {
-  const request = typeof step.request === 'function' ? step.request() : step.request;
+  const request = typeof step.request === 'function' ? step.request(reading) : step.request;
   const accept = (frame) => step.parse(frame, productId, reading);
   if (step.via === 'feature') return featureRead(channel, step, request, accept);
   if (step.via === 'feature-input') return featureThenInput(channel, step, request, accept);
@@ -85,6 +85,8 @@ async function runSteps(channel, entry, steps, productId) {
     Object.assign(reading, part);
   }
   if (typeof reading.capacity !== 'number') throw new Error('waiting for device to report');
+  // a step may pass something to the next (a key starting with _); it isn't part of the reading
+  for (const key of Object.keys(reading)) if (key.startsWith('_')) delete reading[key];
   return reading;
 }
 

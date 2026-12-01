@@ -112,7 +112,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Sony | INZONE Buds (USB dongle), INZONE H5, INZONE H9 II; PULSE 3D, Gold and Platinum wireless headsets |
 | Nintendo | Switch Pro Controller and clones, Joy-Con (Bluetooth) |
 | Flydigi | Vader 4 Pro, Vader 5 Pro, Apex 4, 5 and 6 |
-| 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 2C Wireless (2.4G dongle), Ultimate 3 (D-input mode) |
+| 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 3 (D-input mode); not confirmed yet: Ultimate 2C Wireless (2.4G dongle) |
 | Valve | Steam Controller (2015, on its receiver) and Steam Controller (2026) |
 | Other controllers | NVIDIA SHIELD controller, Amazon Luna (Bluetooth), SInput pads such as the ProGCC |
 | Logitech | Mice and keyboards using HID++ 2.0 (Bolt, Unifying, Lightspeed, including the newest receiver of the PRO X3 SUPERSTRIKE); G PRO, G PRO X 2, G325, G533, G535, G633, G733, G735, G933, G935 headsets |
@@ -123,10 +123,10 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Audeze | Maxwell, Maxwell 2 (including the Xbox and ANC dongles) |
 | Skullcandy | PLYR, Crusher PLYR 720 |
 | ELECOM | BlueLED Mouse over Bluetooth (056e:00e5, listed as "Broadcom Bluetooth Wireless Mouse") |
-| Astro | A30, A50 Gen 4, A50 Gen 5 |
+| Astro | A50 Gen 4, A50 Gen 5; not confirmed yet: A30 |
 | Jabra | Link 380 and Link 390 dongles, Evolve3 75, Evolve2 65 Flex |
 | Poly (Plantronics) | Voyager headsets on the BT600 dongle |
-| JBL | Quantum 350, Quantum 360X, Quantum 810, Quantum 910 |
+| JBL | Quantum 350, Quantum 810, Quantum 910; not confirmed yet: Quantum 360X |
 | Lenovo | Wireless VoIP Headset |
 | FIFINE | HT6 |
 | MCHOSE | V9 Turbo+, V9 PRO, V9 Pro 2, X9 headsets; A7 V2 Ultra, A7 V2 Pro, A5 Ultra, K7 Ultra, A7 Ultra, G3 A mice; G75 V2, G87 V2, K87S, K99 V3, K87, K87 V3, G87 V3, G98 Pro keyboards; A5 V3, A7 V3, A7X Ultra, K7 V2, R7 Ultra, V7 Pro, G3 V3, G3 Ultra and A5 V2 Ultra mice |
@@ -144,12 +144,12 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | CROCIRIS | X7 |
 | DARKRIM | SHADOW |
 | Delux | M800 Pro |
-| NuPhy | WH80 (cable and dongle) and Node series keyboards on the U1 dongle |
+| NuPhy | WH80 on its cable; not confirmed yet: the WH80 dongle and Node series keyboards on the U1 dongle |
 | AJAZZ | AJ200 and AJ200P (NL AI) mice |
-| HECATE | G5 Max headset (receiver, dock base and cable) |
+| HECATE | G5 Max headset (receiver and cable); not confirmed yet: its dock base |
 | ATK headsets | N9 PRO, N9 Ultra (first generation) |
-| GameSir | Nova Lite, Nova 2, Nova 2 Lite |
-| Redragon | M690 PRO (receiver); M901P-KS, M913 and other mice on Compx receivers |
+| GameSir | not confirmed yet: Nova Lite, Nova 2, Nova 2 Lite |
+| Redragon | M690 PRO (receiver); M913 and other mice on Compx receivers; not confirmed yet: M901P-KS |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
 | AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle; not confirmed yet: AJAZZ AK820 MAX, AJAZZ AK820 Pro and AULA F87 Pro V2C |
 | Lofree | Flow Lite84 |
@@ -165,7 +165,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | VGN | Dragonfly 3 MasterGT, Dragonfly Y2 / F1 V2, F1 V2 Extreme, Falcon3 Extreme and other VGN mice; N75 V2, V108, V87 V2, V98pro V3 keyboard dongles |
 | Keychron, SKN | Mice on the Ultra-Link 8K receiver; Nape Pro trackball |
 | YJX-chip 2.4G receiver | AJAZZ, XCTECH and other mice on YJX receivers (the same platform as MCHOSE G-series mice) |
-| Compx 2.4G receiver | AULA F87 Pro and F99 Pro, Lingbao K98, MCHOSE G75, HATOR HELLYBERRY HK75WL keyboards |
+| Compx 2.4G receiver | AULA F87 Pro and F99 Pro, Lingbao K98, MCHOSE G75 keyboards; not confirmed yet: HATOR HELLYBERRY HK75WL |
 
 </details>
 

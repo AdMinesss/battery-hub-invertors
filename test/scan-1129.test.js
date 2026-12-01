@@ -37,6 +37,21 @@ test('Barracuda X: the battery reply is found behind a status event, and read of
   assert.equal(bx.fromSamples([3900, 3940]).charging, true);
 });
 
+test('Barracuda X: the headset’s own percentage and cable flag (customer-data GETs 21 and 2A)', () => {
+  assert.deepEqual(bx.customGet(0x21), [0x08, [0x03, 0x21, 0x00, 0x00]]);
+  const event = [0x50, 0x49, 0x08, 0, 0, 0, 0, 0, 4, 0, 0x20, 0x02, 0x01, 0x01]; // link event, op 02
+  const percent = [0x50, 0x49, 0x08, 0, 0, 0, 0, 0, 4, 0, 0x21, 0x01, 0x01, 0x26]; // 38 %
+  const ys = [0x02, event.length + percent.length, ...event, ...percent];
+  const reply = bx.replyIn(0x0550, ys, 0x08, 0x07, bx.customAnswer(0x21)());
+  assert.equal(bx.customValue(reply), 38);
+  assert.equal(bx.replyIn(0x0550, ys, 0x08, 0x07, bx.customAnswer(0x2a)()), null);
+  const pushed = [0x50, 0x49, 0x08, 0, 0, 0, 0, 0, 4, 0, 0x21, 0x02, 0x01, 0x30]; // op 02: pushed, not the answer
+  assert.equal(bx.replyIn(0x0552, [0x01, 0x80, pushed.length, ...pushed], 0x08, 0x07, bx.customAnswer(0x21)()), null);
+  const cable = [0x50, 0x49, 0x08, 0, 0, 0, 0, 0, 4, 0, 0x2a, 0x01, 0x01, 0x01];
+  assert.equal(bx.customValue(bx.replyIn(0x0552, [0x01, 0x80, cable.length, ...cable], 0x08, 0x08, bx.customAnswer(0x2a)())), 1);
+  assert.equal(bx.customValue([0x50, 0x49, 0x08, 0, 0, 0, 0, 0, 3, 0, 0x21, 0x01, 0x00]), null);
+});
+
 test('JBL Quantum 350 and 360X receivers are in the table', () => {
   assert.equal(table.find({ vendorId: 0x0ecb, productId: 0x206b }).kind, 'headset');
   assert.ok(table.find({ vendorId: 0x0ecb, productId: 0x20a5 }));
@@ -134,9 +149,19 @@ test('table parsers: AK820 MAX, NuPhy, AJ200, Nape Pro, GameSir Nova', () => {
   assert.equal(step(0x0c45, 0xfefc)([0x55, 0xfc, 0x04, ...new Array(29).fill(0)]), null); // seen in #287's scan
   const nu = new Array(64).fill(0); nu.splice(0, 9, 0xaa, 0x05, 0x00, 0, 0x01, 0x20, 0x00, 0x00, 0x80 | 50);
   nu[3] = nu.slice(4).reduce((a, b) => a + b, 0) & 0xff;
-  assert.deepEqual(step(0x19f5, 0x2620)(nu), { capacity: 50, charging: true });
+  const nuphy = table.find({ vendorId: 0x19f5, productId: 0x2620 });
+  assert.deepEqual(nuphy.fallbackSteps[0].parse(nu), { capacity: 50, charging: true });
+  assert.deepEqual(nuphy.steps[1].parse(nu, 0x2620, { _nuphyMode: 0 }), { capacity: 50, charging: true });
   nu[3] ^= 1;
-  assert.equal(step(0x19f5, 0x2620)(nu), null);
+  assert.equal(nuphy.fallbackSteps[0].parse(nu), null);
+  // NuPhy IO reads the battery of the current mode: mode 1 (Windows on a WH80) at offset 96
+  assert.deepEqual(nuphy.steps[0].parse([0xaa, 0x04, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x01]), { _nuphyMode: 1 });
+  assert.deepEqual(nuphy.steps[1].request({ _nuphyMode: 1 }), [0x00, 0x55, 0x05, 0x00, 0x61, 0x01, 0x60, 0x00, 0x00]);
+  assert.deepEqual(nuphy.steps[1].request({}), [0x00, 0x55, 0x05, 0x00, 0x21, 0x01, 0x20, 0x00, 0x00]);
+  const m1 = new Array(64).fill(0); m1.splice(0, 9, 0xaa, 0x05, 0x00, 0, 0x01, 0x60, 0x00, 0x00, 77);
+  m1[3] = m1.slice(4).reduce((a, b) => a + b, 0) & 0xff;
+  assert.deepEqual(nuphy.steps[1].parse(m1, 0x2620, { _nuphyMode: 1 }), { capacity: 77, charging: false });
+  assert.equal(nuphy.steps[1].parse(m1, 0x2620, { _nuphyMode: 0 }), null, 'another mode\u2019s byte');
   const aj = new Array(128).fill(0); aj.splice(0, 4, 0x0b, 0x13, 20, 0); aj[17] = 0; aj[18] = 97; aj[20] = 1;
   assert.deepEqual(step(0x363c, 0xed00)(aj), { capacity: 97, charging: false });
   const b2 = new Array(32).fill(0); b2[0] = 0xb2; b2.splice(7, 5, 0x34, 0x34, 0x40, 0x04, 1);
