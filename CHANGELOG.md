@@ -19,6 +19,7 @@ All notable changes to this project are documented here. Versions follow
 - Razer Barracuda X Chroma on its dongle (1532:0574, issue #124): level from class 0x21, as the BlackShark V2 HyperSpeed and Kraken V4, and charging from class 0x2a (on the cable or not). Thanks @jcondori (PR #323), tested on a real dongle.
 
 ### Changed
+- Double-clicking a tray icon opens Battery Hub's window (a single click still opens the small panel).
 - Razer headsets (Barracuda, BlackShark, Kraken, Nari) get the headset icon; their names don't say "headset".
 - VXE, ATK and other mice on Compx receivers: a mouse that naps (its receiver stops seeing it about 10 seconds after the last move) no longer turns into "Asleep or off" after two minutes or disappears from the tray. As VXE's own app (V HUB) shows it, it keeps its card and tray icon with its last level until it answers again.
 - The tray follows the cards: its icons (and the list in single-icon mode, and the panel that opens from the tray) are in the same order as the cards, most urgent first or your own order. A device that isn't connected no longer shows a gray icon: it is hidden until it comes back. With nothing connected, one Battery Hub icon stays so the app can always be opened.

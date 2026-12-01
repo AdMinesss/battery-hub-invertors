@@ -74,13 +74,18 @@ function open() {
   win.focus();
 }
 
+let openAsked = 0;
+
 function toggle(trayBounds, devices) {
   // Clicking the tray icon while open blurs the panel first; don't reopen it on that same click.
   if (Date.now() - hiddenAt < 250) return;
   if (!win || win.isDestroyed()) create();
   update(devices);
   place(trayBounds);
-  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => { win.webContents.send('flyout-data', items); open(); });
+  // A panel still loading opens when it's ready, unless it was closed meanwhile (a tray double-click
+  // opens the app right after the first click asked for the panel).
+  const asked = ++openAsked;
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => { win.webContents.send('flyout-data', items); if (asked === openAsked) open(); });
   else open();
 }
 
@@ -90,6 +95,7 @@ function scheduleFree() {
 }
 
 function hide() {
+  openAsked++;
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   scheduleFree();
   if (store.getSetting('reduceMotion')) {

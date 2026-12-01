@@ -144,9 +144,16 @@ function deviceMenu(info, status) {
   ]);
 }
 
-function makeSlot() {
-  const tray = new Tray(moodImage('full'));
+// A click opens the small panel; a double-click opens the app itself (Windows sends the first click
+// before the double-click, so the panel opens for a moment and the app's window then takes over).
+function listen(tray) {
   tray.on('click', () => handlers.flyout(tray.getBounds()));
+  tray.on('double-click', () => handlers.open());
+  return tray;
+}
+
+function makeSlot() {
+  const tray = listen(new Tray(moodImage('full')));
   return { tray, key: null, file: 'mood-full.png' };
 }
 
@@ -212,8 +219,7 @@ function renderList() {
   const img = moodImage(mood);
 
   if (!listTray) {
-    listTray = new Tray(img);
-    listTray.on('click', () => handlers.flyout(listTray.getBounds()));
+    listTray = listen(new Tray(img));
   } else {
     listTray.setImage(img);
   }

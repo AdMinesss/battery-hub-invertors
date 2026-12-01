@@ -253,7 +253,8 @@ app.whenReady().then(() => {
   logLine('INFO', `app ready (v${app.getVersion()}) — logging to ${LOG_FILE}`);
   applyTheme();
   applyLoginItem();
-  tray.setHandlers(showWindow, quitApp, (bounds) => flyout.toggle(bounds, tray.list()));
+  // Opening the app (tray double-click or menu) closes the tray panel, which the first click opened.
+  tray.setHandlers(() => { flyout.hide(); showWindow(); }, quitApp, (bounds) => flyout.toggle(bounds, tray.list()));
   tray.setShowType(store.getSetting('trayShowType'));
   tray.setSortMode(store.getSetting('sortMode'));
   tray.setMode(store.getSetting('trayMode'));
