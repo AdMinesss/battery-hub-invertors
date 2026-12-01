@@ -456,12 +456,20 @@ document.getElementById('refresh-btn').addEventListener('click', triggerRefresh)
 // ---------- discover ----------
 
 async function refreshDiscover() {
-  const [live, saved] = await Promise.all([
-    window.batteryHub.listLiveDevices(),
-    window.batteryHub.listSavedDevices(),
-  ]);
-  state.live = live;
   const list = document.getElementById('discover-list');
+  let live;
+  let saved;
+  try {
+    [live, saved] = await Promise.all([
+      window.batteryHub.listLiveDevices(),
+      window.batteryHub.listSavedDevices(),
+    ]);
+  } catch (e) {
+    // Never a blank page: say the list failed, so Rescan has something to fix.
+    list.innerHTML = `<div class="empty-state"><p class="empty-title">Couldn't list devices</p><p class="empty-desc">Press Rescan to try again.</p></div>`;
+    return;
+  }
+  state.live = live;
   list.innerHTML = '';
 
   const unadded = live.filter((d) => !saved[d.id]);

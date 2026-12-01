@@ -358,8 +358,16 @@ async function reconcile(live) {
 function isClaimed(device) {
   const cards = Object.values(store.getDevices());
   if (cards.some((c) => routesOf(c).some((r) => r.id === device.id))) return true;
-  // A card's device on its cable, or a chip that comes with its receiver: part of that card.
-  if (cable.belongsToCard(device, (detectDriver(device) || {}).id || null, cards)) return true;
+  // A card's device on its cable, or a chip that comes with its receiver: part of that card. Add
+  // device lists short entries without collections, with the driver already worked out; never let
+  // this check take the list down.
+  try {
+    const driverId = device.suggestedDriver !== undefined ? device.suggestedDriver
+      : Array.isArray(device.channels) ? (detectDriver(device) || {}).id || null : null;
+    if (cable.belongsToCard(device, driverId, cards)) return true;
+  } catch (e) {
+    console.error('cable check failed:', e && e.message);
+  }
   const identity = identityOf(device);
   return !!identity && cards.some((c) => identityOf(c) === identity);
 }

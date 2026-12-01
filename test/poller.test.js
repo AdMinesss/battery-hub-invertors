@@ -755,3 +755,17 @@ test('a USB change rescans and reads the cards straight away, not at the next sc
     }
   });
 });
+
+test('Add device: isClaimed takes the list\'s short device entries (no collections) without failing', async () => {
+  await withCards([{ id: '14391:24586:0123456789AB', driverId: 'mchose', product: 'MCHOSE V9 Turbo+' }], async () => {
+    // a driver that looks at the collections, as the real ones do
+    driverImpl.detectDriver = (d) => (d.channels.some((c) => c.usagePage === 0xff00) ? { id: 'x' } : null);
+    const listed = [
+      { id: '14391:24584:', vendorId: 0x3837, productId: 0x6008, product: 'V9 Turbo', channelCount: 1, suggestedDriver: null },
+      { id: '14391:24585:0123456789AB', vendorId: 0x3837, productId: 0x6009, product: 'MCHOSE V9 Turbo+ HEADSET', channelCount: 5, suggestedDriver: null },
+      { id: '1133:49989:', vendorId: 0x046d, productId: 0xc345, product: 'Keyboard', channelCount: 3, suggestedDriver: null },
+      { id: 'bt:BTHLE\Dev_x', product: 'MX Master 4', manufacturer: 'Bluetooth', channelCount: 0, suggestedDriver: 'system' },
+    ];
+    assert.deepEqual(listed.map((d) => poller.isClaimed(d)), [true, true, false, false]);
+  });
+});
