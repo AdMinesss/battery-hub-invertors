@@ -47,6 +47,9 @@ function create() {
   win.once('ready-to-show', () => polishWindow(win));
   win.on('will-resize', (e) => e.preventDefault());
   win.on('blur', () => {
+    // Only a panel on screen closes on blur: a new one can gain and lose focus while its page loads,
+    // and that must not cancel the open the click asked for.
+    if (!win || win.isDestroyed() || !win.isVisible()) return;
     hiddenAt = Date.now();
     hide();
   });
