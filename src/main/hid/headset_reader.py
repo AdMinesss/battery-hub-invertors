@@ -38,6 +38,9 @@ VENDOR_ID = 0x3837
 PRODUCT_ID = 0x600A
 CABLE_PRODUCT_ID = 0x6009
 SKIP_LEVELS = (1, 2, 4)
+# The dongle says "off" about a second before Windows shows the headset on its cable (seen on
+# hardware), so "off" waits this long for the cable before it is passed on.
+OFF_GRACE_S = 3.0
 
 
 def emit(obj):
@@ -68,8 +71,9 @@ def run():
     emit({"event": "ready"})
     last_emitted = None
     last_enum_check = 0.0
-    # cabled: the headset is on its USB cable; off: the dongle's last word was "headset off"
-    state = {"cabled": None, "off": False}
+    # cabled: the headset is on its USB cable; off: the dongle's last word was "headset off";
+    # off_since: when that "off" came, while it waits to see if the cable shows up
+    state = {"cabled": None, "off": False, "off_since": None}
 
     def update_cable():
         nonlocal last_emitted
@@ -123,16 +127,27 @@ def run():
                     if data[0] == 0x55:
                         level = data[2]
                         if level == 0:
-                            state["off"] = True
                             # on its cable the headset leaves the dongle: charging, not off
-                            if last_emitted != "off" and not state["cabled"]:
-                                emit({"event": "status", "state": "off"})
-                                last_emitted = "off"
+                            if not state["off"]:
+                                state["off_since"] = time.time()
+                            state["off"] = True
                         elif level not in SKIP_LEVELS and 0 < level <= 100:
                             state["off"] = False
+                            state["off_since"] = None
                             if last_emitted != level:
                                 emit({"event": "battery", "capacity": level})
                                 last_emitted = level
+
+            # A "headset off" from the dongle, once the cable has had its chance to show up.
+            if state["off_since"] is not None:
+                update_cable()
+                if state["cabled"] or not state["off"]:
+                    state["off_since"] = None
+                elif time.time() - state["off_since"] >= OFF_GRACE_S:
+                    state["off_since"] = None
+                    if last_emitted != "off":
+                        emit({"event": "status", "state": "off"})
+                        last_emitted = "off"
 
             # Only re-enumerate when the device genuinely disappears.
             now = time.time()
