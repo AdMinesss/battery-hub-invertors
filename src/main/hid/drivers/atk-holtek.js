@@ -25,6 +25,8 @@ const REQUEST = [0x00, GET_CONFIG, 0, 0, 0, 0, 0, 0, 0]; // report id 0, then 8 
 // A reading, { offline } when the mouse isn't there, or null for any other frame.
 function parseReply(f) {
   if (f.length < 9 || f[0] !== GET_CONFIG) return null;
+  // byte 9: link status; ATK's hub counts the mouse offline when it is 0
+  if (f.length >= 10 && f[9] === 0) return { offline: true };
   const level = f[8] & 0x7f;
   if (level === 0 || level > 100) return { offline: true };
   return { capacity: level, charging: f[8] >= 0x80 };

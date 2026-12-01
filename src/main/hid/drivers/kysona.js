@@ -81,7 +81,8 @@ function parseFrame(arr, tenths = false) {
     // firmware sends a zeroed "not ready yet" frame sometimes; keep waiting for a real one
     if (!(capacity > 0 && capacity <= 100)) return null;
     if (tenths && capacity <= 10) capacity *= 10;
-    return { capacity, charging: capacity < 100 && !!arr[7], voltageMv: (arr[8] << 8) | arr[9] };
+    // charging only when byte 7 is 1, as ATK/VXE's own hub reads it (COMPX GetBatteryLevel, Jr.charging)
+    return { capacity, charging: capacity < 100 && arr[7] === 1, voltageMv: (arr[8] << 8) | arr[9] };
   }
   if (arr[0] !== 0x09 || arr.length < 8) return null;
   let capacity = arr[6] & 0x7f;

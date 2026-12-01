@@ -39,7 +39,8 @@ function request(command) {
 
 // The value from a reply to this command, or null for any other frame.
 function parseReply(frame, command) {
-  if (frame.length < 8 || frame[5] !== command || frame[2] === 0xff) return null;
+  // ATK's hub (BITMOUSE controller) skips replies whose status byte is 2 ("busy") and FF (error).
+  if (frame.length < 8 || frame[5] !== command || frame[2] === 0xff || frame[2] === 0x02) return null;
   return frame[7];
 }
 

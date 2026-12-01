@@ -10,6 +10,12 @@
 const { pad, scale, fromVoltage } = require('./exchange');
 
 const OFFLINE = { offline: true };
+// ATK's NearLink power-info request on report id rid (see the ATK X1 NearLink entries).
+const evisionPower = (rid) => ({
+  request: pad([rid, 0x01, 0x00, 0x1a], 64),
+  parse: (f) => (f.length < 10 || f[1] !== 0x01 || f[2] !== 0x00 ? null
+    : f[8] === 0 ? OFFLINE : { capacity: Math.min(f[8], 100), charging: f[9] > 0 }),
+});
 // AJAZZ's GET_DEVICE_INFO (0x10), one 24-byte packet of it, as its own driver frames it (ajazz.driveall.cn):
 // report 0, AA <cmd> <length> <addr lo> <addr hi> 00 <last packet> 00, zero-padded to the report.
 const ajazzInfoRequest = (addr, last) => [0x00, 0xaa, 0x10, 0x18, addr & 0xff, addr >> 8, 0x00, last ? 1 : 0, 0x00];
@@ -968,18 +974,22 @@ const DEVICES = [
     steps: [{ request: [0xe0, 0x35, 0xbb, 0x01], parse: (f) => hecateBattery(f, 0xe0) }],
   },
   {
-    // ATK X1 NearLink (issue #129), from ATK's web driver (v3-hub.atkgear.com, the Evision mouse
-    // class, isEvisionWireless 0x108b/0x108c): report 5, <request code lo hi> 1a = power info. The
-    // reply starts with the same request code; data from byte 7 holds the level, then charging.
-    // ATK's hub reads the same power info for its other NearLink devices: the 8K NearLink dongle 1179,
-    // A9 Ultimate NearLink 11b5, F1 NearLink 1156 (vendor driver, not hardware-confirmed).
-    name: 'ATK X1 NearLink', kind: 'mouse', vendorId: 0x373b, productIds: [0x108b, 0x108c, 0x1179, 0x11b5, 0x1156],
-    channel: [{ usagePage: 0xffb1 }, { usagePage: 0xffb2 }],
-    steps: [{
-      request: pad([0x05, 0x01, 0x00, 0x1a], 64),
-      parse: (f) => (f.length < 10 || f[1] !== 0x01 || f[2] !== 0x00 ? null
-        : f[8] === 0 || f[8] > 100 ? OFFLINE : { capacity: f[8], charging: f[9] > 0 }),
-    }],
+    // ATK NearLink mice and dongles (issue #129), as ATK's own hub reads them (hub.atk.pro 3.2.34,
+    // EVISION controller, class qr extends Aee; read 2026-12-01): every id on collection 0xFFB2/1;
+    // <request code lo hi> 1a = power info; the reply starts with the same request code, data from
+    // byte 7 holds the level (capped at 100), then charging. The report id is 4 unless the hub's list
+    // marks the id as a dongle or NearLink link (init: isWireless -> reportId 5): 108c, the 8K NearLink
+    // dongle, gets 5; the X1 NearLink 108b, A9 Ultimate NearLink 11b5 and F1 NearLink 1156 (listed as
+    // wired8K) and the other 8K dongle 1179 (listed with no link type) get 4. Each falls back to the
+    // other id when Windows refuses the report or nothing answers. Not confirmed on hardware.
+    name: 'ATK X1 NearLink', kind: 'mouse', vendorId: 0x373b, productIds: [0x108c],
+    channel: [{ usagePage: 0xffb2 }, { usagePage: 0xffb1 }],
+    steps: [evisionPower(0x05)], fallbackSteps: [evisionPower(0x04)], fallbackOnRefusal: true,
+  },
+  {
+    name: 'ATK X1 NearLink', kind: 'mouse', vendorId: 0x373b, productIds: [0x108b, 0x1179, 0x11b5, 0x1156],
+    channel: [{ usagePage: 0xffb2 }, { usagePage: 0xffb1 }],
+    steps: [evisionPower(0x04)], fallbackSteps: [evisionPower(0x05)], fallbackOnRefusal: true,
   },
   ...[[0x3434, 'Keychron Ultra-Link 8K', [0xd028]], [0x362d, 'SKN Ultra-Link 8K', [0xd028]],
     // VGN's "vgn-kc2" mice read the same b3 06 (its web driver; vendor driver decoded): cables and receivers.
@@ -1296,7 +1306,7 @@ const DEVICES = [
     channel: { usagePage: 0xffa0, usage: 0x02 },
     steps: [
       { request: pad([0x0b, 0x14], 64), parse: (f) => (f.length < 5 || f[0] !== 0x0b || f[1] !== 0x14 ? null : f[4] === 0 ? OFFLINE : {}) },
-      { request: pad([0x0b, 0x13], 64), parse: (f) => (f.length < 19 || f[0] !== 0x0b || f[1] !== 0x13 || f[18] < 1 || f[18] > 100 ? null : { capacity: f[18], charging: f[17] === 1 }) },
+      { request: pad([0x0b, 0x13], 64), parse: (f) => (f.length < 19 || f[0] !== 0x0b || f[1] !== 0x13 || f[18] < 1 ? null : { capacity: Math.min(f[18], 100), charging: f[17] === 1 }) },
     ],
   },
   {

@@ -8,7 +8,8 @@
 //   noReply: true         writes the request and waits `wait` ms: a setup frame with nothing to read
 //   request               may be a function, for a frame that changes every time (a sequence number)
 // An entry's fallbackSteps run when its steps got no answer at all: a second framing for a device
-// whose sources disagree.
+// whose sources disagree. With fallbackOnRefusal they also run when Windows refuses the request
+// ("Cannot write"), e.g. a report id the collection doesn't have.
 const { exchange } = require('./exchange');
 const session = require('../session');
 const table = require('./table');
@@ -91,7 +92,8 @@ async function readChannel(channel, entry, productId) {
   try {
     return await runSteps(channel, entry, entry.steps, productId);
   } catch (e) {
-    if (!entry.fallbackSteps || !/^timeout/.test(e.message)) throw e;
+    const refused = entry.fallbackOnRefusal && /cannot write/i.test(e.message);
+    if (!entry.fallbackSteps || !(refused || /^timeout/.test(e.message))) throw e;
     return runSteps(channel, entry, entry.fallbackSteps, productId);
   }
 }
