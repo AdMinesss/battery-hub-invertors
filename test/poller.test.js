@@ -628,3 +628,104 @@ test('a saved guessed "charging" on the headset is cleared when the app starts a
   delete devices.hs;
   Object.assign(devices, others);
 });
+
+// A device on its charging cable shows up under its own wired id (hid/cable.js).
+async function withCards(cards, run) {
+  const others = { ...devices };
+  for (const k of Object.keys(devices)) delete devices[k];
+  for (const c of cards) devices[c.id] = c;
+  const saved = { enumerate: hidClient.enumerate, readBattery: hidClient.readBattery, detect: driverImpl.detectDriver, byId: driverImpl.driverById };
+  try { await run(); } finally {
+    Object.assign(hidClient, { enumerate: saved.enumerate, readBattery: saved.readBattery });
+    driverImpl.detectDriver = saved.detect;
+    driverImpl.driverById = saved.byId;
+    for (const k of Object.keys(devices)) delete devices[k];
+    Object.assign(devices, others);
+  }
+}
+const vxeDongle = { id: '13652:62858:', vendorId: 0x3554, productId: 0xf58a, product: 'VXE NordicMouse 1K Dongle', channels: [] };
+const vxeCable = { id: '13652:62860:', vendorId: 0x3554, productId: 0xf58c, product: 'VXE R1 PRO', channels: [] };
+const kysonaLike = () => ({ id: 'kysona', hasWiredIdentity: true, matches: (d) => d.vendorId === 0x3554 });
+
+test('a mouse on its cable is read there and shows charging, though its receiver repeats an old level', async () => {
+  await withCards([{ id: vxeDongle.id, driverId: 'kysona', product: 'VXE' }], async () => {
+    hidClient.enumerate = async () => [vxeDongle, vxeCable];
+    driverImpl.detectDriver = (d) => (d.vendorId === 0x3554 ? kysonaLike() : null);
+    driverImpl.driverById = (id) => (id === 'kysona' ? kysonaLike() : {});
+    // what the VXE R1 PRO did on hardware: the dongle 40 %, not charging; the cable 55 %, charging
+    hidClient.readBattery = async (driverId, device) => (device.id === vxeCable.id
+      ? { capacity: 55, charging: true } : { capacity: 40, charging: false });
+    await poller.pollOnce(() => {}, { force: true });
+    assert.deepEqual(devices[vxeDongle.id].lastReading, { capacity: 55, charging: true });
+  });
+});
+
+test('a same-maker id that is not charging is left alone: the card reads its own receiver', async () => {
+  await withCards([{ id: vxeDongle.id, driverId: 'kysona', product: 'VXE' }], async () => {
+    hidClient.enumerate = async () => [vxeDongle, vxeCable];
+    driverImpl.detectDriver = (d) => (d.vendorId === 0x3554 ? kysonaLike() : null);
+    driverImpl.driverById = (id) => (id === 'kysona' ? kysonaLike() : {});
+    hidClient.readBattery = async (driverId, device) => (device.id === vxeCable.id
+      ? { capacity: 90, charging: false } : { capacity: 40, charging: false });
+    await poller.pollOnce(() => {}, { force: true });
+    assert.equal(devices[vxeDongle.id].lastReading.capacity, 40);
+  });
+});
+
+test('two cards of one family: neither takes the cable id', async () => {
+  const second = { id: '13652:62859:', driverId: 'kysona', product: 'VXE 2' };
+  await withCards([{ id: vxeDongle.id, driverId: 'kysona', product: 'VXE' }, second], async () => {
+    hidClient.enumerate = async () => [vxeDongle, vxeCable];
+    driverImpl.detectDriver = (d) => (d.vendorId === 0x3554 ? kysonaLike() : null);
+    driverImpl.driverById = (id) => (id === 'kysona' ? kysonaLike() : {});
+    hidClient.readBattery = async (driverId, device) => {
+      if (device.id === vxeCable.id) return { capacity: 55, charging: true };
+      if (device.id === vxeDongle.id) return { capacity: 40, charging: false };
+      throw new Error('mouse is off');
+    };
+    await poller.pollOnce(() => {}, { force: true });
+    assert.deepEqual(devices[vxeDongle.id].lastReading, { capacity: 40, charging: false });
+  });
+});
+
+test('on a known cable id that cannot be read: the last level, charging, not "off"', async () => {
+  const aerox = { id: '4152:6200:', vendorId: 0x1038, productId: 0x1838, product: 'Aerox 3 Wireless', channels: [] };
+  const aeroxCable = { id: '4152:6202:', vendorId: 0x1038, productId: 0x183a, product: 'Aerox 3', channels: [] };
+  await withCards([{ id: aerox.id, driverId: 'tabled', product: 'Aerox', lastReading: { capacity: 30, charging: false }, lastReadingAt: Date.now() }], async () => {
+    hidClient.enumerate = async () => [aerox, aeroxCable];
+    driverImpl.detectDriver = (d) => (d.vendorId === 0x1038 ? { id: 'tabled', matches: () => true } : null);
+    driverImpl.driverById = (id) => (id === 'tabled' ? { id: 'tabled', matches: () => true } : {});
+    hidClient.readBattery = async () => { throw new Error('mouse is off'); };
+    await poller.pollOnce(() => {}, { force: true });
+    assert.deepEqual(devices[aerox.id].lastReading, { capacity: 30, charging: true });
+    assert.equal(devices[aerox.id].online, true);
+    assert.equal(devices[aerox.id].lastError, null);
+  });
+});
+
+test('the MCHOSE headset on its cable: charging, the dongle\'s "off" ignored, back to normal when pulled out', async () => {
+  await withCards([{ id: '14391:24586:0123456789AB', driverId: 'mchose', lastReading: { capacity: 40, charging: false }, lastReadingAt: Date.now() }], async () => {
+    const hs = '14391:24586:0123456789AB';
+    const originalStart = monitor.start;
+    let onStatus = null;
+    let onReading = null;
+    driverImpl.driverById = (id) => (id === 'mchose' ? { eventDriven: true } : {});
+    monitor.start = (id, reading, status) => { onReading = reading; onStatus = status; };
+    try {
+      await poller.pollOnce(() => {}, { force: true });
+      onStatus('cable');
+      assert.equal(devices[hs].lastReading.charging, true);
+      onStatus('off'); // the dongle lost it to the cable
+      assert.equal(devices[hs].lastReading.charging, true);
+      assert.equal(devices[hs].online, true);
+      onReading({ capacity: 45, charging: null });
+      assert.equal(devices[hs].lastReading.charging, true);
+      onStatus('uncabled');
+      assert.equal(devices[hs].lastReading.charging, false);
+      onStatus('off');
+      assert.equal(devices[hs].online, false);
+    } finally {
+      monitor.start = originalStart;
+    }
+  });
+});

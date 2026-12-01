@@ -15,10 +15,14 @@ others) — NOT treated as a disconnect. We only re-enumerate when the device tr
 disappears from hid.enumerate(). This matches the user's widget, whose read loop
 does `except: continue`.
 
+On its USB cable the headset shows up as a device of its own, 3837:6009 "MCHOSE V9 Turbo+ HEADSET"
+(seen on hardware), and leaves the dongle, which then reports it off. So while that device is there
+the headset is charging: "cable" is sent instead of "off", and "uncabled" when it is pulled out.
+
 Output protocol (one JSON object per line on stdout, flushed):
   {"event": "ready"}
   {"event": "battery", "capacity": 95}
-  {"event": "status",  "state": "connected" | "disconnected" | "off"}
+  {"event": "status",  "state": "connected" | "disconnected" | "off" | "cable" | "uncabled"}
 """
 import sys
 import json
@@ -32,6 +36,7 @@ except Exception as e:  # hidapi not installed
 
 VENDOR_ID = 0x3837
 PRODUCT_ID = 0x600A
+CABLE_PRODUCT_ID = 0x6009
 SKIP_LEVELS = (1, 2, 4)
 
 
@@ -52,12 +57,38 @@ def open_all():
     return handles
 
 
+def cable_present():
+    try:
+        return bool(hid.enumerate(VENDOR_ID, CABLE_PRODUCT_ID))
+    except Exception:
+        return False
+
+
 def run():
     emit({"event": "ready"})
     last_emitted = None
     last_enum_check = 0.0
+    # cabled: the headset is on its USB cable; off: the dongle's last word was "headset off"
+    state = {"cabled": None, "off": False}
+
+    def update_cable():
+        nonlocal last_emitted
+        now = cable_present()
+        if now == state["cabled"]:
+            return
+        was = state["cabled"]
+        state["cabled"] = now
+        if now:
+            emit({"event": "status", "state": "cable"})
+        elif was is not None:
+            emit({"event": "status", "state": "uncabled"})
+            # what the dongle said while the cable was in, held back until now
+            if state["off"]:
+                emit({"event": "status", "state": "off"})
+                last_emitted = "off"
 
     while True:
+        update_cable()
         handles = open_all()
         if not handles:
             if last_emitted != "disconnected":
@@ -92,10 +123,13 @@ def run():
                     if data[0] == 0x55:
                         level = data[2]
                         if level == 0:
-                            if last_emitted != "off":
+                            state["off"] = True
+                            # on its cable the headset leaves the dongle: charging, not off
+                            if last_emitted != "off" and not state["cabled"]:
                                 emit({"event": "status", "state": "off"})
                                 last_emitted = "off"
                         elif level not in SKIP_LEVELS and 0 < level <= 100:
+                            state["off"] = False
                             if last_emitted != level:
                                 emit({"event": "battery", "capacity": level})
                                 last_emitted = level
@@ -104,6 +138,7 @@ def run():
             now = time.time()
             if now - last_enum_check > 2:
                 last_enum_check = now
+                update_cable()
                 if not hid.enumerate(VENDOR_ID, PRODUCT_ID):
                     break  # -> outer loop closes handles and waits for reconnect
 

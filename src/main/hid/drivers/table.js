@@ -531,7 +531,7 @@ const DEVICES = [
   {
     // Woken the way HeadsetControl does it without switching to software mode (which pops in the
     // headset): the receiver's firmware and a heartbeat, then a heartbeat to the headset.
-    name: 'Corsair Void Wireless v2, HS80 MAX, Virtuoso MAX', kind: 'headset', vendorId: 0x1b1c,
+    name: 'Corsair Void Wireless v2, HS80 MAX, Virtuoso MAX', family: 'Corsair Void Wireless v2', kind: 'headset', vendorId: 0x1b1c,
     // 2a03, 2a0f, 2a0c, 2a05, 2a12: Xbox and second ids of the same family in OpenLinkHub's devices.go.
     productIds: [0x2a08, 0x0a97, 0x2a02, 0x2a03, 0x2a0f, 0x2a0c, 0x2a05, 0x2a12],
     channel: { usagePage: 0xff42 },
@@ -547,7 +547,7 @@ const DEVICES = [
     // several paired, this reads the first one only. 1b7f (Dark Core RGB Pro SE) and 1ba6 were checked
     // on hardware by HaloBattery; 1b81, 1b66, 1b65, 2b00 and 1b94 are the same dongles in ckb-next and
     // OpenLinkHub's tables.
-    name: 'Corsair Slipstream receiver', kind: 'mouse', vendorId: 0x1b1c,
+    name: 'Corsair Slipstream receiver', family: 'Corsair wireless mice', kind: 'mouse', vendorId: 0x1b1c,
     productIds: [0x1bdc, 0x1b7f, 0x1ba6, 0x1b81, 0x1b66, 0x1b65, 0x2b00, 0x1b94],
     channel: { usagePage: 0xff42 },
     steps: [olhStep(BRAGI_HEADSET, 0x0f, bragiBattery)],
@@ -558,7 +558,7 @@ const DEVICES = [
   },
   {
     // The K65 PLUS Wireless dongle (HaloBattery #154, on hardware: 01 02 00 e8 03 = 100 %).
-    name: 'Corsair K65 PLUS Wireless (dongle)', kind: 'keyboard', vendorId: 0x1b1c, productIds: [0x2b07],
+    name: 'Corsair K65 PLUS Wireless (dongle)', family: 'Corsair wireless keyboards', kind: 'keyboard', vendorId: 0x1b1c, productIds: [0x2b07],
     channel: { usagePage: 0xff42, usage: 0x01 }, // the 0x0002 notice channel is never written
     steps: [olhStep(BRAGI_HEADSET, 0x0f, bragiBattery)],
   },
@@ -566,7 +566,7 @@ const DEVICES = [
     // Corsair wireless mice on their cable answer for themselves (target 0x08): OpenLinkHub's *WU
     // packages (m75WU and others). 1bb5 (M65 RGB Ultra Wireless) is checked on hardware by
     // HaloBattery #411; the others are the same packages in OpenLinkHub and ckb-next.
-    name: 'Corsair wireless mice (cable)', kind: 'mouse', wired: true, vendorId: 0x1b1c,
+    name: 'Corsair wireless mice (cable)', family: 'Corsair wireless mice', kind: 'mouse', wired: true, vendorId: 0x1b1c,
     productIds: [0x1bb5, 0x1bd6, 0x1b80, 0x1b7e, 0x1b4c, 0x1b5e, 0x1bb8, 0x1bdb, 0x2b22, 0x1bf1, 0x2b08, 0x1bf2, 0x1bb2, 0x2b32, 0x2b2e, 0x1b98],
     channel: { usagePage: 0xff42, usage: 0x01 },
     steps: [olhStep(BRAGI_RECEIVER, 0x0f, bragiBattery)],
@@ -575,7 +575,7 @@ const DEVICES = [
   {
     // NIGHTSWORD v2 on its cable: OpenLinkHub nightswordv2WU sends the SABRE v3 PRO cable's Slipstream
     // V2 frame (512-byte reports there; hidapi pads the 65-byte write). Level in tenths at bytes 5-6.
-    name: 'Corsair NIGHTSWORD v2 (cable)', kind: 'mouse', wired: true, vendorId: 0x1b1c, productIds: [0x2b1c],
+    name: 'Corsair NIGHTSWORD v2 (cable)', family: 'Corsair wireless mice', kind: 'mouse', wired: true, vendorId: 0x1b1c, productIds: [0x2b1c],
     channel: { usagePage: 0xff42, usage: 0x01 },
     steps: [{ request: pad([0x00, 0x00, 0x01, 0x01, 0x02, 0x0f], 65), parse: slipstreamV2(0x00) }],
   },
@@ -583,7 +583,7 @@ const DEVICES = [
     // Corsair wireless keyboards on their cable (OpenLinkHub k70coretklWU, k100airWU, k70pmWU and
     // the K65 PLUS and MAKR 75 packages): target 0x08. The VANGUARD 96 and 99 AIR speak Slipstream V2
     // with a reply layout OpenLinkHub doesn't spell out, so they wait for a capture.
-    name: 'Corsair wireless keyboards (cable)', kind: 'keyboard', wired: true, vendorId: 0x1b1c,
+    name: 'Corsair wireless keyboards (cable)', family: 'Corsair wireless keyboards', kind: 'keyboard', wired: true, vendorId: 0x1b1c,
     productIds: [0x2b02, 0x2b10, 0x2b11, 0x2b23, 0x1bab, 0x1bb6, 0x2b04],
     channel: { usagePage: 0xff42, usage: 0x01 },
     steps: [olhStep(BRAGI_RECEIVER, 0x0f, bragiBattery)],
@@ -592,7 +592,7 @@ const DEVICES = [
   {
     // 0x0a40 is a Virtuoso SE receiver HeadsetControl doesn't list yet (issue #99); its scan shows
     // the same Bragi replies.
-    name: 'Corsair Virtuoso SE and XT', kind: 'headset', vendorId: 0x1b1c,
+    name: 'Corsair Virtuoso SE and XT', family: 'Corsair HS80 RGB, Virtuoso XT', kind: 'headset', vendorId: 0x1b1c,
     // 0a6b: the HS80 RGB Wireless receiver (HaloBattery, from ST1CKEL/HS80_Control); 0a3f: the Virtuoso
     // SE on its USB cable (OpenLinkHub virtuosoSEWU), which, like 0a3d, answers on 0x09
     // (HeadsetControl corsair_virtuoso_xt resolveTarget).
@@ -817,7 +817,7 @@ const DEVICES = [
   {
     // Corsair Void Wireless v2 on its cable (1b1c:2a09, issue #106): wired Bragi devices answer as
     // the receiver target (OpenLinkHub, hs80rgbWU).
-    name: 'Corsair Void Wireless v2 (cable)', kind: 'headset', wired: true, vendorId: 0x1b1c, productIds: [0x2a09],
+    name: 'Corsair Void Wireless v2 (cable)', family: 'Corsair Void Wireless v2', kind: 'headset', wired: true, vendorId: 0x1b1c, productIds: [0x2a09],
     channel: { usagePage: 0xff42 },
     steps: [bragiStep([0x00], BRAGI_RECEIVER, 0x0f, bragiBattery)],
   },
@@ -1019,7 +1019,7 @@ const DEVICES = [
   {
     // Corsair HS80 RGB Wireless (0a69) and Virtuoso RGB Wireless XT (0a62) on their cable answer for
     // themselves (target 0x08): HaloBattery for the HS80, HeadsetControl corsair_virtuoso_xt resolveTarget.
-    name: 'Corsair HS80 RGB, Virtuoso XT (cable)', kind: 'headset', wired: true, vendorId: 0x1b1c, productIds: [0x0a69, 0x0a62],
+    name: 'Corsair HS80 RGB, Virtuoso XT (cable)', family: 'Corsair HS80 RGB, Virtuoso XT', kind: 'headset', wired: true, vendorId: 0x1b1c, productIds: [0x0a69, 0x0a62],
     channel: { usagePage: 0xff42, usage: 0x01 },
     steps: [bragiStep([], BRAGI_RECEIVER, 0x0f, bragiBattery)],
   },
@@ -1245,7 +1245,7 @@ const DEVICES = [
     // SteelSeries Apex Pro TKL Wireless (2023) and Apex Pro Mini Wireless dongles (GUHPY/SteelSeries-OpenGG
     // ApexProtocol.cs, aw2p/APEX protocol.py; replies seen on hardware): BC asks if the keyboard is
     // linked (BC 01), D2 for the battery, in the Aerox's 5 % steps (OpenGG notes the scale is unchecked).
-    name: 'SteelSeries Apex Pro Wireless', kind: 'keyboard', vendorId: STEELSERIES, productIds: [0x1644, 0x1624],
+    name: 'SteelSeries Apex Pro Wireless', family: 'SteelSeries Apex Pro Wireless', kind: 'keyboard', vendorId: STEELSERIES, productIds: [0x1644, 0x1624],
     channel: { usagePage: 0xffc0, usage: 0x01, interface: 3 },
     steps: [
       { request: pad([0x00, 0xbc], 65), parse: (f) => (f.length < 2 || f[0] !== 0xbc ? null : f[1] === 0x01 ? {} : OFFLINE) },
@@ -1253,7 +1253,7 @@ const DEVICES = [
     ],
   },
   {
-    name: 'SteelSeries Apex Pro TKL Wireless (cable)', kind: 'keyboard', wired: true, vendorId: STEELSERIES, productIds: [0x1646],
+    name: 'SteelSeries Apex Pro TKL Wireless (cable)', family: 'SteelSeries Apex Pro Wireless', kind: 'keyboard', wired: true, vendorId: STEELSERIES, productIds: [0x1646],
     channel: { usagePage: 0xffc0, usage: 0x01, interface: 3 },
     steps: [{ request: pad([0x00, 0x92], 65), parse: (f) => (f.length < 2 || f[0] !== 0x92 ? null : aeroxBattery(f)) }],
   },
@@ -1335,7 +1335,7 @@ const DEVICES = [
   {
     // Darmoshark N5 on its cable (HaloBattery #430, 63 %): the receiver's 41 00 81 01 as 01 00 81 01,
     // so the last byte is 0x1E to keep the frame's sum at 0xA1 (the receiver 1915:0723 is on the OGM entry).
-    name: 'Darmoshark N5 (cable)', kind: 'mouse', wired: true, vendorId: 0x1915, productIds: [0x073c],
+    name: 'Darmoshark N5 (cable)', family: 'Darmoshark', kind: 'mouse', wired: true, vendorId: 0x1915, productIds: [0x073c],
     channel: { usagePage: 0xff0a, usage: 0x01 },
     steps: [{ request: nordicRequest(0x01, 0x1e), parse: nordicBattery }],
   },

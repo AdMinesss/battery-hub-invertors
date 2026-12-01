@@ -1,5 +1,6 @@
 const { driverById, detectDriver } = require('./hid/drivers');
 const { identityOf, routesOf, planMerges, planReceiverMoves } = require('./identity');
+const cable = require('./hid/cable');
 const system = require('./system-batteries');
 const hidClient = require('./hid/hid-client');
 const monitor = require('./monitor');
@@ -87,6 +88,39 @@ function clearGuessedCharging(id) {
   }
 }
 
+// The device on its charging cable, under its own wired id (see hid/cable.js): read there. A known
+// cable id is taken as it answers, and counts as charging unless the device says otherwise or is
+// full; an id that may be the receiver's is only taken when it says it is charging.
+async function readOnCable(card, members) {
+  for (const member of members) {
+    if (!member.driverId) continue;
+    try {
+      const reading = await hidClient.readBattery(member.driverId, { ...member.device, savedAs: card.id }, null);
+      if (member.family.cable === true) {
+        const charging = reading.charging === null || reading.charging === undefined ? reading.capacity < 100 : reading.charging;
+        return { reading: { ...reading, charging } };
+      }
+      if (reading.charging === true) return { reading };
+    } catch (_) {
+      // Not readable on its cable: the card's own connection may still answer.
+    }
+  }
+  return { pluggedIn: members.some((m) => m.family.cable === true) };
+}
+
+// On its cable with no level to be had there or from its receiver: the last level, charging.
+function commitPluggedIn(id, onUpdate) {
+  if (!isTracked(id)) return;
+  trend.delete(id);
+  const cfg = store.getDevices()[id];
+  const last = cfg.lastReading;
+  const patch = last
+    ? { lastReading: { ...last, charging: last.capacity < 100 }, online: true, lastError: null, failedReads: 0 }
+    : { online: true, lastError: 'charging on its cable', failedReads: 0 };
+  store.upsertDevice(id, patch);
+  onUpdate({ ...cfg, ...patch });
+}
+
 // A read can take seconds, so the user may remove or hide a device while one is in flight.
 // Writing the late result back would resurrect a removed device as a ghost entry, or put a
 // hidden device's tray icon back.
@@ -160,10 +194,20 @@ function scheduleNapCheck(onUpdate, ids) {
   }, NAP_RECHECK_MS);
 }
 
+// Headsets on their USB cable (only the MCHOSE V9 Turbo+ is known to say so): its reader reports
+// "cable" while that device is there, and the dongle's "off" means nothing then.
+const headsetOnCable = new Set();
+
 function onHeadsetStatus(id, state, onUpdate) {
   if (!isTracked(id)) return;
+  if (state === 'cable') headsetOnCable.add(id);
+  if (state === 'uncabled') headsetOnCable.delete(id);
+  if (headsetOnCable.has(id)) {
+    commitPluggedIn(id, onUpdate);
+    return;
+  }
   // This headset never says it is charging; the guess starts over whenever it comes and goes.
-  if (state === 'connected' || state === 'disconnected' || state === 'off') clearGuessedCharging(id);
+  if (state === 'connected' || state === 'disconnected' || state === 'off' || state === 'uncabled') clearGuessedCharging(id);
   let patch;
   if (state === 'connected') {
     patch = { online: true };
@@ -174,6 +218,12 @@ function onHeadsetStatus(id, state, onUpdate) {
   else patch = { online: true };
   store.upsertDevice(id, patch);
   onUpdate({ ...store.getDevices()[id] });
+}
+
+// A level from a headset on its cable: charging unless full.
+function onHeadsetReading(id, reading, onUpdate) {
+  const onCable = headsetOnCable.has(id);
+  commitReading(id, onCable ? { ...reading, charging: reading.capacity < 100 } : reading, onUpdate);
 }
 
 // Enumerating every HID device (HID.devices()) is one of the most crash-prone node-hid
@@ -201,8 +251,11 @@ function invalidateLiveCache() { liveCache = null; wantFresh = true; identifyFai
 // answers. Returns { status: 'ok'|'no-candidates'|'stale'|'error', ... }.
 async function attemptRead(cfg, driver, liveList) {
   const exact = liveList.find((d) => d.id === cfg.id);
+  // A sibling is from the same maker and isn't another card's device.
+  const vendorId = exact ? exact.vendorId : Number(String(cfg.id).split(':')[0]);
+  const claimed = new Set(Object.values(store.getDevices()).filter((c) => c.id !== cfg.id).flatMap((c) => routesOf(c).map((r) => r.id)));
   const siblings = driver.hasWiredIdentity
-    ? liveList.filter((d) => d.id !== cfg.id && driver.matches(d))
+    ? liveList.filter((d) => d.id !== cfg.id && d.vendorId === vendorId && !claimed.has(d.id) && driver.matches(d))
     : [];
   const candidates = [exact, ...siblings].filter(Boolean);
   if (candidates.length === 0) return { status: 'no-candidates' };
@@ -301,6 +354,8 @@ async function reconcile(live) {
 function isClaimed(device) {
   const cards = Object.values(store.getDevices());
   if (cards.some((c) => routesOf(c).some((r) => r.id === device.id))) return true;
+  // A card's device on its cable, or a chip that comes with its receiver: part of that card.
+  if (cable.belongsToCard(device, (detectDriver(device) || {}).id || null, cards)) return true;
   const identity = identityOf(device);
   return !!identity && cards.some((c) => identityOf(c) === identity);
 }
@@ -326,6 +381,8 @@ async function pollAllDevices(onUpdate, only = null) {
   if (usesWindows) system.startWatching({ ble: bleMacs });
   else system.stopWatching();
   let rescannedThisPoll = false; // force at most one fresh USB scan per poll
+  const withDrivers = (list) => list.map((device) => ({ device, driverId: (detectDriver(device) || {}).id || null }));
+  let liveDrivers = withDrivers(live);
   const napping = [];
 
   const away = (card) => card.online === false || !!card.lastError;
@@ -342,9 +399,10 @@ async function pollAllDevices(onUpdate, only = null) {
     if (routes.length === 1 && driverById(cfg.driverId).eventDriven) {
       if (!monitor.isActive(id)) {
         clearGuessedCharging(id); // a "charging" saved before the app started is only an old guess
+        headsetOnCable.delete(id); // a new reader says "cable" again if it still is
         monitor.start(
           id,
-          (reading) => commitReading(id, reading, onUpdate),
+          (reading) => onHeadsetReading(id, reading, onUpdate),
           (state) => onHeadsetStatus(id, state, onUpdate)
         );
       }
@@ -357,6 +415,19 @@ async function pollAllDevices(onUpdate, only = null) {
         onUpdate({ ...dev });
       }
       continue;
+    }
+
+    // On its charging cable the device shows up under its own wired id, and its receiver may say it
+    // is off or keep repeating an old level: the cable is read first, and the card shows it charging.
+    const members = cable.cableMembers(cfg, Object.values(store.getDevices()), liveDrivers);
+    let pluggedIn = false;
+    if (members.length) {
+      const viaCable = await readOnCable(cfg, members);
+      if (viaCable.reading) {
+        commitReading(id, viaCable.reading, onUpdate);
+        continue;
+      }
+      pluggedIn = viaCable.pluggedIn;
     }
 
     // Try each connection, best first, until one answers.
@@ -380,6 +451,7 @@ async function pollAllDevices(onUpdate, only = null) {
         // last-known value.
         if ((attempt.status === 'no-candidates' || attempt.status === 'stale') && !rescannedThisPoll) {
           live = await getLiveDevices(true);
+          liveDrivers = withDrivers(live);
           rescannedThisPoll = true;
           attempt = await attemptRead(target, driver, live);
         }
@@ -390,6 +462,12 @@ async function pollAllDevices(onUpdate, only = null) {
     }
 
     if (result.status === 'pending') continue; // the first Windows scan is still running
+    if (pluggedIn) {
+      // On its cable: charging unless full, whatever its receiver says.
+      if (result.status === 'ok') commitReading(id, { ...result.reading, charging: result.reading.charging === true || result.reading.capacity < 100 }, onUpdate);
+      else commitPluggedIn(id, onUpdate);
+      continue;
+    }
     if (result.status === 'ok') {
       commitReading(id, result.reading, onUpdate);
     } else if (!isTracked(id)) {

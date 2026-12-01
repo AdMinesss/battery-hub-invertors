@@ -93,4 +93,4 @@ async function readBattery(logicalDevice) {
   throw lastError;
 }
 
-module.exports = { id: 'sinowealth', matches, readBattery, request, parseReply, channelsOf };
+module.exports = { id: 'sinowealth', matches, readBattery, request, parseReply, channelsOf, GLORIOUS, GLORIOUS_MODELS };
