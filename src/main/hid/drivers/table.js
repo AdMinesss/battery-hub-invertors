@@ -186,6 +186,28 @@ const LI_ION = curve([4150, 4000, 3900, 3800, 3700, 3600, 3500, 3320], [100, 85,
 // the G325, its logitech_gpro_x2_lightspeed legacy request for the PRO X 2).
 const LOGITECH_CENTURION = { usagePage: 0xffa0, usage: 0x01, interface: 3 };
 
+// EPOS "Capricorn" datagrams (hiyufan/eposctl, MIT: decompiled from EPOS Gaming Suite, checked on an
+// H3PRO dongle): report 1 on FFFF/0001, 01 EB FE 01 00 <kind> <node> <body length> <CRC-8 of the body,
+// poly 07 init FF> 00 <group> <command> <values>, all u16 little-endian. Group 12 command 03 is the
+// battery percent; node 4 is the headset; kind 3005 means it couldn't reach the headset.
+function eposCrc(bytes) {
+  let c = 0xff;
+  for (const b of bytes) {
+    c ^= b;
+    for (let i = 0; i < 8; i++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 0xff : (c << 1) & 0xff;
+  }
+  return c;
+}
+const EPOS_BATTERY_BODY = [0x12, 0x00, 0x03, 0x00];
+function eposBattery(f) {
+  if (f.length < 19 || f[0] !== 0x01 || f[1] !== 0xeb || f[2] !== 0xfe) return null;
+  const length = f[9] | (f[10] << 8);
+  if (length < 4 || 13 + length > f.length || f[13] !== 0x12 || f[14] !== 0 || f[15] !== 0x03 || f[16] !== 0) return null;
+  if (f[5] === 0x05 && f[6] === 0x30) return OFFLINE;
+  if (length < 6 || f[7] !== 4 || eposCrc(f.slice(13, 13 + length)) !== f[11] || f[17] > 100) return null;
+  return { capacity: f[17] };
+}
+
 // Jabra's GN protocol: report 5, GET battery (0x46 = GET, 6 bytes) of 0x12 0x02. dst 0x04 is the
 // headset behind a Link dongle, 0x08 a headset on its own USB. HeadsetControl jabra_gnp_protocol.hpp.
 const JABRA_SEQ = 0x5a;
@@ -1149,10 +1171,23 @@ const DEVICES = [
     steps: [razerMediaTek(0x00)],
   },
   {
+    // EPOS BTD 800 Bluetooth dongle (1395:0382, issue #324) with an EPOS headset behind it: the battery
+    // request EPOS Gaming Suite sends (kind 4 to node 4, group 12 command 03). The owner's scan caught the
+    // answer EPOS's own app got, 01 EB FE 01 00 01 00 04 00 06 00 F8 00 12 00 03 00 64 00 = 100 % (CRC
+    // checked), so the layout is confirmed on this dongle; our own request is not confirmed yet.
+    name: 'EPOS BTD 800', kind: 'headset', vendorId: 0x1395, productIds: [0x0382],
+    channel: { usagePage: 0xffff, usage: 0x01 },
+    steps: [{ request: [0x01, 0xeb, 0xfe, 0x01, 0x00, 0x04, 0x00, 0x04, 0x00, 0x04, 0x00, eposCrc(EPOS_BATTERY_BODY), 0x00, ...EPOS_BATTERY_BODY], parse: eposBattery }],
+  },
+  {
     // Razer BlackShark V2 Pro (2020) and Nari: the Avnera exchange (HaloBattery blackshark2020.py with
     // real frames; Modzeleczek/RazerNariBatteryLevel). Reply FF 0F 05 FE ...: byte 11 power state
     // (09 charging, 06 charge complete), 12-13 millivolts big-endian, 0 when off.
-    name: 'Razer BlackShark V2 Pro (2020), Nari', kind: 'headset', vendorId: 0x1532, productIds: [0x0528, 0x051c],
+    // 0536 is the Barracuda X (2021) dongle (openrazer #1753 #2380; nightdevx/barracuda-x-battery): the
+    // same Avnera collections (FF00 with the 64-byte feature report, FFC0 sending report 64 link status
+    // 01 / 03, as DiabloFox/Razer-Audio-PC decoded from Synapse) as in its owner's scan (issue #326).
+    // Not confirmed on hardware for 0536.
+    name: 'Razer BlackShark V2 Pro (2020), Nari, Barracuda X (2021)', kind: 'headset', vendorId: 0x1532, productIds: [0x0528, 0x051c, 0x0536],
     channel: { usagePage: 0xff00, usage: 0x01 },
     steps: [avneraStep([0xff, 0x0a, 0x00, 0xfd, 0x04, 0x12, 0xf1, 0x02, 0x05], (f) => {
       if (f.length < 14 || f[0] !== 0xff || f[1] !== 0x0f || f[3] !== 0xfe) return null;
