@@ -17,4 +17,5 @@ test('the tray picks the type the card shows, including a chosen icon', () => {
   assert.strictEqual(deviceIconName({ product: 'G502 X LIGHTSPEED', driverId: 'hidpp' }), 'mouse');
   assert.strictEqual(deviceIconName({ product: 'Receiver', driverId: 'hidpp', customIcon: 'keyboard' }), 'keyboard');
   assert.strictEqual(deviceIconName({ product: 'DualSense', driverId: 'playstation' }), 'controller');
+  assert.strictEqual(deviceIconName({ product: 'Razer Barracuda X Chroma', driverId: 'tabled' }), 'headset');
 });
