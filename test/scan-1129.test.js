@@ -170,10 +170,12 @@ test('table parsers: AK820 MAX, NuPhy, AJ200, Nape Pro, GameSir Nova', () => {
   assert.equal(step(0x3434, 0xd026)(b2, 0xd026), null);
   assert.deepEqual(step(0x3434, 0xd026, 1)([0xa7, 0x31, 64, 1]), { capacity: 64, charging: true });
   assert.equal(step(0x3434, 0xd026, 1)([0xa7, 0x31, 0, 0]), null);
-  const gs = new Array(64).fill(0); gs[0] = 0x01; gs[18] = 73;
+  const gs = new Array(64).fill(0); gs[0] = 0x5c; gs[18] = 73; // bytes 0-5: the receiver's address
   assert.deepEqual(step(0x3537, 0x1098)(gs), { capacity: 73, charging: false });
   gs[18] = 0xff;
   assert.deepEqual(step(0x3537, 0x1098)(gs), { charging: true });
+  const state = new Array(64).fill(0); state[0] = 0xf4; state[18] = 50;
+  assert.equal(step(0x3537, 0x1098)(state), null, 'F4 is the controller state, not the answer');
 });
 
 test('PULSE 3D: a remembered "charging" is dropped when the handle is reopened (reports may have been lost)', async () => {

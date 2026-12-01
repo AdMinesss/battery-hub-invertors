@@ -223,11 +223,29 @@ function qhwRequest() {
   return [...f, f.slice(2).reduce((x, b) => x ^ b, 0)];
 }
 
-// HECATE G5 Max reply: <report> 35 BB <type> 00 01 <level> <charging>.
+// HECATE G5 Max reply, as HECATE's own app reads it (Connecter_G5Max::TryHandleDeviceParam, HECATE 1.2.0,
+// read 2026-12-01): <report> 35 BB <length, counted from the next byte> 00 <linked> <level> <charge>. On
+// the receiver (D0) <linked> 1 is the headset on the air and anything else is the headset off; on the
+// cable (E0) it is always there. The level is <level> % 101; charging only when <charge> % 3 == 1 (2 is
+// full). A length of 1 is the request read back.
 function hecateBattery(f, report) {
-  // byte 5 is 01, or 00 on some firmware (Wireless-Device-Battery-Monitor #929, hecate.rs accepts both)
-  if (f.length < 8 || f[0] !== report || f[1] !== 0x35 || f[2] !== 0xbb || f[3] === 0x01 || f[4] !== 0 || f[5] > 1) return null;
-  return f[6] >= 1 && f[6] <= 100 ? { capacity: f[6], charging: f[7] !== 0 } : null;
+  if (f.length < 8 || f[0] !== report || f[1] !== 0x35 || f[2] !== 0xbb || f[3] < 3 || f[4] !== 0) return null;
+  if (report === 0xd0 && f[5] !== 1) return OFFLINE;
+  const level = f[6] % 101;
+  if (level < 1) return null;
+  return f[3] >= 4 ? { capacity: level, charging: f[7] % 3 === 1 } : { capacity: level };
+}
+
+// A HECATE G5 Max entry: HECATE's app picks the collections by their Windows path (its device JSON:
+// hid_for_device for the request, hid_for_led for the ED 01 wake-up); 0xFF02/0x0002 stays as a fallback.
+function hecate(name, productIds, report, query, wake, extra = {}) {
+  return {
+    // one family, so the headset on its cable joins its receiver's or base's card
+    name, family: 'HECATE G5 Max', kind: 'headset', vendorId: 0x35bb, productIds, ...extra,
+    channel: [{ path: query }, { usagePage: 0xff02, usage: 0x02 }],
+    steps: [{ request: [report, 0x35, 0xbb, 0x01, 0x00], parse: (f) => hecateBattery(f, report) }],
+    wake: { channel: { path: wake }, request: [0xed, 0x01], waitMs: 200 },
+  };
 }
 
 // The Keychron Link-KM's answer to B2: {} when a Nape Pro (pid 4004) is linked in one of its slots.
@@ -849,13 +867,17 @@ const DEVICES = [
   },
   {
     // The AULA F108 Pro's dongle uses Apple's vendor id (05ac:024f, issue #81), so it is matched on
-    // its name. Same request and reply as the AULA receiver below (HaloBattery aula_f108.py, from
-    // meitar/aula-driver; on Windows the reply 00 20 01 00 21 came when the keyboard showed 33 %).
+    // its name. As AULA's own F108 Pro driver reads it (DeviceDriver.exe from AULA_F108Pro_Driver_1.0.0.1,
+    // read 2026-12-01; its config: "2.4G TYPE-A" 05AC:024F MI_03, "F108Pro Dongle"): on the command
+    // collection with 33-byte reports, at most every 15 s, 00 20 01 and zeros with the sum of the bytes
+    // at byte 32 (0x21), 33 bytes written; the answer must start 20 01 00; byte 3 is the level (0 no
+    // reading, above 100 counts as 100). No charging state, and no reading on the cable. HaloBattery
+    // (aula_f108.py) got 00 20 01 00 21 back when the keyboard showed 33 %.
     name: 'AULA F108 Pro (dongle)', kind: 'keyboard', vendorId: 0x05ac, productIds: [0x024f], product: /F108\s*Pro/i,
     channel: { usagePage: 0xff60, usage: 0x61 },
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
-      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 && f[3] <= 100 ? { capacity: f[3] } : null),
+      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 ? { capacity: Math.min(f[3], 100) } : null),
     }],
   },
   {
@@ -882,18 +904,20 @@ const DEVICES = [
     }],
   },
   {
-    // AJAZZ AK820 Pro on its 2.4G dongle 0c45:fdfd (issues #307, #314), read as AJAZZ's own AK820 Pro driver
-    // reads it (DeviceDriver.exe, "AJAZZ AK820Pro" Beta 1.0.0.5, from the driver Epomaker hosts; read from
-    // its code, 2026-12-01): its config opens VID_0C45&PID_FDFD&MI_03; at most every 15 s it sends a 65-byte
-    // buffer 00 20 01 and zeros (no checksum), takes the answer when its first byte is 0x20 and uses byte 3
-    // as the level (0 is no reading, above 100 counts as 100). It shows no charging state. The other
-    // projects' version (a checksum in the last byte, an answer checked as 20 01 00) never answered in
-    // #314. The FF60 collection is the one other projects open on interface 3. Not yet confirmed on hardware.
+    // AJAZZ AK820 Pro on its 2.4G dongle 0c45:fdfd (issues #307, #314). AJAZZ's own AK820 Pro driver
+    // (DeviceDriver.exe, "AJAZZ AK820Pro" Beta 1.0.0.5, read 2026-12-01) opens VID_0C45&PID_FDFD&MI_03 and,
+    // at most every 15 s, builds 00 20 01 in a 65-byte buffer; it uses byte 3 of the answer as the level
+    // (0 no reading, above 100 counts as 100) and shows no charging state. The routine that sends that
+    // buffer was not read; in AULA's F108 Pro driver, from the same maker and build date and with the same
+    // dongle (the same eight collections in #81 and #307), it puts the sum of the bytes at byte 32, writes
+    // 33 bytes and takes only an answer that starts 20 01 00, so this is asked the same way (as Battery Hub
+    // 2.0.10 did). On interface 3, the FF60 collection first. Not confirmed on hardware: in #314 the
+    // keyboard never answered.
     name: 'AJAZZ AK820 Pro (2.4G dongle)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfdfd],
     channel: [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }],
     steps: [{
-      request: [0x00, 0x20, 0x01],
-      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[3] >= 1 ? { capacity: Math.min(f[3], 100) } : null),
+      request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
+      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 ? { capacity: Math.min(f[3], 100) } : null),
     }],
   },
   {
@@ -969,16 +993,17 @@ const DEVICES = [
     ],
   },
   {
-    // GameSir Nova Lite, Nova 2 and Nova 2 Lite on the receiver (3537:1098; 1040 the Nova Lite 2's) or a
-    // cable (100f), asked as GameSir's own client does (WWWyyy452/GamesirBatteryTray, AJAY0406/Gamesir-
-    // Nova-2-Lite-Battery-Detection; TaskbarVitals gamesir.cpp): 01 01 on 0xFF7A (64-byte reports, no
-    // report id); the reply starts 01, byte 18 is the level, FF while charging (no level then). Unrelated
-    // F4 00 frames are skipped. Issue #284.
+    // GameSir Nova 2 Lite on its receiver (3537:1098) or cable (100f), as GameSir's own app reads it (GameSir
+    // Connect 1.17.7, model T4N2, sapjoyuniapis.dll SAPJoyUniDevice_GetDeviceInfo; read 2026-12-01): 01 01 on
+    // the 0xFF7A collection (64-byte reports, no report id); the first answer that isn't an F4 frame (the
+    // controller's state) is the device info: bytes 0-5 the receiver's address, byte 18 the level, FF while
+    // charging (no level then). 1040 (from other projects, said to be the Nova Lite 2's) isn't in GameSir's
+    // app. Issue #284.
     name: 'GameSir Nova 2 Lite', kind: 'controller', vendorId: 0x3537, productIds: [0x1098, 0x100f, 0x1040],
     channel: { usagePage: 0xff7a },
     steps: [{
       request: [0x00, 0x01, 0x01],
-      parse: (f) => (f.length < 19 || f[0] !== 0x01 ? null : f[18] === 0xff ? { charging: true } : f[18] >= 1 && f[18] <= 100 ? { capacity: f[18], charging: false } : null),
+      parse: (f) => (f.length < 19 || f[0] === 0xf4 ? null : f[18] === 0xff ? { charging: true } : f[18] >= 1 && f[18] <= 100 ? { capacity: f[18], charging: false } : null),
     }],
   },
   {
@@ -994,21 +1019,18 @@ const DEVICES = [
         || f[8] > 2 || f[9] < 1 || f[9] > 100 ? null : { capacity: f[9], charging: f[8] === 1 }),
     }],
   },
-  {
-    // HECATE G5 Max headset (issue #310), as markiz-dev captured HECATE's own software and checked on the
-    // headset (Wireless-Device-Battery-Monitor issue #386, hecate.rs): on 0xFF02/0x0002 the receiver
-    // (a00b) answers D0 35 BB 01 with D0 35 BB 0A 00 01 <level> <charging>, the cable (a211) answers
-    // E0 35 BB 01 with E0 35 BB 07 00 01 <level> <charging>. The dock edition's base (a228) is asked as
-    // the receiver; not yet confirmed there.
-    name: 'HECATE G5 Max', kind: 'headset', vendorId: 0x35bb, productIds: [0xa00b, 0xa228],
-    channel: { usagePage: 0xff02, usage: 0x02 },
-    steps: [{ request: [0xd0, 0x35, 0xbb, 0x01], parse: (f) => hecateBattery(f, 0xd0) }],
-  },
-  {
-    name: 'HECATE G5 Max (cable)', kind: 'headset', wired: true, vendorId: 0x35bb, productIds: [0xa211],
-    channel: { usagePage: 0xff02, usage: 0x02 },
-    steps: [{ request: [0xe0, 0x35, 0xbb, 0x01], parse: (f) => hecateBattery(f, 0xe0) }],
-  },
+  // HECATE G5 Max headset (issue #310), as HECATE's own app reads it (HECATE 1.2.0, Connecter_G5Max and its
+  // device files 005_g5max, 024_g5maxdock, 030_g5max_v2; read 2026-12-01): D0 35 BB 01 00 on the receiver,
+  // E0 35 BB 01 00 on the cable (also Wireless-Device-Battery-Monitor #386, captured from the app and checked
+  // on the headset). A receiver that was just plugged in stays silent until it gets ED 01 on its LED
+  // collection; the app sends that when the headset appears, then asks 200 ms later. Here it is sent only
+  // when nothing answers, at most every 5 minutes (sent on every poll it made the audio crackle, #929).
+  // The receiver a00b; the dock edition's base a228 and the G5 MAX v2's receiver a23f (not yet confirmed).
+  hecate('HECATE G5 Max', [0xa00b], 0xd0, /mi_03&col03/i, /mi_03&col04/i),
+  hecate('HECATE G5 Max (dock base)', [0xa228], 0xd0, /mi_04&col03/i, /mi_04&col04/i),
+  hecate('HECATE G5 MAX v2', [0xa23f], 0xd0, /mi_04&col03/i, /mi_04&col04/i),
+  // On the cable: the G5 Max a211, the dock edition's headset a229 and the G5 MAX v2 a23e.
+  hecate('HECATE G5 Max (cable)', [0xa211, 0xa229, 0xa23e], 0xe0, /mi_03&col02/i, /mi_03&col03/i, { wired: true }),
   {
     // ATK NearLink mice and dongles (issue #129), as ATK's own hub reads them (hub.atk.pro 3.2.34,
     // EVISION controller, class qr extends Aee; read 2026-12-01): every id on collection 0xFFB2/1;

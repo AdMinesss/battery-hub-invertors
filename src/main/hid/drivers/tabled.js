@@ -22,10 +22,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function channelsFor(logicalDevice, entry) {
   const rules = entry.channel ? [].concat(entry.channel) : null;
   if (!rules) return logicalDevice.channels.filter((c) => c.usagePage >= 0xff00);
-  // usage: null asks for the collection Windows gives no usage for.
+  // usage: null asks for the collection Windows gives no usage for; path: a pattern for the Windows
+  // device path (its "mi_03&col03" part), as some vendors' own apps pick their collections.
   const fits = (rule, c) => (rule.usagePage === undefined || c.usagePage === rule.usagePage)
     && (rule.usage === undefined || (rule.usage === null ? c.usage == null : c.usage === rule.usage))
-    && (rule.interface === undefined || c.interface === rule.interface);
+    && (rule.interface === undefined || c.interface === rule.interface)
+    && (rule.path === undefined || rule.path.test(String(c.path || '')));
   const found = [];
   for (const rule of rules) for (const c of logicalDevice.channels) if (fits(rule, c) && !found.includes(c)) found.push(c);
   return found;
@@ -100,19 +102,42 @@ async function readChannel(channel, entry, productId) {
   }
 }
 
+// An entry's wake: a request a silent receiver needs before it answers (HECATE's ED 01), sent to its own
+// collection when nothing answered, at most once per WAKE_COOLDOWN_MS for each collection, and then the
+// read is tried once more.
+const WAKE_COOLDOWN_MS = 5 * 60 * 1000;
+const lastWake = new Map();
+async function wake(logicalDevice, entry) {
+  const [channel] = channelsFor(logicalDevice, { channel: entry.wake.channel });
+  if (!channel || Date.now() - (lastWake.get(channel.path) || 0) < WAKE_COOLDOWN_MS) return false;
+  lastWake.set(channel.path, Date.now());
+  try {
+    const dev = await session.acquire(channel.path);
+    await session.write(channel.path, dev, entry.wake.request);
+  } catch (_) {
+    return false;
+  }
+  await sleep(entry.wake.waitMs ?? 200);
+  return true;
+}
+
 async function readBattery(logicalDevice) {
   const entry = table.find(logicalDevice);
   if (!entry) throw new Error('unsupported device');
   let lastError = new Error('no command channel');
   let silent = false;
-  for (const channel of channelsFor(logicalDevice, entry)) {
-    try {
-      return await readChannel(channel, entry, logicalDevice.productId);
-    } catch (e) {
-      lastError = e;
-      if (/^timeout/.test(e.message)) silent = true;
-      if (/ is off$/.test(e.message)) break; // the dongle answered: no other channel will do better
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const channel of channelsFor(logicalDevice, entry)) {
+      try {
+        return await readChannel(channel, entry, logicalDevice.productId);
+      } catch (e) {
+        lastError = e;
+        if (/^timeout/.test(e.message)) silent = true;
+        if (/ is off$/.test(e.message)) break; // the dongle answered: no other channel will do better
+      }
     }
+    if (attempt > 0 || !silent || !entry.wake || / is off$/.test(lastError.message)) break;
+    if (!(await wake(logicalDevice, entry))) break;
   }
   // Several of these protocols have no "off" answer: the dongle just stays silent, which
   // HeadsetControl and rivalcfg both read as the device being unavailable.
@@ -120,4 +145,4 @@ async function readBattery(logicalDevice) {
   throw lastError;
 }
 
-module.exports = { id: 'tabled', matches, readBattery, channelsFor, runSteps };
+module.exports = { id: 'tabled', matches, readBattery, channelsFor, runSteps, WAKE_COOLDOWN_MS, lastWake };

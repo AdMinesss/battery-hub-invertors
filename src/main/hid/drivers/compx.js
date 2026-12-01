@@ -8,7 +8,9 @@
 //   open session 13 05 01   -> ack 13 05 01 00 0A 03 ...       (the receiver answers this)
 //   battery push             13 0A 01 00 04 05 <percent> <flags> (K98, F99 Pro, after the session)
 //   battery query 13 4A 00 / 13 4A 01 -> 13 4A 01 00 02 <percent> <state> (F87 Pro / G75)
-//   flags and state: 0x10 set while on external power
+//   flags and state: the charging rule of HATOR's own driver (Beiying OemDrv, the HELLYBERRY software,
+//   read 2026-12-01): charging when the high nibble is set and the low nibble is 0 (0x10 on power)
+//   link status push 13 0A 01 00 04 02 <1 linked / 0 not>: 0 means the keyboard is off or asleep
 //
 // The AULA project found a plain write got no answer on battery power, and sends with
 // HidD_SetOutputReport instead, so that is tried when a plain write gets nothing.
@@ -71,9 +73,11 @@ function parseFrame(f) {
   let flags = 0;
   if ((f[1] & 0x7f) === 0x4a && f[2] === 0x01 && f[3] === 0x00 && f[4] === 0x02) [level, flags] = [f[5], f[6]];
   else if (f[1] === 0x0a && f[2] === 0x01 && f[4] === 0x04 && f[5] === 0x05) [level, flags] = [f[6], f[7]];
-  else if (f[1] === 0x05 && f[2] === 0x01 && f[4] === 0x0a) return { ack: true };
+  else if (f[1] === 0x0a && f[2] === 0x01 && f[4] === 0x04 && f[5] === 0x02 && f[6] === 0x00) return { offline: true };
+  // the answer to 13 05 01 (HATOR's driver: GetPSD, the device id; its length varies by keyboard)
+  else if ((f[1] & 0x7f) === 0x05 && f[2] === 0x01 && (f[4] & 0x0f) > 0) return { ack: true };
   if (level === null || level < 1 || level > 100) return null;
-  return { capacity: level, charging: !!(flags & 0x10) };
+  return { capacity: level, charging: (flags & 0xf0) !== 0 && (flags & 0x0f) === 0 };
 }
 
 function sendControl(channelPath) {
@@ -120,9 +124,13 @@ async function readBattery(logicalDevice) {
     return null;
   };
 
+  const result = (reading) => {
+    if (reading.offline) throw new Error('keyboard is off');
+    return reading;
+  };
   const plainUntil = Date.now() + PLAIN_MS;
   const plain = await listen(() => Date.now() < plainUntil, true);
-  if (plain) return plain;
+  if (plain) return result(plain);
 
   // The same requests as control transfers, read back on this handle while they go out. The
   // helper takes a moment to start, so the wait runs from when it has sent them.
@@ -132,7 +140,7 @@ async function readBattery(logicalDevice) {
   const sent = sendControl(channel.path).catch((e) => { controlError = e; }).then(() => { sentAt = Date.now(); });
   const control = await listen(() => Date.now() < giveUpAt && (sentAt === null || Date.now() < sentAt + CONTROL_MS), false);
   await sent;
-  if (control) return control;
+  if (control) return result(control);
   if (answered) throw new Error('keyboard is not answering');
   // No session answer at all: 3554:fa09 also carries mice (issues #244, #190, #82, #116), which speak
   // the VXE mouse frame instead. Required here, not at the top, as kysona.js requires this file.

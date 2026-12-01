@@ -3,8 +3,8 @@
 // or a read-only info request asks for it.
 //
 //   Flydigi Vader 4/5 Pro, Apex 4/5/6 (issues #25, #125)  SDL_hidapi_flydigi.c, padctl vader5.toml
-//   8BitDo Ultimate 2 Wireless / BT, Ultimate 3             SDL_hidapi_8bitdo.c (powerstate block)
-//   8BitDo Ultimate 2 / 2C on the dongle                    8bitdo-ultimate2-linux (battery request)
+//   8BitDo Ultimate 2 Wireless / BT, Ultimate 3             SDL_hidapi_8bitdo.c (powerstate block, by 8BitDo)
+//   8BitDo Ultimate 2 on its dongle (X-input)               8bitdo-ultimate2-linux (battery request)
 //   Steam Controller (2015 receiver)                        Linux hid-steam.c steam_do_battery_event
 //   Steam Controller (2026)                                 SDL_hidapi_steam_triton.c, hid-steam.c ibex
 //   NVIDIA SHIELD controller                                SDL_hidapi_shield.c
@@ -52,18 +52,30 @@ function parseFlydigi(f, productId) {
   return level >= 1 && level <= 100 ? { capacity: level, charging: status === 1 } : null;
 }
 
-// ---- 8BitDo in D-input mode: f[14] bit 7 charging, bits 0-6 percent, on firmware that sends 34-byte
-// reports. The Pro 2/3 and SN30/SF30 Pro need a mode switch first, so they're left out.
+// ---- 8BitDo in D-input mode: f[14] bit 7 charging, bits 0-6 percent (100 = full), on firmware that sends
+// 34-byte reports, as SDL's 8BitDo driver reads it (SDL_hidapi_8bitdo.c, contributed by 8BitDo): the
+// Ultimate 2 Wireless 6012 and BT 6011, and the Ultimate 3 202f. The Pro 2/3 and SN30/SF30 Pro need a mode
+// switch first, so they're left out. The Ultimate 2C isn't read (issue #309): 8BitDo's SDL code gives its
+// ids (301b, 301c, 301d) no battery, and 8BitDo's own Ultimate Software V2 (1.38, read 2026-12-01) never
+// reads a 2C's battery either (310a is the 2C in X-input mode; the app only reads its version).
 const EIGHTBITDO = 0x2dc8;
-const EIGHTBITDO_PIDS = new Set([0x6012, 0x6011, 0x202f, 0x310a, 0x301a, 0x301b]);
-// The Ultimate 2 (2dc8:310b): on 0xFF7A/0x0001, 81 04 21 01 00 00 06 asks for the battery; the reply
-// 02 04 04 00 21 01 ... has the status (bit 7 charging, bits 0-6 percent) at byte 18 (8bitdo-ultimate2-linux,
-// as wireless-battery reads it). The Ultimate 2C (310a, issue #309) is not asked this way: no source sends
-// it there (wireless-battery reads the 2C from its gamepad report only), so it stays on that report.
+const EIGHTBITDO_PIDS = new Set([0x6012, 0x6011, 0x202f]);
+// 2dc8:310b is 8BitDo's shared X-input id. On 0xFF7A/0x0001, 81 04 00 01 asks what is behind it: the reply
+// 02 04 .. .. .. 01 names it in bytes 22-23 (little-endian): 6013 an Ultimate 2 on its 2.4G dongle, 6012
+// one on its cable, 6009 a Pro 3, 600F an Ultimate BT2... Only for 6013 does 8BitDo's software (Ultimate
+// Software V2, HIDManage.readGamePadNewVersion) go on to send 81 04 21 01 00 00 06; the reply 02 04 .. ..
+// 21 01 carries the battery at byte 18 (bit 7 charging, bits 0-6 percent), as 8bitdo-ultimate2-linux and
+// wireless-battery read it (8BitDo's app reads only the version and colour from it).
 const EIGHTBITDO_CONFIG = new Set([0x310b]);
+const DEVICE_TYPE_REQUEST = [0x81, 0x04, 0x00, 0x01];
+const ULTIMATE2_ON_DONGLE = 0x6013;
 const ULTIMATE2_REQUEST = [0x81, 0x04, 0x21, 0x01, 0x00, 0x00, 0x06];
+function parseDeviceType(f) {
+  if (f.length < 24 || f[0] !== 0x02 || f[1] !== 0x04 || f[4] === 0x21 || f[5] !== 0x01) return null;
+  return { type: f[22] | (f[23] << 8) };
+}
 function parseUltimate2(f) {
-  if (f.length < 19 || f[0] !== 0x02 || f[1] !== 0x04 || f[2] !== 0x04 || f[3] !== 0 || f[4] !== 0x21 || f[5] !== 0x01) return null;
+  if (f.length < 19 || f[0] !== 0x02 || f[1] !== 0x04 || f[4] !== 0x21 || f[5] !== 0x01) return null;
   const level = f[18] & 0x7f;
   if (level < 1 || level > 100) return null;
   return { capacity: level, charging: level < 100 && !!(f[18] & 0x80) };
@@ -117,6 +129,13 @@ const SINPUT = new Set(['2e8a:10c6', '2e8a:10df', '2e8a:10dd', '2e8a:10e0', '2e8
 
 const key = (d) => `${d.vendorId.toString(16).padStart(4, '0')}:${d.productId.toString(16).padStart(4, '0')}`;
 
+// 310b: ask what is behind it, and the battery only when it is an Ultimate 2 on its dongle.
+async function readUltimate2(channel) {
+  const behind = await listen(channel, parseDeviceType, { ms: 1500, request: DEVICE_TYPE_REQUEST, repoke: 500 });
+  if (!behind || behind.type !== ULTIMATE2_ON_DONGLE) return null;
+  return listen(channel, parseUltimate2, { ms: 1500, request: ULTIMATE2_REQUEST, repoke: 500 });
+}
+
 // Which controller this is, and how to read it: { channel, read(channel) } or null.
 function plan(d) {
   const pad = has(d, 0x01, 0x05) || has(d, 0x01, 0x04);
@@ -133,7 +152,7 @@ function plan(d) {
     return {
       channel: usePad || config,
       read: async () => (usePad && await listen(usePad, parse8BitDo, { ms: 1500 }))
-        || (config && await listen(config, parseUltimate2, { ms: 1500, request: ULTIMATE2_REQUEST, repoke: 500 })),
+        || (config && await readUltimate2(config)),
     };
   }
   if (d.vendorId === 0x28de && d.productId === 0x1142) {
@@ -166,4 +185,4 @@ async function readBattery(d) {
   return reading;
 }
 
-module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parse8BitDo, parseUltimate2, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };
+module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parse8BitDo, parseUltimate2, parseDeviceType, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };

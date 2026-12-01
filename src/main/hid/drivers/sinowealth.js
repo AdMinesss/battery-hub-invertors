@@ -4,12 +4,14 @@
 //     for the Glorious Model O, O-, D and D- Wireless (issue #45)
 //   - LAMZU's own web driver (lamzu.net, getBatPer), for the LAMZU Maya X and others (issue #146)
 //
-//   send feature report 0: 00 | 00 02 02 00 83 00 ... (64 bytes after the report id)
+//   send feature report 0: 00 | 00 00 02 02 00 83 00 ... (64 bytes after the report id)
 //   get  feature report 0: 1 status, 4 = 02, 6 = 0x83 echoed, 7 = charging, 8 = percent
 //   status: a1 ready, a4 asleep (mxw), anything else not ready yet
 //
-// MCHOSE's A5 2.4G (issue #115) has the same collections, but nothing documents it, so it's
-// tried the same way and only claimed with that layout.
+// MCHOSE's A5 2.4G (issue #115): MCHOSE's own driver for the A5 Pro and A5 Pro Max (DriverCore, its
+// "legacy client", read 2026-12-01) lists 2023:f013 as their 1K dongle (f015 the 4K one) and reads it the
+// same way: feature report 0 on the interface-2 collection with 65-byte feature reports, the answer
+// taken 30 ms later; byte 7 = 1 charging, byte 8 the percent. It doesn't look at the status byte.
 const session = require('../session');
 
 const GLORIOUS = 0x258a;
@@ -61,10 +63,13 @@ function request() {
 // WLmouse also answers ready as A2 (HaloBattery wlmouse.py: "a1|a2 00 02 02 00 83"), so that counts
 // for its vendor id only.
 const WLMOUSE = 0x36a7;
+const MCHOSE = 0x2023;
 function parseReply(raw, wired, vendorId) {
   if (raw.length < 9 || raw[6] !== 0x83) return null;
   if (raw[1] === 0xa4) return { offline: true };
-  if (raw[1] !== 0xa1 && !(raw[1] === 0xa2 && vendorId === WLMOUSE)) return null;
+  // MCHOSE's driver takes the answer whatever its status byte says, so a level is enough there
+  const mchose = vendorId === MCHOSE && raw[8] >= 1 && raw[8] <= 100;
+  if (raw[1] !== 0xa1 && !(raw[1] === 0xa2 && vendorId === WLMOUSE) && !mchose) return null;
   return { capacity: Math.min(100, Math.max(1, raw[8])), charging: raw[7] === 1 || (wired && raw[8] < 100) };
 }
 

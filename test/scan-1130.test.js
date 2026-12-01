@@ -27,32 +27,42 @@ test('MCHOSE K87 V3: QHW request and reply (#305)', () => {
 });
 
 test('HECATE G5 Max: receiver, dock base and cable replies (#310)', () => {
-  const rx = entry(0x35bb, 0xa228);
-  assert.equal(rx, entry(0x35bb, 0xa00b));
+  const rx = entry(0x35bb, 0xa00b);
+  const dock = entry(0x35bb, 0xa228);
+  assert.deepEqual(rx.steps[0].request, [0xd0, 0x35, 0xbb, 0x01, 0x00]);
   assert.deepEqual(rx.steps[0].parse([0xd0, 0x35, 0xbb, 0x0a, 0, 1, 73, 0]), { capacity: 73, charging: false });
+  assert.deepEqual(dock.steps[0].parse([0xd0, 0x35, 0xbb, 0x0a, 0, 1, 73, 1]), { capacity: 73, charging: true });
   assert.equal(rx.steps[0].parse([0xd0, 0x35, 0xbb, 0x01, 0, 0, 0, 0]), null);
   assert.equal(rx.steps[0].parse([0x4a, 0x4c, 0, 0, 0, 0, 0, 0]), null);
   const cable = entry(0x35bb, 0xa211);
   assert.deepEqual(cable.steps[0].parse([0xe0, 0x35, 0xbb, 0x07, 0, 1, 40, 1]), { capacity: 40, charging: true });
+  for (const id of [0xa229, 0xa23e]) assert.equal(entry(0x35bb, id), cable);
+  assert.equal(entry(0x35bb, 0xa23f).steps[0].request[0], 0xd0);
 });
 
-test('AJAZZ AK820 Pro dongle 0c45:fdfd is read as AJAZZ’s own driver reads it (#307, #314)', () => {
+test('AJAZZ AK820 Pro dongle 0c45:fdfd: 20 01 with its checksum, as the same maker\u2019s drivers send it (#307, #314)', () => {
   const e = entry(0x0c45, 0xfdfd);
   assert.equal(e.name, 'AJAZZ AK820 Pro (2.4G dongle)');
-  assert.deepEqual(e.steps[0].request, [0x00, 0x20, 0x01]); // zero-padded, no checksum
+  assert.equal(e.steps[0].request.length, 33);
+  assert.deepEqual(e.steps[0].request.slice(0, 3), [0x00, 0x20, 0x01]);
+  assert.equal(e.steps[0].request[32], 0x21, 'the sum of the bytes at byte 32');
   assert.deepEqual(e.channel, [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }]);
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 55]), { capacity: 55 });
-  assert.deepEqual(e.steps[0].parse([0x20, 0x00, 0x05, 55]), { capacity: 55 }); // only the first byte is checked
+  assert.equal(e.steps[0].parse([0x20, 0x00, 0x05, 55]), null, 'the answer must start 20 01 00');
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 180]), { capacity: 100 });
   assert.equal(e.steps[0].parse([0x20, 0x01, 0x00, 0]), null); // no reading
   assert.equal(e.steps[0].parse([0, 0, 0, 0]), null); // the dongle's zero answers
   assert.equal(entry(0x0c45, 0xfefe).steps[0].request.at(-1), 33, 'the AULA receiver keeps its checksum');
 });
 
-test('8BitDo Ultimate 2C dongle: config-channel battery read (#309)', () => {
+test('8BitDo: the Ultimate 2C is not read (#309); 310b asks what is behind it first', () => {
   const pad = { vendorId: 0x2dc8, productId: 0x310a, channels: [{ usagePage: 1, usage: 5, path: 'a' }, { usagePage: 0xff7a, usage: 1, path: 'b' }] };
-  assert.equal(detectDriver(pad).id, 'controllers');
-  const reply = [0x02, 0x04, 0x04, 0x00, 0x21, 0x01, ...Array(12).fill(0), 0x80 | 64];
+  assert.notEqual((detectDriver(pad) || {}).id, 'controllers', '8BitDo\u2019s own code reads no battery from a 2C');
+  const type = (lo, hi) => { const f = new Array(24).fill(0); f[0] = 0x02; f[1] = 0x04; f[5] = 0x01; f[22] = lo; f[23] = hi; return f; };
+  assert.deepEqual(controllers.parseDeviceType(type(0x13, 0x60)), { type: 0x6013 });
+  assert.deepEqual(controllers.parseDeviceType(type(0x09, 0x60)), { type: 0x6009 });
+  const reply = [0x02, 0x04, 0x04, 0x00, 0x21, 0x01, ...Array(12).fill(0), 0x80 | 64, ...Array(5).fill(0)];
+  assert.equal(controllers.parseDeviceType(reply), null, 'the battery reply is not a type reply');
   assert.deepEqual(controllers.parseUltimate2(reply), { capacity: 64, charging: true });
   assert.equal(controllers.parseUltimate2([0x81, 0x04, 0x21, 0x01, 0, 0, 0x06]), null);
   const xinput = { vendorId: 0x2dc8, productId: 0x310b, channels: [{ usagePage: 0xff7a, usage: 1, path: 'b' }] };

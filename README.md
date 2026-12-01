@@ -112,7 +112,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Sony | INZONE Buds (USB dongle), INZONE H5, INZONE H9 II; PULSE 3D, Gold and Platinum wireless headsets |
 | Nintendo | Switch Pro Controller and clones, Joy-Con (Bluetooth) |
 | Flydigi | Vader 4 Pro, Vader 5 Pro, Apex 4, 5 and 6 |
-| 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 3 (D-input mode); not confirmed yet: Ultimate 2C Wireless (2.4G dongle) |
+| 8BitDo | Ultimate 2 Wireless and Bluetooth, Ultimate 3 (D-input mode). Not the Ultimate 2C: it doesn't report its battery (8BitDo's own software doesn't show it either) |
 | Valve | Steam Controller (2015, on its receiver) and Steam Controller (2026) |
 | Other controllers | NVIDIA SHIELD controller, Amazon Luna (Bluetooth), SInput pads such as the ProGCC |
 | Logitech | Mice and keyboards using HID++ 2.0 (Bolt, Unifying, Lightspeed, including the newest receiver of the PRO X3 SUPERSTRIKE); G PRO, G PRO X 2, G325, G533, G535, G633, G733, G735, G933, G935 headsets |
@@ -146,7 +146,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Delux | M800 Pro |
 | NuPhy | WH80 on its cable; not confirmed yet: the WH80 dongle and Node series keyboards on the U1 dongle |
 | AJAZZ | AJ200 and AJ200P (NL AI) mice |
-| HECATE | G5 Max headset (receiver and cable); not confirmed yet: its dock base |
+| HECATE | G5 Max headset (receiver and cable); not confirmed yet: the dock edition (base and cable) and the G5 MAX v2 |
 | ATK headsets | N9 PRO, N9 Ultra (first generation) |
 | GameSir | not confirmed yet: Nova Lite, Nova 2, Nova 2 Lite |
 | Redragon | M690 PRO (receiver); M913 and other mice on Compx receivers; not confirmed yet: M901P-KS |

@@ -221,7 +221,9 @@ const split = new Set();
 // Receivers whose report 9 level is 0-10 without saying so: VSG Aquila Fly 25a7:fa3f (issue #224,
 // checked against VSG's own software from 10 to 100%) and 25a7:fa07, the Redragon M913's receiver,
 // which dokutan/mouse_m908 reads as 0-10.
-const TENTHS_RECEIVERS = new Set([0xfa3f, 0xfa07]);
+// fa07 and fa08 are the Redragon M901P-KS's receiver and cable: Redragon's own software for it (OemDrv,
+// read 2026-12-01) takes only levels 0-10 there and shows them x10.
+const TENTHS_RECEIVERS = new Set([0xfa3f, 0xfa07, 0xfa08]);
 // On its cable the mouse shows up under its own wired id, which the poller reads for the receiver's
 // card and marks with savedAs (the card's id, "vendor:product:serial"). That read keeps the
 // receiver's scale: on 2.0.9 the VSG fell back to 0-10 on the cable (issue #224).
