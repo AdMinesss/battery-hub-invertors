@@ -3,10 +3,14 @@ const path = require('path');
 const { moodFor } = require('./mood');
 const { tr } = require('./lang');
 const { TRAY_KINDS, deviceIconName } = require('../renderer/icons');
+const { urgencyCompare } = require('../renderer/estimate');
 
 // System-tray battery indicators, in one of two modes:
-//   'perDevice' — one tray icon per paired device (default)
-//   'list'      — a single tray icon; all devices are listed in its tooltip + right-click menu
+//   'perDevice' — one tray icon per connected device (default)
+//   'list'      — a single tray icon; the connected devices are listed in its tooltip + right-click menu
+//
+// A device that isn't connected has no icon and no line, and the icons, lines and the flyout follow
+// the cards' order: most urgent first, or the user's own (Settings sortMode 'manual').
 //
 // Glyphs are PRE-RENDERED PNG files (assets/tray/*.png, built by scripts/make-icon.js) — the
 // app never runs a canvas / hidden window / builds a COM image at runtime, which was crashing
@@ -17,8 +21,13 @@ const TRAY_DIR = path.join(__dirname, '..', '..', 'assets', 'tray');
 let handlers = { open: () => {}, quit: () => {}, flyout: () => {} };
 let mode = 'perDevice';
 let showType = true;           // per-device icons show the device's type beside the battery
-const devices = new Map();     // id -> info { name, capacity, charging, offline }  (source of truth)
-const perTrays = new Map();    // id -> { tray, lastKey }   (perDevice mode)
+let sortMode = 'urgent';       // the cards' order: 'urgent' or 'manual'
+let active = true;             // false once the tray is turned off: nothing is drawn until the next update
+const devices = new Map();     // id -> info { name, capacity, charging, offline, order }  (source of truth)
+// perDevice mode: the icons, in the order they were made. Windows puts each new icon to the left of
+// the others (checked on Windows 11), so the newest is leftmost. Icons are kept and repainted rather
+// than made again: a new icon is a new one to Windows, and redrawing them all would flicker.
+const slots = [];              // { tray, key, file }
 let listTray = null;           // single Tray                (list mode)
 let listKey = null;            // what the list tray shows now
 const imageCache = new Map();  // file -> nativeImage
@@ -70,11 +79,30 @@ function statusText(info) {
   return `${info.capacity}%`;
 }
 
-// info: { name, capacity, charging, offline }
+// The cards' order (the renderer sorts the same way), then the id, so cards, tray and flyout agree.
+const asCard = (info) => ({
+  online: !info.offline,
+  lastReading: info.capacity == null ? null : { capacity: info.capacity, charging: info.charging },
+  order: info.order,
+});
+function ordered() {
+  return Array.from(devices.entries()).sort(([idA, a], [idB, b]) => (sortMode === 'manual'
+    ? (a.order ?? 1e9) - (b.order ?? 1e9)
+    : urgencyCompare(asCard(a), asCard(b))) || (idA < idB ? -1 : idA > idB ? 1 : 0));
+}
+const isShown = (info) => !info.offline && info.capacity != null;
+
+function render() {
+  if (!active) return;
+  if (mode === 'list') renderList();
+  else renderPerDevice();
+}
+
+// info: { name, capacity, charging, offline, order }
 function updateDevice(id, info) {
   devices.set(id, { ...info });
-  if (mode === 'list') renderList();
-  else renderPerDeviceOne(id);
+  active = true; // only called while the tray is on
+  render();
 }
 
 // The icon chosen for a device in the app (null = the automatic one): its tray picture follows at once.
@@ -82,59 +110,94 @@ function setDeviceIcon(id, icon) {
   const info = devices.get(id);
   if (!info) return;
   info.customIcon = icon || null;
-  if (mode === 'list') renderList();
-  else renderPerDeviceOne(id);
+  render();
 }
 
 function removeDevice(id) {
   devices.delete(id);
-  const entry = perTrays.get(id);
-  if (entry) { try { entry.tray.destroy(); } catch (_) {} perTrays.delete(id); }
-  if (mode === 'list') renderList();
+  render();
+}
+
+// sortMode: 'urgent' or 'manual', as the cards are sorted.
+function setSortMode(next) {
+  const m = next === 'manual' ? 'manual' : 'urgent';
+  if (m === sortMode) return;
+  sortMode = m;
+  render();
+}
+
+// The user's own order after a drag on the dashboard: { id: { order } } as the store keeps it.
+function setOrders(saved) {
+  for (const [id, info] of devices) if (saved[id]) info.order = saved[id].order;
+  render();
 }
 
 // ---- per-device mode ----
 
-function renderPerDeviceOne(id) {
-  const info = devices.get(id);
-  if (!info) return;
-  const offline = info.offline || info.capacity == null;
-  const { img, file } = imageFor(info.capacity, info.charging, offline, kindOf(info));
-  // The tooltip and menu show the exact level, which changes within one 5% picture.
-  const status = statusText(info);
-  const key = `${file}|${info.name}|${status}`;
-
-  let entry = perTrays.get(id);
-  if (entry && entry.lastKey === key) return; // nothing changed; skip
-
-  if (!entry) {
-    const tray = new Tray(img);
-    tray.on('click', () => handlers.flyout(tray.getBounds()));
-    entry = { tray, lastKey: key };
-    perTrays.set(id, entry);
-  } else {
-    if (!entry.lastKey.startsWith(`${file}|`)) entry.tray.setImage(img); // keep shell icon calls rare
-    entry.lastKey = key;
-  }
-
-  entry.tray.setToolTip(`${info.name}: ${status}`);
-  entry.tray.setContextMenu(Menu.buildFromTemplate([
+function deviceMenu(info, status) {
+  return Menu.buildFromTemplate([
     { label: info.name, enabled: false },
     { label: status, enabled: false },
     { type: 'separator' },
     { label: tr('Open Battery Hub'), click: () => handlers.open() },
     { label: tr('Quit Battery Hub'), click: () => handlers.quit() },
+  ]);
+}
+
+function makeSlot() {
+  const tray = new Tray(moodImage('full'));
+  tray.on('click', () => handlers.flyout(tray.getBounds()));
+  return { tray, key: null, file: 'mood-full.png' };
+}
+
+function paintDevice(slot, info) {
+  const { img, file } = imageFor(info.capacity, info.charging, false, kindOf(info));
+  // The tooltip and menu show the exact level, which changes within one 5% picture.
+  const status = statusText(info);
+  const key = `${file}|${info.name}|${status}`;
+  if (slot.key === key) return; // nothing changed; keep shell icon calls rare
+  if (slot.file !== file) slot.tray.setImage(img);
+  slot.key = key;
+  slot.file = file;
+  slot.tray.setToolTip(`${info.name}: ${status}`);
+  slot.tray.setContextMenu(deviceMenu(info, status));
+}
+
+// With no device connected, one Battery Hub icon stays, so the app can always be opened.
+function paintApp(slot) {
+  const open = tr('Open Battery Hub');
+  const quit = tr('Quit Battery Hub');
+  const key = `app|${open}|${quit}`;
+  if (slot.key === key) return;
+  if (slot.file !== 'mood-full.png') slot.tray.setImage(moodImage('full'));
+  slot.key = key;
+  slot.file = 'mood-full.png';
+  slot.tray.setToolTip('Battery Hub');
+  slot.tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Battery Hub', enabled: false },
+    { type: 'separator' },
+    { label: open, click: () => handlers.open() },
+    { label: quit, click: () => handlers.quit() },
   ]));
+}
+
+function renderPerDevice() {
+  const shown = ordered().filter(([, info]) => isShown(info)).map(([, info]) => info);
+  const want = Math.max(shown.length, 1);
+  while (slots.length > want) { // the newest, leftmost icons go first; the others keep their places
+    const slot = slots.pop();
+    try { slot.tray.destroy(); } catch (_) {}
+  }
+  while (slots.length < want) slots.push(makeSlot());
+  // Left to right is newest to oldest: the first card gets the leftmost icon.
+  const leftToRight = slots.slice().reverse();
+  leftToRight.forEach((slot, i) => (shown[i] ? paintDevice(slot, shown[i]) : paintApp(slot)));
 }
 
 // ---- single-list mode ----
 
 function renderList() {
-  const list = Array.from(devices.values());
-  if (list.length === 0) {
-    if (listTray) { try { listTray.destroy(); } catch (_) {} listTray = null; }
-    return;
-  }
+  const list = ordered().map(([, info]) => info).filter(isShown);
 
   // One icon for all devices: its face follows the battery that most needs attention.
   const mood = moodFor(list);
@@ -169,21 +232,20 @@ function renderList() {
 // ---- mode / lifecycle ----
 
 function destroyTrays() {
-  for (const [, e] of perTrays) { try { e.tray.destroy(); } catch (_) {} }
-  perTrays.clear();
+  while (slots.length) { const slot = slots.pop(); try { slot.tray.destroy(); } catch (_) {} }
   if (listTray) { try { listTray.destroy(); } catch (_) {} listTray = null; }
+  listKey = null;
 }
 
 function rebuild() {
   destroyTrays();
-  if (mode === 'list') renderList();
-  else for (const id of devices.keys()) renderPerDeviceOne(id);
+  render();
 }
 
 function setShowType(on) {
   if (showType === !!on) return;
   showType = !!on;
-  if (mode === 'perDevice') for (const id of devices.keys()) renderPerDeviceOne(id);
+  if (mode === 'perDevice') render();
 }
 
 function setMode(newMode) {
@@ -200,10 +262,13 @@ function sync(savedIds) {
   }
 }
 
+// The tray is turned off (or the app quits): no icons until the next device update.
 function destroyAll() {
+  active = false;
   destroyTrays();
 }
 
-const list = () => Array.from(devices.values());
+// Every device, in the cards' order (the flyout lists them all, connected or not).
+const list = () => ordered().map(([, info]) => info);
 
-module.exports = { setHandlers, setMode, setShowType, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list };
+module.exports = { setHandlers, setMode, setShowType, setSortMode, setOrders, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list };

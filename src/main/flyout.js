@@ -22,11 +22,6 @@ let hideTimer = null;
 let items = [];
 let freeTimer = null;
 
-function sorted(devices) {
-  const rank = (d) => (d.offline || d.capacity == null ? 2 : d.charging ? 1 : 0);
-  return [...devices].sort((a, b) => rank(a) - rank(b) || (a.capacity ?? 0) - (b.capacity ?? 0));
-}
-
 function create() {
   win = new BrowserWindow({
     width: WIDTH,
@@ -65,8 +60,9 @@ function place(trayBounds) {
   win.setBounds({ x: Math.max(workArea.x + EDGE, x), y: workArea.y + workArea.height - height - EDGE, width: WIDTH, height });
 }
 
+// devices come in the cards' order (tray.list()), most urgent first or the user's own.
 function update(devices) {
-  items = sorted(devices);
+  items = [...devices];
   if (win && !win.isDestroyed()) win.webContents.send('flyout-data', items);
 }
 

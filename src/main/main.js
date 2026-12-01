@@ -110,6 +110,7 @@ function broadcast(deviceState) {
         product: deviceState.product,
         driverId: deviceState.driverId,
         customIcon: deviceState.customIcon,
+        order: deviceState.order,
       });
       flyout.update(tray.list());
     } catch (e) { logLine('ERROR', `tray update failed: ${e && e.stack || e}`); }
@@ -254,6 +255,7 @@ app.whenReady().then(() => {
   applyLoginItem();
   tray.setHandlers(showWindow, quitApp, (bounds) => flyout.toggle(bounds, tray.list()));
   tray.setShowType(store.getSetting('trayShowType'));
+  tray.setSortMode(store.getSetting('sortMode'));
   tray.setMode(store.getSetting('trayMode'));
   // The installer opens the window whatever the startup setting. Started hidden, there is no window
   // until it is opened from the tray.
@@ -342,7 +344,13 @@ ipcMain.handle('devices:remove', (evt, id) => {
   return true;
 });
 
-ipcMain.handle('devices:reorder', (evt, ids) => store.reorderDevices(ids));
+// The tray icons and the flyout follow the cards' order.
+ipcMain.handle('devices:reorder', (evt, ids) => {
+  const saved = store.reorderDevices(ids);
+  tray.setOrders(saved);
+  flyout.update(tray.list());
+  return saved;
+});
 
 ipcMain.handle('devices:rename', (evt, { id, name }) => {
   const clean = (name || '').trim();
@@ -423,6 +431,10 @@ ipcMain.handle('settings:set', (evt, patch) => {
   if ('trayEnabled' in patch && !patch.trayEnabled) tray.destroyAll();
   if ('trayEnabled' in patch && patch.trayEnabled) restartPoller();
   if ('trayShowType' in patch) tray.setShowType(patch.trayShowType);
+  if ('sortMode' in patch) {
+    tray.setSortMode(patch.sortMode);
+    flyout.update(tray.list());
+  }
   if ('trayMode' in patch) {
     tray.setMode(patch.trayMode);
     if (!after.trayEnabled) tray.destroyAll(); // switching mode rebuilds icons; keep them off

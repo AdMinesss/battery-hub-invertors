@@ -142,9 +142,10 @@ document.querySelectorAll('.nav-item[data-view]').forEach((el) => {
 
 function orderedIds() {
   const urgent = currentSettings.sortMode !== 'manual';
+  // Then by id, as the tray and the flyout sort (main/tray.js), so all three agree.
   return Object.keys(state.saved).sort((a, b) => (urgent
     ? urgencyCompare(state.saved[a], state.saved[b])
-    : (state.saved[a].order ?? 1e9) - (state.saved[b].order ?? 1e9)));
+    : (state.saved[a].order ?? 1e9) - (state.saved[b].order ?? 1e9)) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 // Levels change while the app is open, so keep the urgent order current without rebuilding.
