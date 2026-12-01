@@ -48,6 +48,12 @@ ASLEEP = 0x1A
 # The dongle says "off" about a second before Windows shows the headset on its cable (seen on
 # hardware), so "off" waits this long for the cable before it is passed on.
 OFF_GRACE_S = 3.0
+# A headset that is off, or resting in its charging base, may not answer at all (seen on hardware:
+# nothing in 20 s while docked). An answer takes under a second, so after ANSWER_WAIT_S with none
+# the question is asked again RETRY_S later, and a second silence counts as "off". Otherwise the app
+# kept showing the last level as if it were current.
+ANSWER_WAIT_S = 3.0
+RETRY_S = 5.0
 
 
 def emit(obj):
@@ -126,9 +132,21 @@ def run():
 
         # Inner loop: keep the same handles open, tolerate per-handle read errors.
         last_ask = 0.0
+        waiting = False  # an asked question has had no 55 65 answer yet
+        misses = 0
         while True:
+            if waiting and time.time() - last_ask >= ANSWER_WAIT_S:
+                waiting = False
+                misses += 1
+                if misses == 1:
+                    last_ask = time.time() - POLL_EVERY_S + RETRY_S  # ask once more soon
+                elif not state["cabled"] and last_emitted != "off":
+                    state["off"] = True
+                    emit({"event": "status", "state": "off"})
+                    last_emitted = "off"
             if time.time() - last_ask >= POLL_EVERY_S:
                 last_ask = time.time()
+                waiting = True
                 ask(handles)
             got_read = False
             for h, _page in handles:
@@ -142,6 +160,8 @@ def run():
                     # 55 65 <level> <state>; other 55 xx frames (settings, audio mode) are not battery
                     if len(data) >= 4 and data[0] == 0x55 and data[1] == 0x65:
                         level, status = data[2], data[3]
+                        waiting = False
+                        misses = 0
                         if level == 0 or status == ASLEEP:
                             # on its cable the headset leaves the dongle: charging, not off
                             if not state["off"]:
