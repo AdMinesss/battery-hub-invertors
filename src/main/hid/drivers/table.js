@@ -10,14 +10,6 @@
 const { pad, scale, fromVoltage } = require('./exchange');
 
 const OFFLINE = { offline: true };
-// SONiX 2.4G receivers (AULA, EWEADN, AJAZZ AK820 Pro): 20 01 with a byte sum, echoed with the level.
-const SONIX_RECEIVER_STEP = {
-  request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
-  parse: (f) => {
-    if (f.length < 4 || f[0] !== 0x20 || f[1] !== 0x01 || f[2] !== 0x00) return null;
-    return f[3] >= 1 && f[3] <= 100 ? { capacity: f[3] } : OFFLINE;
-  },
-};
 const STATUS_REQUEST = [0x00, 0xb0];
 const clampPercent = (v) => Math.min(100, Math.max(0, v));
 
@@ -848,14 +840,13 @@ const DEVICES = [
     // cable, which has no battery command), as AulaToolkit and vigil-watt read them (checked on an X87):
     // output report 0, 20 01 and a last byte that sums the 31 before it; reply 20 01 00 <percent>.
     // The AJAZZ AK820 Pro's dongle 0c45:fdfd is read the same way (sonix-keyboard-studio, ak820-rs;
-    // issue #307). The keyboard only answers while it is switched to 2.4G and awake: otherwise the
-    // dongle still echoes 20 01 00 but with no level (ak820-rs: "press a key to wake it up"), which is
-    // the keyboard being off or asleep, not silence (issue #314). Asked twice, as ak820-rs and
-    // ak820-studio do.
+    // issue #307).
     name: 'AULA, EWEADN, AJAZZ AK820 Pro keyboards (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefe, 0xfdfd],
-    channel: { usagePage: 0xff60 },
-    steps: [SONIX_RECEIVER_STEP],
-    fallbackSteps: [SONIX_RECEIVER_STEP],
+    channel: { usagePage: 0xff60, usage: 0x61 },
+    steps: [{
+      request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
+      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 && f[3] <= 100 ? { capacity: f[3] } : null),
+    }],
   },
   {
     // AJAZZ AK820 MAX, AULA F87 Pro V2C and other keyboards on the SONiX receiver 0c45:fefc (issue #287), as
