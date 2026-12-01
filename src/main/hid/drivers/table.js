@@ -1177,6 +1177,26 @@ const DEVICES = [
     steps: [avneraStep([0xff, 0x08, 0x00, 0xfd, 0x04, 0x12, 0xf1, 0x03, 0x52, 0x01], strixGo, { wait: 35, tries: 3 })],
   },
   {
+    // ASUS ROG Delta II (issue #325), Delta II KJP, Pelta and Cetra SpeedNova, as G-Helper reads them
+    // (seerge/g-helper, AsusHeadset.ReadBattery, Models/DeltaII.cs, Pelta.cs, CetraSpeedNova.cs):
+    // report CC on the FF00 collection (64 bytes). CC 12 07 answers CC 12 07 .. .. <sleep timer>
+    // <percent>; CC 12 08 answers <charging 0/1> in byte 5. An answer FF AA (in bytes 1-2 or 5-6) means
+    // the headset is off; the receiver also sends events of its own, which are skipped. Measured the same
+    // on a Delta II by two projects (erictsai168168/delta2-battery, measureer/ROGDeltaTray, both MIT).
+    // Pelta and Cetra SpeedNova only from G-Helper.
+    name: 'ASUS ROG Delta II, Pelta, Cetra SpeedNova', kind: 'headset', vendorId: 0x0b05, productIds: [0x1afa, 0x1d41, 0x1b84, 0x1ad3],
+    channel: { usagePage: 0xff00, usage: 0x01 },
+    steps: [{
+      request: pad([0xcc, 0x12, 0x07], 64),
+      parse: (f) => (f.length < 9 || f[0] !== 0xcc ? null
+        : (f[1] === 0xff && f[2] === 0xaa) || (f[1] === 0x12 && f[2] === 0x07 && f[5] === 0xff && f[6] === 0xaa) ? OFFLINE
+          : f[1] !== 0x12 || f[2] !== 0x07 || f[6] > 100 ? null : { capacity: f[6] }),
+    }, {
+      request: pad([0xcc, 0x12, 0x08], 64),
+      parse: (f) => (f.length < 6 || f[0] !== 0xcc || f[1] !== 0x12 || f[2] !== 0x08 ? null : { charging: f[5] === 1 }),
+    }],
+  },
+  {
     name: 'ASUS ROG Strix Go 2.4 (cable)', kind: 'headset', wired: true, vendorId: 0x0b05, productIds: [0x18d7],
     steps: [avneraStep([0xff, 0x08, 0x00, 0xfd, 0x04, 0x12, 0xf1, 0x03, 0x52, 0x01], (f) => {
       const reading = strixGo(f);
