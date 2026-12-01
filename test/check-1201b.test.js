@@ -120,3 +120,26 @@ test('VGN V98Pro V4 dongle 391d:2a04: BY Tech getBatteryStatus 87 on report 9 (#
   const { detectDriver } = require('../src/main/hid/drivers');
   assert.equal(detectDriver({ vendorId: 0x391d, productId: 0x2a04, channels: [{ usagePage: 0xff60, usage: 0x61, path: 'v' }, { usagePage: 0xff02, usage: 2, path: 'w' }] }).id, 'tabled');
 });
+
+test('AK820 Pro: the level-0 answer on FF60 is kept, not overwritten by another interface-3 collection timing out', async () => {
+  const Module = require('node:module');
+  const load = Module._load;
+  const fakeSession = {
+    acquire: async () => ({}), readQueued: async () => {}, write: async () => {},
+    read: async (path) => (path === 'ff60' ? [0x20, 0x01, 0x00, 0x00, ...new Array(29).fill(0)] : []),
+  };
+  Module._load = function (request, parent, isMain) {
+    if (request === '../session' && /tabled|exchange/.test(parent.filename)) return fakeSession;
+    return load.call(this, request, parent, isMain);
+  };
+  for (const m of ['tabled', 'exchange']) delete require.cache[require.resolve(`../src/main/hid/drivers/${m}`)];
+  try {
+    const tabled = require('../src/main/hid/drivers/tabled');
+    const dev = { vendorId: 0x0c45, productId: 0xfdfd, channels: [
+      { usagePage: 0xff60, usage: 0x61, interface: 3, path: 'ff60' }, { usagePage: 0xff59, usage: 0x61, interface: 3, path: 'other' }] };
+    await assert.rejects(tabled.readBattery(dev), /no battery level over its 2\.4 GHz dongle/);
+  } finally {
+    Module._load = load;
+    for (const m of ['tabled', 'exchange']) delete require.cache[require.resolve(`../src/main/hid/drivers/${m}`)];
+  }
+});

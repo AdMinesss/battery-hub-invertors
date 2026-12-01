@@ -156,15 +156,16 @@ async function readBattery(logicalDevice) {
       } catch (e) {
         lastError = e;
         if (/^timeout/.test(e.message)) silent = true;
-        if (/ is off$/.test(e.message)) break; // the dongle answered: no other channel will do better
+        // the dongle answered (off, or no level to give): no other channel will do better
+        if (/ is off$| no battery level /.test(e.message)) break;
       }
     }
-    if (attempt > 0 || !silent || !entry.wake || / is off$/.test(lastError.message)) break;
+    if (attempt > 0 || !silent || !entry.wake || / is off$| no battery level /.test(lastError.message)) break;
     if (!(await wake(logicalDevice, entry))) break;
   }
   // Several of these protocols have no "off" answer: the dongle just stays silent, which
   // HeadsetControl and rivalcfg both read as the device being unavailable.
-  if (silent && !entry.wired && !/ is off$/.test(lastError.message)) throw new Error(`${entry.kind} is not answering`);
+  if (silent && !entry.wired && !/ is off$| no battery level /.test(lastError.message)) throw new Error(`${entry.kind} is not answering`);
   throw lastError;
 }
 
