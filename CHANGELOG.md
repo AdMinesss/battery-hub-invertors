@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Added
+- Razer Barracuda X Chroma on its dongle (1532:0574, issue #124): level from class 0x21, as the BlackShark V2 HyperSpeed and Kraken V4, and charging from class 0x2a (on the cable or not).
+
+### Changed
+- Razer headsets (Barracuda, BlackShark, Kraken, Nari) get the headset icon; their names don't say "headset".
+
 ## [2.0.10] - 2026-11-30
 
 ### Added
