@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+## [2.0.11] - 2026-12-02
+
 ### Added
 - ASUS ROG Delta II on its 2.4 GHz receiver (0b05:1afa, issue #325): level and charging, read as G-Helper reads it (two other projects measured the same on a Delta II). With the same read, not confirmed yet: the Delta II KJP, ROG Pelta and ROG Cetra SpeedNova.
 - Razer Kraken V3 Pro on its HyperSpeed dongle (1532:052c, issue #315): level (in 10 % steps, as the headset reports it) and charging. The dongle has no battery over HID: it is read through the dongle's own serial port, as Razer Synapse reads it (from captures of Synapse; an owner confirmed it in another project). While Razer Synapse is open the headset isn't read, because only one program can use that port and Synapse would lose the headset. Not confirmed on hardware here yet.
