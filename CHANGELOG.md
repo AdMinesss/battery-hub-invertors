@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Fixed
-- Devices that don't report charging (like the MCHOSE V9 Turbo+ headset) showed "Charging" after being turned back on, because a battery reads a bit higher after resting. A rise after a long pause or a big jump in one step no longer counts as charging, and neither does a level that last went down.
+- Devices that don't report charging (like the MCHOSE V9 Turbo+ headset) showed "Charging" when they weren't: after being turned back on (a battery reads a bit higher after resting), and for as long as the level didn't change, even across restarts. Charging is now only shown after the level climbs at least two points with no drop, and the guess is cleared when the device turns off or on or the app starts.
 
 ## [2.0.10] - 2026-11-30
 

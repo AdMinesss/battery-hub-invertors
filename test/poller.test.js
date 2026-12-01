@@ -557,8 +557,24 @@ const T_MIN = 60 * 1000;
 
 test('a steady climb reads as charging', () => {
   assert.strictEqual(poller.inferCharging('trend-a', 40, 0), false);
-  assert.strictEqual(poller.inferCharging('trend-a', 41, 2 * T_MIN), true);
+  assert.strictEqual(poller.inferCharging('trend-a', 41, 2 * T_MIN), false);
   assert.strictEqual(poller.inferCharging('trend-a', 42, 4 * T_MIN), true);
+  assert.strictEqual(poller.inferCharging('trend-a', 42, 5 * T_MIN), true);
+});
+
+test('a slow charge polled every minute still reads as charging', () => {
+  let c = 50;
+  let charging = false;
+  for (let m = 0; m <= 9; m++) { if (m && m % 3 === 0) c++; charging = poller.inferCharging('trend-slow', c, m * T_MIN); }
+  assert.strictEqual(charging, true);
+});
+
+test('one point up and down is noise, not charging', () => {
+  poller.inferCharging('trend-n', 40, 0);
+  assert.strictEqual(poller.inferCharging('trend-n', 39, T_MIN), false);
+  assert.strictEqual(poller.inferCharging('trend-n', 40, 2 * T_MIN), false);
+  assert.strictEqual(poller.inferCharging('trend-n', 39, 3 * T_MIN), false);
+  assert.strictEqual(poller.inferCharging('trend-n', 40, 4 * T_MIN), false);
 });
 
 test('a rise after the headset was off is not charging (MCHOSE V9 Turbo+)', () => {
@@ -574,6 +590,36 @@ test('a big jump in one step is not charging', () => {
 
 test('a level that last went down is not charging', () => {
   poller.inferCharging('trend-d', 40, 0);
-  poller.inferCharging('trend-d', 41, T_MIN);
-  assert.strictEqual(poller.inferCharging('trend-d', 40, 2 * T_MIN), false);
+  poller.inferCharging('trend-d', 42, T_MIN);
+  assert.strictEqual(poller.inferCharging('trend-d', 41, 2 * T_MIN), false);
+});
+
+test('a saved guessed "charging" on the headset is cleared when the app starts and when it comes and goes', async () => {
+  const others = { ...devices };
+  for (const k of Object.keys(devices)) delete devices[k];
+  devices.hs = { id: 'hs', driverId: 'mchose', lastReading: { capacity: 40, charging: true }, lastReadingAt: Date.now() };
+  const original = driverImpl.driverById;
+  const originalStart = monitor.start;
+  let onStatus = null;
+  let onReading = null;
+  driverImpl.driverById = (id) => (id === 'mchose' ? { eventDriven: true } : {});
+  monitor.start = (id, reading, status) => { onReading = reading; onStatus = status; };
+  await poller.pollOnce(() => {}, { force: true });
+  assert.equal(devices.hs.lastReading.charging, false);
+
+  // a steady climb while on: charging again; then off and on: cleared
+  onReading({ capacity: 41, charging: null });
+  onReading({ capacity: 42, charging: null });
+  onReading({ capacity: 43, charging: null });
+  assert.equal(devices.hs.lastReading.charging, true);
+  onStatus('off');
+  assert.equal(devices.hs.lastReading.charging, false);
+  onStatus('connected');
+  onReading({ capacity: 44, charging: null });
+  assert.equal(devices.hs.lastReading.charging, false);
+
+  driverImpl.driverById = original;
+  monitor.start = originalStart;
+  delete devices.hs;
+  Object.assign(devices, others);
 });

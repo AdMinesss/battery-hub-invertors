@@ -51,25 +51,36 @@ let holds = 0;       // something else needs the devices to itself (a calibratio
 
 // Short in-memory history of recent capacity readings per device, used to infer
 // charging for devices that don't expose a hardware charging flag: a battery that
-// climbs across consecutive readings is being charged. A rise across a long silence
-// (the device was off or asleep) or a big jump in one step is a battery recovering
-// after rest or a reconnect, not charging, so either starts the trend over; and a
-// level that last went down isn't charging either.
+// climbs by at least two points within the window, and hasn't gone down since, is
+// being charged. One point up is often just noise (40, 39, 40). A rise across a long
+// silence (the device was off or asleep) or a big jump in one step is a battery
+// recovering after rest or a reconnect, not charging, so either starts over.
 const trend = new Map(); // id -> { c, at }[] (most recent last)
-const TREND_LEN = 4;
-const TREND_GAP_MS = 15 * 60 * 1000;
+const TREND_WINDOW_MS = 30 * 60 * 1000;
+const TREND_GAP_MS = 20 * 60 * 1000;
 const TREND_MAX_STEP = 5;
+const TREND_MIN_RISE = 2;
 
 function inferCharging(id, capacity, now = Date.now()) {
   let history = trend.get(id) || [];
   const prev = history[history.length - 1];
   if (prev && (now - prev.at > TREND_GAP_MS || Math.abs(capacity - prev.c) > TREND_MAX_STEP)) history = [];
+  history = history.filter((r) => now - r.at <= TREND_WINDOW_MS);
   history.push({ c: capacity, at: now });
-  while (history.length > TREND_LEN) history.shift();
   trend.set(id, history);
   if (history.length < 2) return false;
   const last = history[history.length - 1].c;
-  return last > history[0].c && last >= history[history.length - 2].c;
+  return last - history[0].c >= TREND_MIN_RISE && last >= history[history.length - 2].c;
+}
+
+// A guessed "charging" can't outlive the readings it came from: when the device goes off,
+// comes back, or the app starts again, it is cleared until new readings show a climb.
+function clearGuessedCharging(id) {
+  trend.delete(id);
+  const cfg = store.getDevices()[id];
+  if (cfg && cfg.lastReading && cfg.lastReading.charging) {
+    store.upsertDevice(id, { lastReading: { ...cfg.lastReading, charging: false } });
+  }
 }
 
 // A read can take seconds, so the user may remove or hide a device while one is in flight.
@@ -147,6 +158,8 @@ function scheduleNapCheck(onUpdate, ids) {
 
 function onHeadsetStatus(id, state, onUpdate) {
   if (!isTracked(id)) return;
+  // This headset never says it is charging; the guess starts over whenever it comes and goes.
+  if (state === 'connected' || state === 'disconnected' || state === 'off') clearGuessedCharging(id);
   let patch;
   if (state === 'connected') {
     patch = { online: true };
@@ -324,6 +337,7 @@ async function pollAllDevices(onUpdate, only = null) {
     // make sure it's running and reflect the last known state — no on-demand poll.
     if (routes.length === 1 && driverById(cfg.driverId).eventDriven) {
       if (!monitor.isActive(id)) {
+        clearGuessedCharging(id); // a "charging" saved before the app started is only an old guess
         monitor.start(
           id,
           (reading) => commitReading(id, reading, onUpdate),
