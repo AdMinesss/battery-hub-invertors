@@ -842,13 +842,26 @@ const DEVICES = [
     // AULA and EWEADN keyboards on their SONiX 2.4G receiver 0c45:fefe (issues #109, #160 asked on the
     // cable, which has no battery command), as AulaToolkit and vigil-watt read them (checked on an X87):
     // output report 0, 20 01 and a last byte that sums the 31 before it; reply 20 01 00 <percent>.
-    // The AJAZZ AK820 Pro's dongle 0c45:fdfd is read the same way (sonix-keyboard-studio, ak820-rs;
-    // issue #307).
-    name: 'AULA, EWEADN, AJAZZ AK820 Pro keyboards (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefe, 0xfdfd],
+    name: 'AULA, EWEADN keyboards (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefe],
     channel: { usagePage: 0xff60, usage: 0x61 },
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
       parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 && f[3] <= 100 ? { capacity: f[3] } : null),
+    }],
+  },
+  {
+    // AJAZZ AK820 Pro on its 2.4G dongle 0c45:fdfd (issues #307, #314), read as AJAZZ's own AK820 Pro driver
+    // reads it (DeviceDriver.exe, "AJAZZ AK820Pro" Beta 1.0.0.5, from the driver Epomaker hosts; read from
+    // its code, 2026-12-01): its config opens VID_0C45&PID_FDFD&MI_03; at most every 15 s it sends a 65-byte
+    // buffer 00 20 01 and zeros (no checksum), takes the answer when its first byte is 0x20 and uses byte 3
+    // as the level (0 is no reading, above 100 counts as 100). It shows no charging state. The other
+    // projects' version (a checksum in the last byte, an answer checked as 20 01 00) never answered in
+    // #314. The FF60 collection is the one other projects open on interface 3. Not yet confirmed on hardware.
+    name: 'AJAZZ AK820 Pro (2.4G dongle)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfdfd],
+    channel: [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }],
+    steps: [{
+      request: [0x00, 0x20, 0x01],
+      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[3] >= 1 ? { capacity: Math.min(f[3], 100) } : null),
     }],
   },
   {

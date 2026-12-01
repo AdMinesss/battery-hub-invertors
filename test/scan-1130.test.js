@@ -36,10 +36,17 @@ test('HECATE G5 Max: receiver, dock base and cable replies (#310)', () => {
   assert.deepEqual(cable.steps[0].parse([0xe0, 0x35, 0xbb, 0x07, 0, 1, 40, 1]), { capacity: 40, charging: true });
 });
 
-test('AJAZZ AK820 Pro dongle 0c45:fdfd is read as the SONiX receiver (#307)', () => {
+test('AJAZZ AK820 Pro dongle 0c45:fdfd is read as AJAZZ’s own driver reads it (#307, #314)', () => {
   const e = entry(0x0c45, 0xfdfd);
-  assert.ok(e);
+  assert.equal(e.name, 'AJAZZ AK820 Pro (2.4G dongle)');
+  assert.deepEqual(e.steps[0].request, [0x00, 0x20, 0x01]); // zero-padded, no checksum
+  assert.deepEqual(e.channel, [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }]);
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 55]), { capacity: 55 });
+  assert.deepEqual(e.steps[0].parse([0x20, 0x00, 0x05, 55]), { capacity: 55 }); // only the first byte is checked
+  assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 180]), { capacity: 100 });
+  assert.equal(e.steps[0].parse([0x20, 0x01, 0x00, 0]), null); // no reading
+  assert.equal(e.steps[0].parse([0, 0, 0, 0]), null); // the dongle's zero answers
+  assert.equal(entry(0x0c45, 0xfefe).steps[0].request.at(-1), 33, 'the AULA receiver keeps its checksum');
 });
 
 test('8BitDo Ultimate 2C dongle: config-channel battery read (#309)', () => {
