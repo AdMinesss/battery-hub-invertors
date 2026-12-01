@@ -7,6 +7,10 @@
 //   via: 'feature-input'  sends the request as a feature report, then reads input reports
 //   noReply: true         writes the request and waits `wait` ms: a setup frame with nothing to read
 //   request               may be a function, for a frame that changes every time (a sequence number)
+//   reportIds             report ids to put in the request's first byte, tried in turn while Windows
+//                         refuses the write ("Cannot write"): for a vendor whose own app takes the id
+//                         from the collection's report descriptor, which the scans don't show. The id
+//                         Windows took is tried first next time.
 // An entry's fallbackSteps run when its steps got no answer at all: a second framing for a device
 // whose sources disagree. With fallbackOnRefusal they also run when Windows refuses the request
 // ("Cannot write"), e.g. a report id the collection doesn't have.
@@ -65,11 +69,30 @@ async function featureThenInput(channel, step, request, accept) {
   throw new Error('timeout waiting for battery response');
 }
 
+const takenReportId = new Map(); // collection path -> the report id Windows took a write with
+async function exchangeTryingIds(channel, step, request, accept) {
+  const known = takenReportId.get(channel.path);
+  const ids = known === undefined ? step.reportIds : [known, ...step.reportIds.filter((id) => id !== known)];
+  for (let i = 0; i < ids.length; i++) {
+    try {
+      const result = await exchange(channel, [ids[i], ...request.slice(1)], accept, step.timeoutMs);
+      takenReportId.set(channel.path, ids[i]);
+      return result;
+    } catch (e) {
+      const refused = /cannot write/i.test(e.message);
+      if (!refused) takenReportId.set(channel.path, ids[i]); // written, just no answer
+      if (!refused || i === ids.length - 1) throw e;
+    }
+  }
+  throw new Error('Cannot write: no report id was taken');
+}
+
 async function runStep(channel, step, productId, reading) {
   const request = typeof step.request === 'function' ? step.request(reading) : step.request;
   const accept = (frame) => step.parse(frame, productId, reading);
   if (step.via === 'feature') return featureRead(channel, step, request, accept);
   if (step.via === 'feature-input') return featureThenInput(channel, step, request, accept);
+  if (step.reportIds) return exchangeTryingIds(channel, step, request, accept);
   if (step.noReply) {
     const dev = await session.acquire(channel.path);
     await session.write(channel.path, dev, request);

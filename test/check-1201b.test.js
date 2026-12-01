@@ -49,3 +49,58 @@ test('Barracuda X (2021) 0536 takes the Avnera read; EPOS BTD 800 reads the Capr
   const unreached = frame([0x01, 0xeb, 0xfe, 0x01, 0x00, 0x05, 0x30, 0x01, 0x00, 0x04, 0x00, 0xa5, 0x00, 0x12, 0x00, 0x03, 0x00]);
   assert.equal(epos.steps[0].parse(unreached).offline, true);
 });
+
+test('AJAZZ AF82 on 05ac:024f reads 55 AA 80 as AJAZZ mkbms driver does, trying report ids', () => {
+  const af82 = entry(0x05ac, 0x024f, '2.4G');
+  assert.equal(af82.name, 'AJAZZ AF82 (2.4G dongle)');
+  assert.equal(entry(0x05ac, 0x024f, '2.4G Wireless Receiver').name, 'Lofree Flow Lite84', 'the Lofree receiver keeps its entry');
+  const step = af82.steps[0];
+  assert.deepEqual(step.request, [0x00, 0x55, 0xaa, 0x80]);
+  assert.ok(step.reportIds.includes(0) && step.reportIds.includes(1));
+  const reply = (flags, pct, id) => { const d = [0x55, 0x01, 0x80, 0x20, flags, pct, 0x02, ...new Array(40).fill(0)]; return id === undefined ? d : [id, ...d]; };
+  assert.deepEqual(step.parse(reply(0x00, 76)), { capacity: 76, charging: false });
+  assert.deepEqual(step.parse(reply(0x80, 40, 6)), { capacity: 40, charging: true });
+  assert.deepEqual(step.parse(reply(0xc0, 97, 6)), { capacity: 100, charging: false }, 'full shows 100');
+  const off = [0x55, 0x01, 0x80, 0xff, 0xff, 0xff, 0x00, ...new Array(40).fill(0)];
+  assert.equal(step.parse(off).offline, true);
+  assert.equal(step.parse([0x55, 0x01, 0x81, 0x11, 0, 50, ...new Array(40).fill(0)]), null);
+});
+
+test('AULA MINI60 HE on its cable asks AA 10 30 on 0xFF68 and reads info[17]', () => {
+  const mini = entry(0x0c45, 0x8032, 'KEYBOARD MINI 60 HE');
+  assert.equal(mini.name, 'AULA MINI60 HE');
+  assert.equal(entry(0x0c45, 0x8032, 'Some other keyboard'), null);
+  assert.deepEqual(mini.steps[0].request.slice(0, 9), [0x00, 0xaa, 0x10, 0x30, 0, 0, 0, 0x01, 0]);
+  const f = frame([0x55, 0x10, 0x30, 0, 0, 0, 0, 0]); f[25] = 64; f[26] = 1;
+  assert.deepEqual(mini.steps[0].parse(f), { capacity: 64, charging: true });
+  f[25] = 0;
+  assert.equal(mini.steps[0].parse(f), null, 'a model without a battery shows nothing');
+});
+
+test('a step with reportIds tries the next id while Windows refuses the write, and remembers the one taken', async () => {
+  const Module = require('node:module');
+  const load = Module._load;
+  const writes = [];
+  const fakeSession = {
+    acquire: async () => ({}), readQueued: async () => {},
+    write: async (_p, _d, req) => { writes.push(req[0]); if (req[0] !== 3) throw new Error('Cannot write to hid device'); },
+    read: async () => [0x03, 0x55, 0x01, 0x80, 0x20, 0x00, 55, 2, ...new Array(40).fill(0)],
+  };
+  Module._load = function (request, parent, isMain) {
+    if (request === '../session' && /tabled|exchange/.test(parent.filename)) return fakeSession;
+    return load.call(this, request, parent, isMain);
+  };
+  for (const m of ['tabled', 'exchange']) delete require.cache[require.resolve(`../src/main/hid/drivers/${m}`)];
+  try {
+    const tabled = require('../src/main/hid/drivers/tabled');
+    const dev = { vendorId: 0x05ac, productId: 0x024f, product: '2.4G', channels: [{ usagePage: 0xc0, usage: 1, path: 'p1' }] };
+    assert.deepEqual(await tabled.readBattery(dev), { charging: false, capacity: 55 });
+    assert.deepEqual(writes, [0, 1, 2, 3]);
+    writes.length = 0;
+    await tabled.readBattery(dev);
+    assert.deepEqual(writes, [3], 'the id Windows took is tried first');
+  } finally {
+    Module._load = load;
+    for (const m of ['tabled', 'exchange']) delete require.cache[require.resolve(`../src/main/hid/drivers/${m}`)];
+  }
+});

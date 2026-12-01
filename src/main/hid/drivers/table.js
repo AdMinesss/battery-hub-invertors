@@ -22,6 +22,23 @@ const ajazzInfoRequest = (addr, last) => [0x00, 0xaa, 0x10, 0x18, addr & 0xff, a
 const STATUS_REQUEST = [0x00, 0xb0];
 const clampPercent = (v) => Math.min(100, Math.max(0, v));
 
+// AJAZZ's newer web driver (ajazz.mkbms.cn, which AJAZZ's site links for the AF82): GET device info
+// 55 AA 80 as an output report with the collection's own report id, answered 55 <AA on USB, else
+// 2.4G> 80 20 <flags> <percent> <mode> ..: flags bit 7 plugged in, with bit 6 full (shown as 100),
+// without it charging. 55 .. 80 FF FF FF means it couldn't reach the keyboard. Behind a report id the
+// answer starts one byte later.
+function ajazzMkbms(f) {
+  const o = f[1] === 0x55 && f[3] === 0x80 ? 1 : f[0] === 0x55 && f[2] === 0x80 ? 0 : -1;
+  if (o < 0 || f.length < o + 40) return null;
+  if (f[o + 3] === 0xff && f[o + 4] === 0xff && f[o + 5] === 0xff) return OFFLINE;
+  if (f[o + 3] !== 0x20) return null;
+  const flags = f[o + 4];
+  const plugged = (flags & 0x80) !== 0;
+  const full = plugged && (flags & 0x40) !== 0;
+  const level = full ? 100 : f[o + 5];
+  return level >= 1 && level <= 100 ? { capacity: level, charging: plugged && !full } : null;
+}
+
 // ASUS ROG mice, as G-Helper reads them (AsusMouse.cs): 12 07 asks for the battery. The reply is
 // 12 07 .. .. <level> .. .. .. .. <charging>, one byte later behind a report id; FF AA = asleep.
 function asusMouse(f) {
@@ -939,6 +956,31 @@ const DEVICES = [
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
       parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 ? { capacity: Math.min(f[3], 100) } : null),
+    }],
+  },
+  {
+    // AJAZZ AF82 on its 2.4G dongle (05ac:024f, product "2.4G", maker DaKai; issue #81): as AJAZZ's own
+    // web driver reads it (ajazz.mkbms.cn, the AF82 page of a-jazz.com links it): it opens the 0x00C0/1
+    // collection (or 0xFF00/0x0E) and writes with the report id of that collection's first output report.
+    // That id isn't in the owner's scan, so the ids are tried until Windows takes one. Not confirmed on
+    // hardware.
+    name: 'AJAZZ AF82 (2.4G dongle)', kind: 'keyboard', vendorId: 0x05ac, productIds: [0x024f], product: /^2\.4G$/i,
+    channel: [{ usagePage: 0x00c0, usage: 0x01 }, { usagePage: 0xff00, usage: 0x0e }],
+    steps: [{ request: [0x00, 0x55, 0xaa, 0x80], reportIds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], parse: ajazzMkbms }],
+  },
+  {
+    // AULA MINI60 HE on its cable (0c45:8032, issue #316; AJAZZ's driveall hub lists this id for AULA):
+    // the same GET_DEVICE_INFO as the 0c45:fefc entry below, in one 48-byte packet on the 64-byte reports
+    // of 0xFF68, as MyFinder reads the AK980 PRO on its cable (0c45:8039, same collections; confirmed on
+    // hardware in its #966): level info[17] (byte 25), charging info[18] == 1. Never the 0xFF67 collection
+    // (the lighting and firmware channel). A model without a battery answers 0 and shows nothing. Not
+    // confirmed on hardware.
+    name: 'AULA MINI60 HE', kind: 'keyboard', vendorId: 0x0c45, productIds: [0x8032], product: /MINI\s*60\s*HE/i,
+    channel: { usagePage: 0xff68 },
+    steps: [{
+      request: pad([0x00, 0xaa, 0x10, 0x30, 0x00, 0x00, 0x00, 0x01, 0x00], 65),
+      parse: (f) => (f.length > 26 && f[0] === 0x55 && f[1] === 0x10 && f[3] === 0 && f[4] === 0 && f[25] >= 1 && f[25] <= 100
+        ? { capacity: f[25], charging: f[26] === 1 } : null),
     }],
   },
   {
