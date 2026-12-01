@@ -104,3 +104,19 @@ test('a step with reportIds tries the next id while Windows refuses the write, a
     for (const m of ['tabled', 'exchange']) delete require.cache[require.resolve(`../src/main/hid/drivers/${m}`)];
   }
 });
+
+test('VGN V98Pro V4 dongle 391d:2a04: BY Tech getBatteryStatus 87 on report 9 (#331)', () => {
+  const vgn = entry(0x391d, 0x2a04);
+  assert.equal(vgn.name, 'VGN V98Pro V4 (2.4G dongle)');
+  const req = vgn.steps[0].request;
+  assert.equal(req.length, 64);
+  assert.deepEqual(req.slice(0, 7), [0x09, 0x87, 0, 0, 1, 0, 0]);
+  assert.equal(req[63], 0x6e, '255 minus the sum, report id included');
+  const reply = (lvl, flags) => [0x09, 0x87, 0x00, 0x00, 0x01, 0x00, 0x02, lvl, flags, ...new Array(55).fill(0)];
+  assert.deepEqual(vgn.steps[0].parse(reply(46, 0x00)), { capacity: 46, charging: false });
+  assert.deepEqual(vgn.steps[0].parse(reply(46, 0x10)), { capacity: 46, charging: true });
+  assert.equal(vgn.steps[0].parse(req), null, 'the request itself (length 0) is not a reading');
+  assert.equal(vgn.steps[0].parse([0x09, 0xfe, 0x02, 0x01, ...new Array(60).fill(0)]), null, 'the FE notice from the scan');
+  const { detectDriver } = require('../src/main/hid/drivers');
+  assert.equal(detectDriver({ vendorId: 0x391d, productId: 0x2a04, channels: [{ usagePage: 0xff60, usage: 0x61, path: 'v' }, { usagePage: 0xff02, usage: 2, path: 'w' }] }).id, 'tabled');
+});

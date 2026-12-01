@@ -949,13 +949,40 @@ const DEVICES = [
     // (0 no reading, above 100 counts as 100) and shows no charging state. The routine that sends it (the
     // same code as in AULA's F108 Pro driver, from the same maker; checked in both) puts the sum of the bytes
     // at byte 32, writes 33 bytes and takes only an answer that starts 20 01 00, as Battery Hub 2.0.10 did.
-    // On interface 3, the FF60 collection first. Not confirmed on hardware: in #314 the keyboard never
-    // answered (AJAZZ's app also gets nothing while the keyboard is asleep or not linked to the dongle).
+    // On interface 3, the FF60 collection first. On the units seen so far the dongle answers 20 01 00 with
+    // level 0, also to AJAZZ's own app (two owners' USB captures, Wireless-Device-Battery-Monitor #774 and
+    // #883; the app then shows only a bars icon): that answer is said as it is (#314, #333, #334), not as a
+    // keyboard that doesn't answer. Over Bluetooth Windows has the level (#334). A level above 0 is shown.
     name: 'AJAZZ AK820 Pro (2.4G dongle)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfdfd],
     channel: [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }],
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
-      parse: (f) => (f.length >= 4 && f[0] === 0x20 && f[1] === 0x01 && f[2] === 0x00 && f[3] >= 1 ? { capacity: Math.min(f[3], 100) } : null),
+      parse(f) {
+        if (f.length < 4 || f[0] !== 0x20 || f[1] !== 0x01 || f[2] !== 0x00) return null;
+        if (f[3] === 0) throw new Error('keyboard gives no battery level over its 2.4 GHz dongle (Bluetooth shows it)');
+        return { capacity: Math.min(f[3], 100) };
+      },
+    }],
+  },
+  {
+    // VGN V98Pro V4 keyboards on their 2.4G dongles 391d:2a03 (8K), 2a04 (issue #331), TIMI 2a0a. VGN HUB
+    // (drive.vgnlab.com.cn) lists them as "bykeyboard" on 0xFF60/0x61 and reads them with its BY Tech SDK
+    // (vendor-bytech, obfuscated): getBatteryStatus, command 0x87, as MyFinder decoded it from that SDK
+    // (myfinder-device-battery vgn_v4_keyboard.py; facts only): report 9, 64 bytes, 87 00 00 01 00 00,
+    // the last byte 255 minus the sum of the bytes before it (report id included); the answer echoes 87 00
+    // .. 01 00, then a length, the level and a flags byte (high nibble set = charging). The owner's scan
+    // showed report 9 on this collection with an FE frame, the SDK's own notice. Asked directly here;
+    // some dongles may want the SDK's 8K framing (0x66 packets) instead. Not confirmed on hardware.
+    name: 'VGN V98Pro V4 (2.4G dongle)', kind: 'keyboard', vendorId: 0x391d, productIds: [0x2a03, 0x2a04, 0x2a0a],
+    channel: { usagePage: 0xff60, usage: 0x61 },
+    steps: [{
+      request: (() => { const r = pad([0x09, 0x87, 0x00, 0x00, 0x01, 0x00, 0x00], 64); r[63] = 0xff - (r.slice(0, 63).reduce((a, b) => a + b, 0) % 256); return r; })(),
+      parse(f) {
+        const o = f[0] === 0x09 ? 1 : 0;
+        if (f.length < o + 8 || f[o] !== 0x87 || f[o + 1] !== 0 || f[o + 3] !== 0x01 || f[o + 4] !== 0) return null;
+        if (f[o + 5] < 2 || f[o + 5] > 56 || f[o + 6] < 1 || f[o + 6] > 100) return null;
+        return { capacity: f[o + 6], charging: (f[o + 7] & 0xf0) !== 0 };
+      },
     }],
   },
   {

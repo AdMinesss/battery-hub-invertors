@@ -152,7 +152,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | GameSir | not confirmed yet: Nova Lite, Nova 2, Nova 2 Lite |
 | Redragon | M690 PRO (receiver); M913 and other mice on Compx receivers; not confirmed yet: M901P-KS |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
-| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle; not confirmed yet: AJAZZ AK820 MAX, AJAZZ AK820 Pro, AJAZZ AF82 (2.4G dongle), AULA F87 Pro V2C and AULA MINI60 HE (cable) |
+| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle; not confirmed yet: AJAZZ AK820 MAX, AJAZZ AF82 (2.4G dongle), AULA F87 Pro V2C and AULA MINI60 HE (cable). The AJAZZ AK820 Pro gives no level over its 2.4G dongle (also not to AJAZZ's app); over Bluetooth it shows |
 | Lofree | Flow Lite84 |
 | GANSS | GS3075T (2.4G) |
 | Alienware | Pro Wireless Gaming Keyboard |
@@ -163,7 +163,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | YICHIP 2.4G receiver | AJAZZ AJ159 APEX, AJ179 PRO, Lingbao M5 Pro, Attack Shark R2 and other mice and keyboards on YICHIP and Rongyuan receivers (also MonsGeek, Epomaker, MSI, Trust and VGN ones) |
 | BY Tech | PIAO 8K, EWEADN S9 and other BY Tech mice |
 | Akko, Telink, Wobkey | Mice on the Akko 8K receiver, and Telink mice and Wobkey keyboards on the same platform |
-| VGN | Dragonfly 3 MasterGT, Dragonfly Y2 / F1 V2, F1 V2 Extreme, Falcon3 Extreme and other VGN mice; N75 V2, V108, V87 V2, V98pro V3 keyboard dongles |
+| VGN | Dragonfly 3 MasterGT, Dragonfly Y2 / F1 V2, F1 V2 Extreme, Falcon3 Extreme and other VGN mice; N75 V2, V108, V87 V2, V98pro V3 keyboard dongles; not confirmed yet: V98Pro V4 (2.4G dongle) |
 | Keychron, SKN | Mice on the Ultra-Link 8K receiver; Nape Pro trackball |
 | YJX-chip 2.4G receiver | AJAZZ, XCTECH and other mice on YJX receivers (the same platform as MCHOSE G-series mice) |
 | Compx 2.4G receiver | AULA F87 Pro and F99 Pro, Lingbao K98, MCHOSE G75 keyboards; not confirmed yet: HATOR HELLYBERRY HK75WL |

@@ -50,7 +50,7 @@ test('AJAZZ AK820 Pro dongle 0c45:fdfd: 20 01 with its checksum, as the same mak
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 55]), { capacity: 55 });
   assert.equal(e.steps[0].parse([0x20, 0x00, 0x05, 55]), null, 'the answer must start 20 01 00');
   assert.deepEqual(e.steps[0].parse([0x20, 0x01, 0x00, 180]), { capacity: 100 });
-  assert.equal(e.steps[0].parse([0x20, 0x01, 0x00, 0]), null); // no reading
+  assert.throws(() => e.steps[0].parse([0x20, 0x01, 0x00, 0]), /no battery level over its 2.4 GHz dongle/, 'level 0 is what the dongle gives, also to AJAZZ’s app');
   assert.equal(e.steps[0].parse([0, 0, 0, 0]), null); // the dongle's zero answers
   assert.equal(entry(0x0c45, 0xfefe).steps[0].request.at(-1), 33, 'the AULA receiver keeps its checksum');
 });
