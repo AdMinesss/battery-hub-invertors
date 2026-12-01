@@ -10,6 +10,9 @@
 const { pad, scale, fromVoltage } = require('./exchange');
 
 const OFFLINE = { offline: true };
+// AJAZZ's GET_DEVICE_INFO (0x10), one 24-byte packet of it, as its own driver frames it (ajazz.driveall.cn):
+// report 0, AA <cmd> <length> <addr lo> <addr hi> 00 <last packet> 00, zero-padded to the report.
+const ajazzInfoRequest = (addr, last) => [0x00, 0xaa, 0x10, 0x18, addr & 0xff, addr >> 8, 0x00, last ? 1 : 0, 0x00];
 const STATUS_REQUEST = [0x00, 0xb0];
 const clampPercent = (v) => Math.min(100, Math.max(0, v));
 
@@ -849,16 +852,26 @@ const DEVICES = [
     }],
   },
   {
-    // AJAZZ AK820 MAX, AULA F87 Pro V2C and other keyboards on the SONiX receiver 0c45:fefc (issue #287), as
-    // AULA HUB reads them (HaloBattery aula.py, checked on an F87 Pro V2C; Wireless-Device-Battery-Monitor
-    // aula_hub.rs): AA 10 on 0xFF80/0x0001 (33-byte reports), reply 55 10 ... with the level at byte 25.
-    // The AK820 MAX's scan showed other 55 frames on that collection. No charging byte.
+    // AJAZZ AK820 MAX, AULA F87 Pro V2C and other keyboards on the SONiX receiver 0c45:fefc (issue #287), read
+    // as AJAZZ's own driver does (ajazz.driveall.cn, its GET_DEVICE_INFO in the layout-classic bundle; it
+    // lists 0c45:fefc for the AK820 MAX): the 48-byte device info in two 24-byte packets on the 33-byte
+    // reports of 0xFF80/0x0001, request AA 10 18 <addr lo> <addr hi> 00 <last packet> 00, reply
+    // 55 10 <len> <addr lo> <addr hi> .. with the info from byte 8: the level is info[17] (byte 25) and
+    // charging is info[18] == 1 (byte 26), as its screens show them. The AK820 MAX's scan (#287) shows the
+    // protocol on that collection: the dongle's 55 FC 04 "2.4G disconnected" notice. HaloBattery and
+    // Wireless-Device-Battery-Monitor read the same byte but sent 00 for the length. Not yet confirmed on
+    // hardware.
     name: 'AJAZZ AK820 MAX, AULA F87 Pro (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefc],
     channel: { usagePage: 0xff80, usage: 0x01 },
-    steps: [{
-      request: [0x00, 0xaa, 0x10],
-      parse: (f) => (f.length > 25 && f[0] === 0x55 && f[1] === 0x10 && f[25] >= 1 && f[25] <= 100 ? { capacity: f[25] } : null),
-    }],
+    steps: [
+      {
+        request: ajazzInfoRequest(0, false),
+        parse: (f) => (f.length > 26 && f[0] === 0x55 && f[1] === 0x10 && f[3] === 0 && f[4] === 0 && f[25] >= 1 && f[25] <= 100
+          ? { capacity: f[25], charging: f[26] === 1 } : null),
+      },
+      // the second packet, as AJAZZ's driver asks for it too; nothing in it is needed
+      { request: ajazzInfoRequest(24, true), parse: (f) => (f[0] === 0x55 && f[1] === 0x10 && f[3] === 24 ? {} : null) },
+    ],
   },
   {
     // NuPhy keyboards through NuPhy IO's GetFunc 05 (its web app, drive.nuphy.io; TaskbarVitals nuphy.cpp,

@@ -130,7 +130,7 @@ test('Rapoo VT3 MAX report 7 as captured at 76 %', () => {
 test('table parsers: AK820 MAX, NuPhy, AJ200, Nape Pro, GameSir Nova', () => {
   const step = (v, p, i = 0) => table.find({ vendorId: v, productId: p }).steps[i].parse;
   const ak = new Array(32).fill(0); ak[0] = 0x55; ak[1] = 0x10; ak[25] = 80;
-  assert.deepEqual(step(0x0c45, 0xfefc)(ak), { capacity: 80 });
+  assert.deepEqual(step(0x0c45, 0xfefc)(ak), { capacity: 80, charging: false }); // info[18], AJAZZ's charging byte
   assert.equal(step(0x0c45, 0xfefc)([0x55, 0xfc, 0x04, ...new Array(29).fill(0)]), null); // seen in #287's scan
   const nu = new Array(64).fill(0); nu.splice(0, 9, 0xaa, 0x05, 0x00, 0, 0x01, 0x20, 0x00, 0x00, 0x80 | 50);
   nu[3] = nu.slice(4).reduce((a, b) => a + b, 0) & 0xff;

@@ -51,3 +51,17 @@ test('8BitDo Ultimate 2C dongle: config-channel battery read (#309)', () => {
   const xinput = { vendorId: 0x2dc8, productId: 0x310b, channels: [{ usagePage: 0xff7a, usage: 1, path: 'b' }] };
   assert.equal(detectDriver(xinput).id, 'controllers');
 });
+
+test('AK820 MAX dongle 0c45:fefc: asked exactly as AJAZZ\'s own driver asks (GET_DEVICE_INFO in two packets)', () => {
+  const e = entry(0x0c45, 0xfefc);
+  assert.deepEqual(e.steps[0].request, [0x00, 0xaa, 0x10, 0x18, 0, 0, 0, 0, 0]);
+  assert.deepEqual(e.steps[1].request, [0x00, 0xaa, 0x10, 0x18, 24, 0, 0, 1, 0]);
+  const reply = (addr, info) => [0x55, 0x10, 0x18, addr, 0, 0, 0, 0, ...info];
+  const info = new Array(24).fill(0);
+  info[17] = 80; info[18] = 1;
+  assert.deepEqual(e.steps[0].parse(reply(0, info)), { capacity: 80, charging: true });
+  info[18] = 0;
+  assert.deepEqual(e.steps[0].parse(reply(0, info)), { capacity: 80, charging: false });
+  assert.equal(e.steps[0].parse([0x55, 0xfc, 0x04, 0, 0, 0, 0, 0, ...new Array(24).fill(0)]), null); // the disconnect notice
+  assert.deepEqual(e.steps[1].parse(reply(24, new Array(24).fill(0))), {});
+});
