@@ -48,10 +48,11 @@ const SAME_DRIVER_ON_CABLE = new Set(['kysona', 'compx', 'mchose-mouse', 'sinowe
 // "viper ultimate wired" and "viper ultimate wireless" are one mouse; so are "mamba wireless receiver"
 // and "mamba wireless wired".
 const RAZER_SUFFIX = / (wired|wireless|receiver)( alt)?$/;
+const RAZER_RECEIVERS = new Map([[0x00e8, 'naga v3 pro wireless']]); // OpenRazer calls it "naga v3 pro hyperspeed"
 function razerFamily(productId) {
   const found = razerDevices.find(([pid]) => pid === productId);
   if (!found) return null;
-  const name = found[2];
+  const name = RAZER_RECEIVERS.get(productId) || found[2];
   const suffix = RAZER_SUFFIX.exec(name);
   return { key: `razer:${name.replace(RAZER_SUFFIX, '')}`, cable: suffix ? suffix[1] === 'wired' : null };
 }
@@ -80,7 +81,8 @@ function deviceOfCard(card) {
   const parts = String(card.id || '').split(':');
   if (parts.length !== 3) return null;
   const [vendorId, productId] = parts.map(Number);
-  return Number.isInteger(vendorId) && Number.isInteger(productId) ? { vendorId, productId } : null;
+  // the product name tells apart table entries that share an id
+  return Number.isInteger(vendorId) && Number.isInteger(productId) ? { vendorId, productId, product: card.product || '' } : null;
 }
 
 const familyOfCard = (card) => {

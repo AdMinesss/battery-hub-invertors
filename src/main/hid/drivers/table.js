@@ -363,11 +363,14 @@ function asusMice() {
   for (const [wireless, cable, name, iface, short] of ASUS_MICE) {
     const channel = [{ usagePage: 0xff01, interface: iface }, { interface: iface }];
     if (wireless) entries.push({ name: `ASUS ${name}`, kind: 'mouse', vendorId: 0x0b05, productIds: [wireless], channel, steps: [{ request: pad([0x00, 0x12, 0x07], 65), parse: asusMouse }] });
-    if (cable) entries.push({ name: `ASUS ${name} (cable)`, kind: 'mouse', wired: true, vendorId: 0x0b05, productIds: [cable], channel, steps: [{ request: pad([0x00, 0x12, 0x07], short ? 64 : 65), parse: asusMouse }] });
+    // On their cable, the mice without a receiver of their own here belong with the ROG OMNI receiver,
+    // the Harpe II Ace with its SPEEDNOVA receiver (cable.js pairs them by family).
+    const family = wireless || name === 'ROG Gladius III AimPoint' ? undefined : name === 'ROG Harpe II Ace' ? 'ASUS ROG Harpe II Ace' : 'ASUS ROG OMNI receiver';
+    if (cable) entries.push({ name: `ASUS ${name} (cable)`, family, kind: 'mouse', wired: true, vendorId: 0x0b05, productIds: [cable], channel, steps: [{ request: pad([0x00, 0x12, 0x07], short ? 64 : 65), parse: asusMouse }] });
   }
   // The Harpe II Ace's SPEEDNOVA 8K receiver takes it as report 3, like the OMNI receiver (HaloBattery:
   // 03 12 07 00 00 35 02 14 fd 0e = 53 %).
-  entries.push({ name: 'ASUS ROG Harpe II Ace (receiver)', kind: 'mouse', vendorId: 0x0b05, productIds: [0x1ad0], channel: { usagePage: 0xff01 }, steps: [{ request: pad([0x03, 0x12, 0x07], 64), parse: asusMouse }] });
+  entries.push({ name: 'ASUS ROG Harpe II Ace (receiver)', family: 'ASUS ROG Harpe II Ace', kind: 'mouse', vendorId: 0x0b05, productIds: [0x1ad0], channel: { usagePage: 0xff01 }, steps: [{ request: pad([0x03, 0x12, 0x07], 64), parse: asusMouse }] });
   return entries;
 }
 

@@ -77,3 +77,21 @@ test('Add device leaves out a card\'s cable id and the chip that comes with its 
   // a same-maker id that may be another device stays addable
   assert.equal(cable.belongsToCard(dev(0x3554, 0xf58c), 'kysona', [card(0x3554, 0xf58a, 'kysona')]), false);
 });
+
+test('every "(cable)" entry in the table has a wireless partner in its family', () => {
+  const { DEVICES } = require('../src/main/hid/drivers/table');
+  // (entries that share an id with another are told apart by product name, which isn't known here)
+  const key = (e) => (cable.familyOf({ vendorId: e.vendorId, productId: e.productIds[0] }, 'tabled') || {}).key;
+  const lonely = DEVICES.filter((e) => e.wired)
+    .filter((e) => !DEVICES.some((o) => !o.wired && key(o) === key(e)))
+    .filter((e) => key(e) !== cable.familyOf({ vendorId: 0x1915, productId: 0xff10 }, 'darmoshark').key); // its receiver has a driver of its own
+  assert.deepEqual(lonely.map((e) => e.name), []);
+});
+
+test('every Razer "wired" id has a receiver or wireless id in its family', () => {
+  const razer = require('../src/main/hid/drivers/razer-devices');
+  const fam = (pid) => cable.familyOf({ vendorId: 0x1532, productId: pid }, 'razer');
+  const lonely = razer.filter(([pid]) => fam(pid).cable === true)
+    .filter(([pid]) => !razer.some(([other]) => other !== pid && fam(other).key === fam(pid).key && fam(other).cable !== true));
+  assert.deepEqual(lonely.map(([, , name]) => name), []);
+});
