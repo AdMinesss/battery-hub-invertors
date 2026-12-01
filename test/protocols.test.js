@@ -811,6 +811,20 @@ test('Razer BlackShark V3 asks class 0x21 with the XOR byte and reads byte 13', 
   assert.equal(detectDriver({ vendorId: 0x1532, productId: 0x0577, channels: [ch(0x0c, 1), ch(0xff13, 1), ch(0x0b, 5), ch(0xff14, 1)] }).id, 'tabled');
 });
 
+test('Razer Barracuda X Chroma reads level (0x21) and cable (0x2a) from its dongle', () => {
+  const barracuda = entry(0x1532, 0x0574);
+  assert.equal(barracuda.name, 'Razer Barracuda X Chroma');
+  // Captured from a real dongle: byte 8 is 0x80 here, 95% in byte 13.
+  const reply = [0x02, 0x02, 0x60, 0, 0, 0, 0x05, 0, 0x80, 0x80, 0x21, 0x01, 0x01, 0x5f];
+  assert.deepEqual(barracuda.steps[0].parse(frame(reply)), { capacity: 95 });
+  const cable = (b) => frame([0x02, 0x02, 0x60, 0, 0, 0, 0x05, 0, 0x80, 0x80, 0x2a, 0x01, 0x01, b]);
+  assert.deepEqual(barracuda.steps[1].parse(cable(0)), { charging: false });
+  assert.deepEqual(barracuda.steps[1].parse(cable(1)), { charging: true });
+  assert.equal(barracuda.steps[1].parse(frame(reply)), null); // the battery reply isn't the cable's
+  const ch = (usagePage, usage) => ({ usagePage, usage, path: `${usagePage}:${usage}` });
+  assert.equal(detectDriver({ vendorId: 0x1532, productId: 0x0574, channels: [ch(0x59, 1), ch(0xff13, 1), ch(0x0c, 1), ch(0x0b, 5), ch(0xff14, 1)] }).id, 'tabled');
+});
+
 test('MCHOSE V9 Pro 2 speaks the MC protocol, and the X9 reads charging, full and asleep', () => {
   const v9p2 = entry(0x3837, 0x6011);
   assert.deepEqual(v9p2.channel, { usagePage: 0xff07, usage: 0x0222 });

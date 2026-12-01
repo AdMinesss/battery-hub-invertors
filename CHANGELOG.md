@@ -15,9 +15,11 @@ All notable changes to this project are documented here. Versions follow
 - EPOS BTD 800 Bluetooth dongle (1395:0382, issue #324): the headset's level, asked the way EPOS Gaming Suite asks (its protocol, decoded by another project). The owner's scan caught the dongle's battery answer to EPOS's own app (100 %), so the answer is read exactly as it came; our own request is not confirmed yet.
 - AJAZZ AF82 on its 2.4G dongle (05ac:024f, issue #81): level and charging, asked as AJAZZ's own web driver for the AF82 asks. That driver picks the message number from the dongle's description, which Battery Hub's scans don't record, so the numbers are tried in turn until Windows takes one. Not confirmed on hardware yet.
 - AULA MINI60 HE on its cable (0c45:8032, issue #316): level and charging, with the same device-info request as AULA's other SONiX keyboards (another project confirmed it on hardware on a keyboard with the same layout). A model without a battery shows nothing. Not confirmed on hardware yet.
-
 - VGN V98Pro V4 keyboards on their 2.4 GHz dongles (391d:2a03, 2a04, 2a0a; issue #331): level and charging, with the battery command of VGN's own driver (decoded by another project) on the collection where the owner's scan showed that driver's messages. Not confirmed on hardware yet.
+- Razer Barracuda X Chroma on its dongle (1532:0574, issue #124): level from class 0x21, as the BlackShark V2 HyperSpeed and Kraken V4, and charging from class 0x2a (on the cable or not). Thanks @jcondori (PR #323), tested on a real dongle.
+
 ### Changed
+- Razer headsets (Barracuda, BlackShark, Kraken, Nari) get the headset icon; their names don't say "headset".
 - VXE, ATK and other mice on Compx receivers: a mouse that naps (its receiver stops seeing it about 10 seconds after the last move) no longer turns into "Asleep or off" after two minutes or disappears from the tray. As VXE's own app (V HUB) shows it, it keeps its card and tray icon with its last level until it answers again.
 - The tray follows the cards: its icons (and the list in single-icon mode, and the panel that opens from the tray) are in the same order as the cards, most urgent first or your own order. A device that isn't connected no longer shows a gray icon: it is hidden until it comes back. With nothing connected, one Battery Hub icon stays so the app can always be opened.
 

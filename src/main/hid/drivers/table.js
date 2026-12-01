@@ -1260,6 +1260,18 @@ const DEVICES = [
     steps: [{ request: [0x01, 0xeb, 0xfe, 0x01, 0x00, 0x04, 0x00, 0x04, 0x00, 0x04, 0x00, eposCrc(EPOS_BATTERY_BODY), 0x00, ...EPOS_BATTERY_BODY], parse: eposBattery }],
   },
   {
+    // Checked on a real dongle: class 0x21 answers 02 02 60 .. 80 80 21 01 01 5f = 95%, and class
+    // 0x2a answers 00 in byte 13 off the cable and 01 on it (a sweep of 0x00-0x3f, only 0x2a moved).
+    name: 'Razer Barracuda X Chroma', kind: 'headset', vendorId: 0x1532, productIds: [0x0574],
+    channel: { usagePage: 0xff14, usage: 0x01 },
+    steps: [razerMediaTek(0x80), {
+      request: razerHeadsetRequest(0x2a),
+      // 0x2a says "on the cable"; shown as charging even at 100%, as Logitech's full state is.
+      parse: (f) => (f.length < 14 || f[0] !== 0x02 || f[10] !== 0x2a || f[12] !== 0x01 || f[13] > 1 ? null
+        : { charging: f[13] === 1 }),
+    }],
+  },
+  {
     // Razer BlackShark V2 Pro (2020) and Nari: the Avnera exchange (HaloBattery blackshark2020.py with
     // real frames; Modzeleczek/RazerNariBatteryLevel). Reply FF 0F 05 FE ...: byte 11 power state
     // (09 charging, 06 charge complete), 12-13 millivolts big-endian, 0 when off.
