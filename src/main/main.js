@@ -42,6 +42,7 @@ const { detectDriver } = require('./hid/drivers');
 const hidClient = require('./hid/hid-client');
 const store = require('./store');
 const poller = require('./poller');
+const usbWatch = require('./usb-watch');
 const tray = require('./tray');
 const flyout = require('./flyout');
 const system = require('./system-batteries');
@@ -227,6 +228,7 @@ function quitApp() {
   system.stopWatching();
   tray.destroyAll();
   poller.stop();
+  usbWatch.stop();
   hidClient.stop();
   app.quit();
 }
@@ -271,6 +273,8 @@ app.whenReady().then(() => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('devices-changed');
   });
   poller.start(broadcast);
+  // Windows says when a HID device comes or goes: a device on its charging cable shows in seconds.
+  usbWatch.start(() => poller.onUsbChange());
   // A device with no reading sends no updates, so its old reading alert is checked on a clock.
   checkStaleReadings();
   setInterval(checkStaleReadings, STALE_CHECK_MS);

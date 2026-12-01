@@ -181,6 +181,10 @@ async function pollOnce(onUpdate, { force = false, only = null } = {}) {
   } finally {
     systemScan = null;
     polling = false;
+    if (usbChanged) {
+      usbChanged = false;
+      setTimeout(onUsbChange, 0);
+    }
   }
 }
 
@@ -500,8 +504,30 @@ async function pollAllDevices(onUpdate, only = null) {
   scheduleNapCheck(onUpdate, napping);
 }
 
+// A HID device came or went (usb-watch.js): scan USB again and read the cards now, so a device
+// switching to its charging cable shows in seconds. A poll already running is followed by another.
+// A device that keeps coming and going (some Bluetooth mice) is read at most this often for it.
+const USB_POLL_GAP_MS = 5000;
+let pollUpdate = null;
+let usbChanged = false;
+let lastUsbPoll = 0;
+let usbTimer = null;
+function onUsbChange() {
+  liveCache = null;
+  if (!timer || !pollUpdate) return;
+  if (polling || holds > 0) { usbChanged = true; return; }
+  const wait = lastUsbPoll + USB_POLL_GAP_MS - Date.now();
+  if (wait > 0) {
+    if (!usbTimer) usbTimer = setTimeout(() => { usbTimer = null; onUsbChange(); }, wait);
+    return;
+  }
+  lastUsbPoll = Date.now();
+  pollOnce(pollUpdate).catch((e) => console.error('poll after a USB change failed:', e && e.stack || e));
+}
+
 function start(onUpdate) {
   stop();
+  pollUpdate = onUpdate;
   const intervalMs = Math.max(10, store.getPollIntervalSec()) * 1000;
   // A rejection here must never bubble up as an unhandledRejection (modern Node treats
   // that as fatal and would kill the whole app). Swallow + log; the next tick retries.
@@ -513,6 +539,8 @@ function start(onUpdate) {
 function stop() {
   if (timer) clearInterval(timer);
   timer = null;
+  clearTimeout(usbTimer);
+  usbTimer = null;
   clearTimeout(napTimer);
   napTimer = null;
   monitor.stopAll();
@@ -522,4 +550,4 @@ function restart(onUpdate) {
   start(onUpdate);
 }
 
-module.exports = { start, stop, restart, pollOnce, withPollingPaused, isClaimed, setCardsChangedHandler, isAway, isNapping, inferCharging };
+module.exports = { start, stop, restart, pollOnce, onUsbChange, withPollingPaused, isClaimed, setCardsChangedHandler, isAway, isNapping, inferCharging };

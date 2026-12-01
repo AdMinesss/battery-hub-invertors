@@ -20,6 +20,19 @@ if (!(fs.existsSync(OUT) && fs.statSync(OUT).mtimeMs >= fs.statSync(SOURCE).mtim
   console.log(`Wrote ${path.relative(ROOT, OUT)} (${Math.round(fs.statSync(OUT).size / 1024)} KB)`);
 }
 
+// The USB watcher tells the app when a HID device comes or goes (a device switching to its charging
+// cable). Without it the app still sees the change at its next USB scan.
+const WATCH_SOURCE = path.join(ROOT, 'src', 'main', 'batteries', 'UsbWatch.cs');
+const WATCH_OUT = path.join(ROOT, 'src', 'main', 'usb-watch.exe');
+if (!(fs.existsSync(WATCH_OUT) && fs.statSync(WATCH_OUT).mtimeMs >= fs.statSync(WATCH_SOURCE).mtimeMs)) {
+  try {
+    execFileSync(CSC, ['/nologo', '/optimize+', '/target:exe', '/platform:anycpu', `/out:${WATCH_OUT}`, WATCH_SOURCE], { stdio: 'inherit' });
+    console.log(`Wrote ${path.relative(ROOT, WATCH_OUT)} (${Math.round(fs.statSync(WATCH_OUT).size / 1024)} KB)`);
+  } catch (e) {
+    console.log('build-batteries: could not build the USB watcher, skipping it');
+  }
+}
+
 // The Bluetooth LE reader uses Windows' own Bluetooth API, described in the WinMetadata files every
 // Windows 10 and 11 has. If it can't be built, the app just doesn't read those devices directly.
 const BLE_SOURCE = path.join(ROOT, 'src', 'main', 'batteries', 'BleBatteries.cs');

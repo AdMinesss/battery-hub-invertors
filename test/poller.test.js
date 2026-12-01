@@ -729,3 +729,29 @@ test('the MCHOSE headset on its cable: charging, the dongle\'s "off" ignored, ba
     }
   });
 });
+
+test('a USB change rescans and reads the cards straight away, not at the next scan', async () => {
+  await withCards([{ id: vxeDongle.id, driverId: 'kysona', product: 'VXE' }], async () => {
+    let scans = 0;
+    let cableIn = false;
+    hidClient.enumerate = async () => { scans += 1; return cableIn ? [vxeDongle, vxeCable] : [vxeDongle]; };
+    driverImpl.detectDriver = (d) => (d.vendorId === 0x3554 ? kysonaLike() : null);
+    driverImpl.driverById = (id) => (id === 'kysona' ? kysonaLike() : {});
+    hidClient.readBattery = async (driverId, device) => (device.id === vxeCable.id
+      ? { capacity: 55, charging: true } : { capacity: 40, charging: false });
+    const updates = [];
+    poller.start((d) => updates.push(d));
+    try {
+      for (let i = 0; i < 50 && !devices[vxeDongle.id].lastReading; i++) await new Promise((r) => setTimeout(r, 10));
+      assert.equal(devices[vxeDongle.id].lastReading.charging, false);
+      const before = scans;
+      cableIn = true; // the mouse goes on its cable
+      poller.onUsbChange();
+      for (let i = 0; i < 50 && !devices[vxeDongle.id].lastReading.charging; i++) await new Promise((r) => setTimeout(r, 10));
+      assert.ok(scans > before, 'USB scanned again');
+      assert.deepEqual(devices[vxeDongle.id].lastReading, { capacity: 55, charging: true });
+    } finally {
+      poller.stop();
+    }
+  });
+});
