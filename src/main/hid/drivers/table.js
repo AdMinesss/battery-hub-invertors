@@ -907,12 +907,11 @@ const DEVICES = [
     // AJAZZ AK820 Pro on its 2.4G dongle 0c45:fdfd (issues #307, #314). AJAZZ's own AK820 Pro driver
     // (DeviceDriver.exe, "AJAZZ AK820Pro" Beta 1.0.0.5, read 2026-12-01) opens VID_0C45&PID_FDFD&MI_03 and,
     // at most every 15 s, builds 00 20 01 in a 65-byte buffer; it uses byte 3 of the answer as the level
-    // (0 no reading, above 100 counts as 100) and shows no charging state. The routine that sends that
-    // buffer was not read; in AULA's F108 Pro driver, from the same maker and build date and with the same
-    // dongle (the same eight collections in #81 and #307), it puts the sum of the bytes at byte 32, writes
-    // 33 bytes and takes only an answer that starts 20 01 00, so this is asked the same way (as Battery Hub
-    // 2.0.10 did). On interface 3, the FF60 collection first. Not confirmed on hardware: in #314 the
-    // keyboard never answered.
+    // (0 no reading, above 100 counts as 100) and shows no charging state. The routine that sends it (the
+    // same code as in AULA's F108 Pro driver, from the same maker; checked in both) puts the sum of the bytes
+    // at byte 32, writes 33 bytes and takes only an answer that starts 20 01 00, as Battery Hub 2.0.10 did.
+    // On interface 3, the FF60 collection first. Not confirmed on hardware: in #314 the keyboard never
+    // answered (AJAZZ's app also gets nothing while the keyboard is asleep or not linked to the dongle).
     name: 'AJAZZ AK820 Pro (2.4G dongle)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfdfd],
     channel: [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }],
     steps: [{
