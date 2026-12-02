@@ -10,6 +10,7 @@ const session = require('../session');
 const LOGITECH = 0x046d;
 const RECEIVER_PIDS = [0xc547]; // Lightspeed receivers this is known to work on
 const KINDS = { 1: 'Logitech keyboard', 2: 'Logitech mouse' };
+const DEVICE_TYPES = { 1: 'keyboard', 2: 'mouse' }; // for the icon: a short name like "G913 TKL" can't tell
 
 const hasChannel = (device, usage) => device.channels.some((c) => c.usagePage === 0xff00 && c.usage === usage);
 
@@ -36,12 +37,14 @@ const wpidHex = (wpid) => wpid.toString(16).padStart(4, '0');
 
 function childOf(parent, { slot, wpid, kind, name }) {
   const { expanded, ...base } = parent;
-  return {
+  const child = {
     ...base,
     id: `${parent.id}:${wpidHex(wpid)}`,
     product: name || KINDS[kind] || 'Logitech device',
     receiver: { slot, wpid, kind },
   };
+  if (DEVICE_TYPES[kind]) child.deviceType = DEVICE_TYPES[kind];
+  return child;
 }
 
 // One exchange at a time per receiver: a listing and a battery read on the same receiver would

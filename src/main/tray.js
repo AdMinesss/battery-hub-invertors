@@ -39,7 +39,7 @@ function imageFile(fill, charging, offline, kind) {
 // The type picture to show for a device, or null (setting off, or no picture for its type).
 function kindOf(info) {
   if (!showType) return null;
-  const kind = deviceIconName({ product: info.product, driverId: info.driverId, customIcon: info.customIcon });
+  const kind = deviceIconName({ product: info.product, driverId: info.driverId, customIcon: info.customIcon, deviceType: info.deviceType });
   return TRAY_KINDS.includes(kind) ? kind : null;
 }
 
@@ -70,7 +70,7 @@ function statusText(info) {
   return `${info.capacity}%`;
 }
 
-// info: { name, capacity, charging, offline }
+// info: { name, capacity, charging, offline, product, driverId, customIcon, deviceType }
 function updateDevice(id, info) {
   devices.set(id, { ...info });
   if (mode === 'list') renderList();

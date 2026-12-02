@@ -41,6 +41,13 @@ test('store: an update that changes nothing writes nothing', () => {
   assert.equal(fake.data.devices.b.identity, 'mac:665544332211');
 });
 
+test('store: merging keeps the device type of either card', () => {
+  store.upsertDevice('cable-kb', { product: 'G913 TKL LIGHTSPEED Wireless RGB Mechanical Gaming Keyboard', lastReadingAt: 2 });
+  store.upsertDevice('recv-kb', { product: 'G913 TKL', deviceType: 'keyboard', lastReadingAt: 1 });
+  store.mergeDevices('cable-kb', 'recv-kb');
+  assert.equal(store.getDevices()['cable-kb'].deviceType, 'keyboard');
+});
+
 test('store: settings are cached, merged with defaults, and written only on a change', () => {
   const sets = fake.sets;
   assert.equal(store.getSetting('pollIntervalSec'), 60);
