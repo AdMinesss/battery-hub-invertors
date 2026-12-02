@@ -110,6 +110,7 @@ function broadcast(deviceState) {
         product: deviceState.product,
         driverId: deviceState.driverId,
         customIcon: deviceState.customIcon,
+        deviceType: deviceState.deviceType,
         order: deviceState.order,
       });
       flyout.update(tray.list());
@@ -312,6 +313,7 @@ ipcMain.handle('devices:list-live', async () => {
     manufacturer: d.manufacturer,
     channelCount: d.channels.length,
     suggestedDriver: detectDriver(d) ? detectDriver(d).id : null,
+    ...(d.deviceType ? { deviceType: d.deviceType } : {}), // a receiver's device: keyboard or mouse
   }));
   const fromWindows = systemDevices.map((d) => ({
     id: d.id,
@@ -328,9 +330,10 @@ ipcMain.handle('devices:list-live', async () => {
 
 ipcMain.handle('devices:list-saved', () => store.getDevices());
 
-ipcMain.handle('devices:add', (evt, { id, driverId, profile, product, manufacturer }) => {
+ipcMain.handle('devices:add', (evt, { id, driverId, profile, product, manufacturer, deviceType }) => {
   const saved = store.upsertDevice(id, {
     driverId, profile: profile || null, product, manufacturer, hidden: false,
+    ...(deviceType ? { deviceType } : {}),
   });
   restartPoller();
   return saved;

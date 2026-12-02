@@ -87,6 +87,7 @@ function mergeDevices(keepId, dropId) {
     alertThreshold: keep.alertThreshold ?? drop.alertThreshold ?? null,
     product: /_/.test(keep.product || '') ? drop.product : keep.product, // "MX_Master_4"
     identity: keep.identity || drop.identity,
+    deviceType: keep.deviceType || drop.deviceType || null,
     order: Math.min(keep.order ?? 1e9, drop.order ?? 1e9),
     hidden: !!(keep.hidden && drop.hidden),
     lastReading: newest.lastReading,
