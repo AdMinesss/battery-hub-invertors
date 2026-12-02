@@ -9,6 +9,11 @@ const session = require('../session');
 
 const LOGITECH = 0x046d;
 const RECEIVER_PIDS = [0xc547]; // Lightspeed receivers this is known to work on
+// Lightspeed receivers that hold one device (Linux's hid-logitech-dj lists c539 and c53f as its
+// gaming receivers). They aren't split: the receiver's card is that one device, so it can ask the
+// device which unit it is (see hidpp.identify), and its cable card joins it (issue #243, G903).
+const SINGLE_RECEIVER_PIDS = [0xc539, 0xc53f];
+const isSingleReceiver = (device) => device.vendorId === LOGITECH && SINGLE_RECEIVER_PIDS.includes(device.productId);
 const KINDS = { 1: 'Logitech keyboard', 2: 'Logitech mouse' };
 
 const hasChannel = (device, usage) => device.channels.some((c) => c.usagePage === 0xff00 && c.usage === usage);
@@ -166,5 +171,5 @@ function _reset() {
 }
 
 module.exports = {
-  RECEIVER_PIDS, isTarget, parsePairing, parseName, childOf, serialize, scanReceiver, expandReceivers, request, replyTo, _reset,
+  RECEIVER_PIDS, SINGLE_RECEIVER_PIDS, isSingleReceiver, isTarget, parsePairing, parseName, childOf, serialize, scanReceiver, expandReceivers, request, replyTo, _reset,
 };

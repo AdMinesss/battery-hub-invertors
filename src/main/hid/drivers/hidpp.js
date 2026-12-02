@@ -4,7 +4,7 @@
 // Long report: 0x11 <device> <feature index> <function << 4 | software id> <params...>
 // Windows splits short and long reports into separate collections, so everything here is long.
 const { exchange, pad, fromVoltage } = require('./exchange');
-const { serialize } = require('./lightspeed');
+const { serialize, isSingleReceiver } = require('./lightspeed');
 
 const LOGITECH = 0x046d;
 const LONG = 0x11;
@@ -189,18 +189,39 @@ function identityFromInfo(p) {
   return `logi:${hex(p.slice(7, 13))}:${hex(unit)}`;
 }
 
-// Which physical unit this is, so its cable and its receiver slot share one card. A receiver that
-// isn't split per device (see lightspeed.js) says nothing about which of its devices it means.
+// Where to ask which unit this is. A device split off its receiver lives in its slot; a receiver
+// that holds one device (c539, c53f) asks its slots like a battery read does, so the identity is
+// the one of the device whose battery the card shows. Any other receiver card isn't split per
+// device (see lightspeed.js) and says nothing about which of its devices it means.
+function identifySlots(logicalDevice) {
+  if (logicalDevice.receiver) return [logicalDevice.receiver.slot];
+  if (!/receiver/i.test(logicalDevice.product)) return [DIRECT];
+  return isSingleReceiver(logicalDevice) ? RECEIVER_SLOTS : [];
+}
+
+// Which physical unit this is, so its cable and its receiver (or receiver slot) share one card.
+// The first slot that answers is the device; when none does, the strongest failure is thrown, so
+// the poller asks again later.
 async function identify(logicalDevice) {
   const channel = channelOf(logicalDevice);
   if (!channel) return null;
-  const { receiver } = logicalDevice;
-  if (!receiver && /receiver/i.test(logicalDevice.product)) return null;
-  const device = receiver ? receiver.slot : DIRECT;
+  const slots = identifySlots(logicalDevice);
+  if (!slots.length) return null;
   return serialize(channel.path, async () => {
-    const index = await featureIndex(channel, device, DEVICE_INFO, IDENTIFY_ID);
-    if (!index) return null;
-    return identityFromInfo(await call(channel, device, index, 0, [], IDENTIFY_ID));
+    let failure = null;
+    for (const device of slots) {
+      let index;
+      try {
+        index = await featureIndex(channel, device, DEVICE_INFO, IDENTIFY_ID);
+      } catch (e) {
+        if (!isOutcome(e)) throw e;
+        if (!failure || weight(e) > weight(failure)) failure = e;
+        continue;
+      }
+      if (!index) return null;
+      return identityFromInfo(await call(channel, device, index, 0, [], IDENTIFY_ID));
+    }
+    throw failure;
   });
 }
 

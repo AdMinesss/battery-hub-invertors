@@ -11,7 +11,10 @@ const G913_INFO = [0x05, 0x12, 0x34, 0x56, 0x78, 0x00, 0x0e, 0xb3, 0x5f, 0x40, 0
 const LONG = [{ path: 'k', usagePage: 0xff00, usage: 0x02 }];
 const cable = { product: 'G913 TKL LIGHTSPEED Wireless RGB Mechanical Gaming Keyboard', vendorId: 0x046d, productId: 0xc343, channels: LONG };
 const child = { product: 'G913 TKL', vendorId: 0x046d, productId: 0xc547, channels: LONG, receiver: { slot: 1, wpid: 0x408e, kind: 1 } };
-const receiverCard = { product: 'USB Receiver', vendorId: 0x046d, productId: 0xc539, channels: LONG };
+// A Unifying receiver holds several devices and isn't split per device: its card is never asked.
+const receiverCard = { product: 'USB Receiver', vendorId: 0x046d, productId: 0xc52b, channels: LONG };
+// The single-device Lightspeed receiver of issue #243 (G903): its card is the one mouse on it.
+const singleReceiver = { product: 'USB Receiver', vendorId: 0x046d, productId: 0xc539, channels: LONG };
 
 // A keyboard with 0x0003 at feature index 2 that answers getDeviceInfo with `info`.
 function keyboard(calls, { info = G913_INFO, featureIndex = 0x02, silent = false } = {}) {
@@ -104,6 +107,56 @@ test('identify: a receiver card is never asked', async () => {
   await withExchange(keyboard(calls), async (hidpp) => {
     assert.equal(await hidpp.identify(receiverCard), null);
     assert.equal(calls.length, 0);
+  });
+});
+
+test('identify: the c547 receiver itself is never asked (its devices are split into their own cards)', async () => {
+  const calls = [];
+  await withExchange(keyboard(calls), async (hidpp) => {
+    assert.equal(await hidpp.identify({ ...receiverCard, productId: 0xc547 }), null);
+    assert.equal(calls.length, 0);
+  });
+});
+
+test('identify: a single-device Lightspeed receiver (c539) gives the same identity as the cable', async () => {
+  const calls = [];
+  await withExchange(keyboard(calls), async (hidpp) => {
+    assert.equal(await hidpp.identify(cable), G913);
+    assert.equal(await hidpp.identify(singleReceiver), G913);
+    assert.deepEqual(calls.map((c) => c.device), [0xff, 0xff, 1, 1], 'the receiver asks slot 1');
+  });
+});
+
+test('identify: a single-device receiver takes the first slot that answers', async () => {
+  const calls = [];
+  const inner = keyboard(calls);
+  const fake = async (channel, request, accept) => {
+    const [, device, index, fnSw] = request;
+    if (device === 1) {
+      calls.push({ device, index });
+      return accept([0x10, device, 0x8f, index, fnSw, 0x08, 0x00]); // receiver: unknown device
+    }
+    return inner(channel, request, accept);
+  };
+  await withExchange(fake, async (hidpp) => {
+    assert.equal(await hidpp.identify({ ...singleReceiver, productId: 0xc53f }), G913);
+    assert.deepEqual(calls.map((c) => c.device), [1, 2, 2]);
+  });
+});
+
+test('identify: a single-device receiver with its device off throws, so it is asked again later', async () => {
+  const fake = async (channel, request, accept) => {
+    const [, device, index, fnSw] = request;
+    return accept([0x10, device, 0x8f, index, fnSw, 0x09, 0x00]);
+  };
+  await withExchange(fake, async (hidpp) => {
+    await assert.rejects(hidpp.identify(singleReceiver), /^Error: device is off/);
+  });
+});
+
+test('identify: a single-device receiver whose device is silent throws', async () => {
+  await withExchange(keyboard([], { silent: true }), async (hidpp) => {
+    await assert.rejects(hidpp.identify(singleReceiver), /^Error: timeout waiting/);
   });
 });
 
