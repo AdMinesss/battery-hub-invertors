@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Fixed
+- The Set up and Recalibrate items in a device card's menu did nothing when clicked; they now open the scan. Thanks @n3rtix (PR #354), tested on a real NuPhy WH80 receiver.
 - Logitech mice on a one-device LIGHTSPEED receiver (046d:c539 and c53f, issue #243, G903): the mouse on its cable and the receiver showed as two cards. The receiver now asks the mouse which unit it is, the same way the cable does, so both join into one card (as the per-device cards of the c547 receiver already did). The two join once the mouse has answered on each, the receiver while the mouse is wireless. Not confirmed on hardware yet.
 
 ## [2.0.11] - 2026-12-02
