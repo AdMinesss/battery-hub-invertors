@@ -42,6 +42,13 @@ test('a child keeps its id across slots and takes the receiver short name', () =
   assert.equal(lightspeed.childOf(parent, { slot: 2, wpid: 0x409f, kind: 2, name: null }).product, 'Logitech mouse');
 });
 
+test('a child carries the device type from the pairing info', () => {
+  const parent = { id: 'R', vendorId: 0x046d, productId: 0xc547, channels: [] };
+  assert.equal(lightspeed.childOf(parent, { slot: 1, wpid: 0x408e, kind: 1, name: 'G913 TKL' }).deviceType, 'keyboard');
+  assert.equal(lightspeed.childOf(parent, { slot: 2, wpid: 0x409f, kind: 2, name: 'G502 X LS' }).deviceType, 'mouse');
+  assert.ok(!('deviceType' in lightspeed.childOf(parent, { slot: 3, wpid: 0x4001, kind: 4, name: null })));
+});
+
 test('only the c547 receiver with both HID++ collections is a target', () => {
   const ch = [{ usagePage: 0xff00, usage: 1 }, { usagePage: 0xff00, usage: 2 }];
   assert.equal(lightspeed.isTarget({ vendorId: 0x046d, productId: 0xc547, channels: ch }), true);
