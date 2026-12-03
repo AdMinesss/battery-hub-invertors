@@ -667,7 +667,8 @@ test('HyperX Cloud III, Cloud II Core and Cloud III S read the way auto94 docume
     assert.equal(stinger.steps[0].request.length, 20);
     const reply = [0x06, 0xff, 0xbb, 0x02, 0, 0, 0, 87, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     assert.deepEqual(stinger.steps[0].parse(reply), { capacity: 87 });
-    assert.equal(entry(0x03f0, 0x018b).channel.interface, 0);
+    assert.equal(entry(0x03f0, 0x0696).channel.interface, 0);
+    assert.equal(entry(0x03f0, 0x018b).channel.interface, undefined, '#87: the HP-era dongle is not on interface 0 either');
   }
 });
 

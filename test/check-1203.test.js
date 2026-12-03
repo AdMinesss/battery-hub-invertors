@@ -53,3 +53,32 @@ test('Telink mice on the same collection still try the summed request and say "m
     await assert.rejects(akko.readBattery(rainy), /^Error: keyboard is off$/);
   });
 });
+
+const { find } = require('../src/main/hid/drivers/table');
+const { detectDriver } = require('../src/main/hid/drivers');
+
+test('ASUS ROG Strix Impact II Wireless (#343): 12 07, level in quarters as G-Helper reads it', () => {
+  const dev = { vendorId: 0x0b05, productId: 0x1949, channels: [{ path: 'a', usagePage: 0xff01, usage: 1, interface: 0 }] };
+  const e = find(dev);
+  assert.equal(e.name, 'ASUS ROG Strix Impact II Wireless');
+  assert.deepEqual(e.steps[0].request.slice(0, 3), [0x00, 0x12, 0x07]);
+  const reply = (level, charging) => [0x12, 0x07, 0, 0, level, 0, 0, 0, 0, charging, 0, 0];
+  assert.deepEqual(e.steps[0].parse(reply(4, 0)), { capacity: 100, charging: false });
+  assert.deepEqual(e.steps[0].parse(reply(1, 1)), { capacity: 25, charging: true });
+  assert.equal(e.steps[0].parse(reply(60, 0)), null, 'not a quarter count');
+  assert.deepEqual(e.steps[0].parse([0xff, 0xaa, 0, 0]), { offline: true });
+  assert.equal(detectDriver(dev).id, 'tabled');
+});
+
+test('HyperX Cloud II Wireless (HP) 03f0:018b (#87): matched on FF90/0303 off interface 0, 20-byte 06 FF BB 02', () => {
+  const dev = { vendorId: 0x03f0, productId: 0x018b, channels: [
+    { path: 'a', usagePage: 0xff90, usage: 0x0303, interface: 3 }, { path: 'b', usagePage: 0xffc0, usage: 1, interface: 3 }] };
+  const e = find(dev);
+  assert.equal(e.name, 'HyperX Cloud II Wireless (HP)');
+  assert.equal(e.steps[0].request.length, 20);
+  assert.deepEqual(e.steps[0].request.slice(0, 4), [0x06, 0xff, 0xbb, 0x02]);
+  const level = [0x06, 0xff, 0xbb, 0x02, 0, 0, 0, 91, ...new Array(12).fill(0)];
+  assert.deepEqual(e.steps[0].parse(level), { capacity: 91 });
+  assert.equal(e.steps[0].parse([0x06, 0xff, 0xbb, 0x20, 0x00, 0x01, 0, 0, 0, 0]), null, 'the mute message from the scan');
+  assert.equal(find({ ...dev, productId: 0x0696, channels: [{ path: 'a', usagePage: 0xff90, usage: 0x0303, interface: 0 }] }).name, 'HyperX Cloud II Wireless');
+});

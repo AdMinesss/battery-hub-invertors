@@ -50,6 +50,13 @@ function asusMouse(f) {
   return { capacity: f[o + 4], charging };
 }
 
+// The same reply with the level as 0-4 quarters (Strix Impact II Wireless).
+function asusMouseQuarters(f) {
+  const r = asusMouse(f);
+  if (!r || r === OFFLINE) return r;
+  return r.capacity > 4 ? null : { ...r, capacity: r.capacity * 25 };
+}
+
 // ---- SteelSeries Arctis ----
 const STEELSERIES = 0x1038;
 const NOVA_CHANNEL = { usagePage: 0xffc0, usage: 0x01, interface: 3 };
@@ -445,6 +452,13 @@ function asusMice() {
   }
   // The Harpe II Ace's SPEEDNOVA 8K receiver takes it as report 3, like the OMNI receiver (HaloBattery:
   // 03 12 07 00 00 35 02 14 fd 0e = 53 %).
+  // The ROG Strix Impact II Wireless (0x1949, issue #343) answers the same 12 07 with its level in
+  // quarters: G-Helper's StrixImpactIIWireless reads packet[5] * 25 (on mi_00). Not confirmed yet.
+  entries.push({
+    name: 'ASUS ROG Strix Impact II Wireless', kind: 'mouse', vendorId: 0x0b05, productIds: [0x1949],
+    channel: [{ usagePage: 0xff01, interface: 0 }, { interface: 0 }],
+    steps: [{ request: pad([0x00, 0x12, 0x07], 65), parse: asusMouseQuarters }],
+  });
   entries.push({ name: 'ASUS ROG Harpe II Ace (receiver)', family: 'ASUS ROG Harpe II Ace', kind: 'mouse', vendorId: 0x0b05, productIds: [0x1ad0], channel: { usagePage: 0xff01 }, steps: [{ request: pad([0x03, 0x12, 0x07], 64), parse: asusMouse }] });
   return entries;
 }
@@ -589,11 +603,24 @@ const DEVICES = [
     steps: [{ request: pad([0x0c, 0x02, 0x03, 0x01, 0x00, 0x06], 52), parse: (f) => (f.length < 7 || f[0] !== 0x0c || f[5] !== 0x06 ? null : f[6] > 100 ? OFFLINE : { capacity: f[6] }) }],
   },
   {
-    name: 'HyperX Cloud II Wireless', kind: 'headset', vendorId: HP, productIds: [0x0696, 0x018b],
+    name: 'HyperX Cloud II Wireless', kind: 'headset', vendorId: HP, productIds: [0x0696],
     channel: { usagePage: 0xff90, usage: 0x0303, interface: 0 },
     steps: [
       cloud2Step(0x02, (f) => ({ capacity: clampPercent(f[7]) })),
       cloud2Step(0x03, (f) => ({ charging: f[4] === 1 })),
+    ],
+  },
+  {
+    // The HP-era Cloud II Wireless dongle 03f0:018b (issue #87): its 0xFF90/0x0303 collection is not on
+    // interface 0 either, so the entry above never matched it (the owner's 2.0.11 scan said "Driver:
+    // none"), and its reports are 20 bytes, as the scan's 06 FF BB frames show. HyperHeadset
+    // (cloud_ii_wireless_dts.rs) lists 018B and asks 06 FF BB 02 in 20 bytes, level at byte 7. The
+    // scan's frames were the headset's own mute and link messages, with no level. Not confirmed yet.
+    name: 'HyperX Cloud II Wireless (HP)', kind: 'headset', vendorId: HP, productIds: [0x018b],
+    channel: { usagePage: 0xff90, usage: 0x0303 },
+    steps: [
+      cloud2Step(0x02, (f) => ({ capacity: clampPercent(f[7]) }), 20),
+      cloud2Step(0x03, (f) => ({ charging: f[4] === 1 }), 20),
     ],
   },
   {
