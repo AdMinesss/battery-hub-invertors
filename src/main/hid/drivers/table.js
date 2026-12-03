@@ -1169,6 +1169,51 @@ const DEVICES = [
     channel: [{ usagePage: 0xffb2 }, { usagePage: 0xffb1 }],
     steps: [evisionPower(0x04)], fallbackSteps: [evisionPower(0x05)], fallbackOnRefusal: true,
   },
+  {
+    // EWEADN's 2.4 GHz receiver 056d:c077 for the DK87, DK68, DK75 and T75 keyboards (issue #350), as
+    // EWEADN's own web hub reads it (hub.eweadn.cn/zhwx/web, read 2026-12-03): command getPoorNum 1F as
+    // output report 6 of 32 bytes, framed <cmd> <offset lo hi> <length - 7> <16-bit sum lo hi> 00:
+    // 1F 00 00 19 38 00 00. The reply starts 1F 00; data byte 7 is the level, 8 the state (0 on
+    // battery, 1 charging, 2 full), 9 = 1 a low-battery warning. The hub opens the interface holding
+    // 0xFF87 and 0xFF88 without saying which carries report 6, so both are tried. Not confirmed on hardware.
+    name: 'EWEADN DK87 / DK68 / DK75 / T75 (2.4 GHz receiver)', kind: 'keyboard', vendorId: 0x056d, productIds: [0xc077],
+    channel: [{ usagePage: 0xff87 }, { usagePage: 0xff88 }],
+    steps: [{
+      request: pad([0x06, 0x1f, 0x00, 0x00, 0x19, 0x38, 0x00, 0x00], 33),
+      parse: (f) => {
+        const o = f[0] === 0x06 && f[1] === 0x1f ? 1 : f[0] === 0x1f ? 0 : -1;
+        if (o < 0 || f[o + 1] !== 0x00 || f.length < o + 10) return null;
+        const level = f[o + 7];
+        const state = f[o + 8];
+        if (state === 2) return { capacity: 100, charging: false };
+        return level >= 1 && level <= 100 ? { capacity: level, charging: state === 1 } : null;
+      },
+    }],
+  },
+  // AJAZZ NearLink mice: the AJ159 NL P (dongle 6425, cable 6d25) and AJ159 NL (dongle 6426, cable 6d26,
+  // issue #345). Ids from AJAZZ's own driver config; frames from alfaisaldev's AJ159 NL P reader,
+  // measured on the mouse against AJAZZ's app. Output report 6 on 0xFFB2: 06 <class> <length> 00 00
+  // <type> <value>. Class 05 is the read-only info block the app reads at start: the reply's value
+  // starts at byte 6, with the product id at bytes 7-8 (zero while the mouse sleeps) and the level at 13.
+  // The mouse also pushes 06 fa 03 00 00 03 <level> <charge> every ~30 s (#345's scan: 32 = 50 %);
+  // charge 1 means charging, but only the mouse's cable says it truly. Other classes change settings:
+  // never sent. Not confirmed on hardware.
+  ...[[[0x6425, 0x6426], false], [[0x6d25, 0x6d26], true]].map(([productIds, wired]) => ({
+    name: wired ? 'AJAZZ AJ159 NearLink (cable)' : 'AJAZZ AJ159 NearLink',
+    family: 'AJAZZ AJ159 NearLink', kind: 'mouse', vendorId: 0x7768, productIds, wired,
+    channel: { usagePage: 0xffb2 },
+    steps: [{
+      request: pad([0x06, 0x05, 0x01, 0x00, 0x00, 0x00], 64),
+      parse: (f) => {
+        if (f.length >= 8 && f[0] === 0x06 && f[1] === 0xfa && f[2] === 0x03 && f[5] === 0x03) {
+          return f[6] >= 1 && f[6] <= 100 ? { capacity: f[6], charging: wired && f[7] === 1 } : null;
+        }
+        if (f.length < 14 || f[0] !== 0x06 || f[1] !== 0x05) return null;
+        if (f[7] === 0 && f[8] === 0) return null; // an empty block: the mouse sleeps, so it is "not answering"
+        return f[13] >= 1 && f[13] <= 100 ? { capacity: f[13] } : null;
+      },
+    }],
+  })),
   ...[[0x3434, 'Keychron Ultra-Link 8K', [0xd028]], [0x362d, 'SKN Ultra-Link 8K', [0xd028]],
     // VGN's "vgn-kc2" mice read the same b3 06 (its web driver; vendor driver decoded): cables and receivers.
     [0x391d, 'VGN (Keychron platform)', [0x103c, 0x103d, 0x1045, 0x1023, 0x1024, 0x1042, 0x1043, 0x1025, 0x1026, 0x1a35, 0x1a36, 0x1a3e, 0x1a20, 0x1a21, 0x1a3b, 0x1a3c, 0x1a22, 0x1a23]],

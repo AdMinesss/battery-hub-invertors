@@ -7,6 +7,9 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- BenQ ZOWIE DW mice (EC-DW, FK-DW, S-DW, U2-DW, ZA-DW) on their 4K receiver (04a5:800a, issue #339), and the EC-DW on its cable: level and charging, read with the one read-only message ZOWIE's own firmware update tool uses (decoded by another project, which tested it on an EC2-DW). The mouse gives only its voltage, so the level is worked out from it, using the mouse's own LED thresholds. Not confirmed on hardware yet.
+- AJAZZ AJ159 NL and AJ159 NL P on their NearLink dongles and cables (7768:6426, 6425, 6d26, 6d25; issue #345): level, asked with the read-only info request AJAZZ's own app sends at start (measured on an AJ159 NL P by another project), and taken from the level the mouse sends by itself every half minute. Not confirmed on hardware yet.
+- EWEADN DK87, DK68, DK75 and T75 keyboards on their 2.4 GHz receiver (056d:c077, issue #350): level and charging, asked as EWEADN's own web hub asks. Not confirmed on hardware yet.
 - Razer Mouse Dock Pro (1532:00a4, issue #336): the docked mouse's level and charging, asked through the dock as Razer's mice are. Its owner read it this way with a Basilisk V3 Pro (100 %, not charging); not confirmed in Battery Hub yet.
 - ASUS ROG Strix Impact II Wireless on its receiver (0b05:1949, issue #343): level and charging, read as G-Helper reads it. This mouse gives its level in quarters, so it shows 25, 50, 75 or 100 %. Not confirmed on hardware yet.
 

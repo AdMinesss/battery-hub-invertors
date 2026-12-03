@@ -141,18 +141,19 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | NZXT | Lift Elite Wireless |
 | Cooler Master | MM712, MM731 |
 | VAXEE | Wireless mice on their dongles |
+| BenQ ZOWIE | not confirmed yet: DW mice (EC-DW, FK-DW, S-DW, U2-DW, ZA-DW) on the 4K receiver, EC-DW on its cable |
 | Ninjutso | Sora V3 |
 | CROCIRIS | X7 |
 | DARKRIM | SHADOW |
 | Delux | M800 Pro |
 | NuPhy | WH80 on its cable; not confirmed yet: the WH80 dongle and Node series keyboards on the U1 dongle |
-| AJAZZ | AJ200 and AJ200P (NL AI) mice |
+| AJAZZ | AJ200 and AJ200P (NL AI) mice; not confirmed yet: AJ159 NL and AJ159 NL P (NearLink dongle and cable) |
 | HECATE | G5 Max headset (receiver and cable); not confirmed yet: the dock edition (base and cable) and the G5 MAX v2 |
 | ATK headsets | N9 PRO, N9 Ultra (first generation) |
 | GameSir | not confirmed yet: Nova Lite, Nova 2, Nova 2 Lite |
 | Redragon | M690 PRO (receiver), M901P-KS; M913 and other mice on Compx receivers |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
-| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle, AJAZZ AF82 (2.4G dongle); not confirmed yet: AJAZZ AK820 MAX, AULA F87 Pro V2C and AULA MINI60 HE (cable) |
+| AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle, AJAZZ AF82 (2.4G dongle); not confirmed yet: AJAZZ AK820 MAX, AULA F87 Pro V2C, AULA MINI60 HE (cable) and EWEADN DK87, DK68, DK75 and T75 (2.4G receiver 056d:c077) |
 | Lofree | Flow Lite84 |
 | GANSS | GS3075T (2.4G) |
 | Alienware | Pro Wireless Gaming Keyboard |
