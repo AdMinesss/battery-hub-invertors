@@ -12,6 +12,7 @@ const REPORT_ID = 0x00;
 const CLASS_MISC = 0x07;
 const CMD_BATTERY = 0x80;
 const CMD_CHARGING = 0x84;
+const STATUS_NEW = 0x00; // OpenRazer's RAZER_CMD_NEW: the request is there but not handled yet
 const STATUS_BUSY = 0x01;
 const STATUS_OK = 0x02;
 const STATUS_TIMEOUT = 0x04; // OpenRazer's RAZER_CMD_TIMEOUT: the receiver got no answer from the device
@@ -49,7 +50,7 @@ async function ask(path, dev, transactionId, commandId) {
     await sleep(ANSWER_WAIT_MS);
     const raw = await session.getFeatureReport(path, dev, REPORT_ID, REPORT_SIZE + 1);
     const report = raw.slice(1); // hidapi puts the report id first
-    if (report[0] === STATUS_BUSY) continue;
+    if (report[0] === STATUS_BUSY || report[0] === STATUS_NEW) continue;
     if (report[0] === STATUS_TIMEOUT && report[6] === CLASS_MISC && report[7] === commandId) throw new Error('device is not answering');
     const args = parseReply(report, commandId);
     if (args) return args;
@@ -69,25 +70,33 @@ async function readFrom(channel, transactionId) {
   return { capacity: Math.round((level[1] * 100) / 255), charging };
 }
 
-// The feature report lives on one collection, and which one differs by model.
+// How much an error says about the device: a channel that took the request and answered (or that
+// says the device is away) says more than one that couldn't take a feature report at all. Several
+// collections can't, so the last error alone hid what the mouse's own channel answered (#340 #359 #361).
+const weight = (e) => (NO_DEVICE.test(e.message) ? 3 : /^(device did not accept|timeout waiting)/.test(e.message) ? 2 : 1);
+const isMouse = (c) => c.usagePage === 0x01 && c.usage === 0x02;
+
+// The feature report lives on one collection, and which one differs by model: by interface, the
+// mouse collection first within one.
 async function readBattery(logicalDevice) {
   const found = entry(logicalDevice.productId);
   if (!found) throw new Error('unsupported device');
   const known = logicalDevice.channels.find((c) => c.path === working.get(logicalDevice.id));
-  const channels = known ? [known] : [...logicalDevice.channels].sort((a, b) => a.interface - b.interface);
-  let lastError = new Error('no command channel');
+  const channels = known ? [known] : [...logicalDevice.channels]
+    .sort((a, b) => (a.interface - b.interface) || (isMouse(b) - isMouse(a)));
+  let error = null;
   for (const channel of channels) {
     try {
       const reading = await readFrom(channel, found[1]);
       working.set(logicalDevice.id, channel.path);
       return reading;
     } catch (e) {
-      lastError = e;
+      if (!error || weight(e) > weight(error)) error = e;
       if (NO_DEVICE.test(e.message)) break; // the receiver answered: no other channel will do better
     }
   }
   working.delete(logicalDevice.id);
-  throw lastError;
+  throw error || new Error('no command channel');
 }
 
-module.exports = { id: 'razer', matches, readBattery, buildRequest, parseReply };
+module.exports = { id: 'razer', matches, readBattery, buildRequest, parseReply, ask };

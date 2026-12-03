@@ -33,6 +33,9 @@ module.exports = [
   [0x009c, 0x1f, "deathadder v2 x hyperspeed"],
   [0x009e, 0x1f, "viper mini se wired"],
   [0x009f, 0x1f, "viper mini se wireless"],
+  // Mouse Dock Pro (issue #336): the docked mouse answers through it, tid 0x1F on interface 0 (owner's
+  // hidapi probe with a Basilisk V3 Pro; openrazer PR #2817). Not confirmed in Battery Hub yet.
+  [0x00a4, 0x1f, "mouse dock pro"],
   [0x00a5, 0x1f, "viper v2 pro wired"],
   [0x00a6, 0x1f, "viper v2 pro wireless"],
   [0x00a7, 0x1f, "naga v2 pro wired"],

@@ -7,9 +7,11 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- Razer Mouse Dock Pro (1532:00a4, issue #336): the docked mouse's level and charging, asked through the dock as Razer's mice are. Its owner read it this way with a Basilisk V3 Pro (100 %, not charging); not confirmed in Battery Hub yet.
 - ASUS ROG Strix Impact II Wireless on its receiver (0b05:1949, issue #343): level and charging, read as G-Helper reads it. This mouse gives its level in quarters, so it shows 25, 50, 75 or 100 %. Not confirmed on hardware yet.
 
 ### Fixed
+- Razer mice on their dongles (issues #340, #359, #361): when no reading came back, the card showed "could not send feature report", the error of a part of the dongle that never takes the battery question, and hid what the mouse's own part answered. The most telling error is shown now, the mouse's part is asked first, and an answer that says "not handled yet" is waited out (as OpenRazer does) instead of counting as a refusal.
 - HyperX Cloud II Wireless on its newer HP dongle (03f0:018b, issue #87): it was never read, because its battery channel isn't where the older dongle has it. It now gets its own entry with the shorter messages this dongle uses (HyperHeadset reads it the same way). Not confirmed on hardware yet.
 - AJAZZ AK820 Pro on its 2.4 GHz dongle (0c45:fdfd; issues #314, #334): 2.0.11 showed 100 % while the keyboard's own screen showed 3 or 4 of its 5 bars. The answer it was read from is not the battery after all, so that reading is gone: the card says again that the keyboard gives no battery level over its dongle.
 - Wobkey Rainy75 and other keyboards on the Telink 2.4G dongle (320f:5088; issues #65, #363): the card said "mouse is not answering". It now says keyboard. The keyboard only answers for a moment after a key press (an owner checked this on real hardware), so it is asked once per read instead of twice, sending fewer messages to a dongle that also carries the typing. Once it has answered, its card keeps the last level while it sleeps.
