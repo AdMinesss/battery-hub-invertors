@@ -951,27 +951,19 @@ const DEVICES = [
     // at byte 32, writes 33 bytes and takes only an answer that starts 20 01 00, as Battery Hub 2.0.10 did.
     // On interface 3, the FF60 collection first. On the units seen so far the dongle answers 20 01 00 with
     // level 0, also to AJAZZ's own app (two owners' USB captures, Wireless-Device-Battery-Monitor #774 and
-    // #883), which then shows a bars icon, as the keyboard's own screen does (4 bars). The app's other
-    // request, 02 (the handshake its send routine makes first; sum 02 at byte 32), was answered in #774's
-    // capture with 02 00 00 40 30 00 00 45 0C 09 80 14 01 FF FF at full battery, 4 bars: byte 3's high
-    // nibble read as the bar count. So when 20 01 gives 0, 02 is asked and 1-4 bars are shown as
-    // 25, 50, 75 and 100 %. Only one capture, at 4 bars: not confirmed. With neither, the card
-    // says the dongle gives no level (#314, #333, #334) rather than that the keyboard doesn't answer.
+    // #883), which then shows a bars icon, as the keyboard's own screen does. 2.0.11 read byte 3 of the
+    // answer to the app's other request (02, its handshake) as 4 bars from one capture at full battery;
+    // two owners then saw 100 % while the keyboard showed 3 and 4 of its 5 bars (#314: Bluetooth said
+    // 60 %; #334), so that byte is not the level and the bars were dropped. The card says the dongle
+    // gives no level (#314, #333, #334) rather than that the keyboard doesn't answer.
     name: 'AJAZZ AK820 Pro (2.4G dongle)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfdfd],
     channel: [{ interface: 3, usagePage: 0xff60 }, { interface: 3 }],
     steps: [{
       request: [0,32,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33],
       parse(f) {
         if (f.length < 4 || f[0] !== 0x20 || f[1] !== 0x01 || f[2] !== 0x00) return null;
-        return f[3] === 0 ? { _noLevel: true } : { capacity: Math.min(f[3], 100) };
-      },
-    }, {
-      request: (reading) => (reading._noLevel ? pad([0x00, 0x02], 32).concat([0x02]) : null),
-      parse(f) {
-        if (f.length < 4 || f[0] !== 0x02 || f[1] !== 0x00 || f[2] !== 0x00) return null;
-        const bars = f[3] >> 4;
-        if ((f[3] & 0x0f) !== 0 || bars < 1 || bars > 4) throw new Error('keyboard gives no battery level over its 2.4 GHz dongle');
-        return { capacity: bars * 25 };
+        if (f[3] === 0) throw new Error('keyboard gives no battery level over its 2.4 GHz dongle');
+        return { capacity: Math.min(f[3], 100) };
       },
     }],
   },
