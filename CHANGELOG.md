@@ -7,6 +7,8 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- Weikav NUT75, NUT65 V2 and MOX65 on their 2.4G receiver (0c45:fef9, issue #364): level and charging, asked the way Weikav's own web driver asks them. Not confirmed on hardware yet.
+- NuPhy Node 75 and Node 100 on their cables (issue #291): level and charging, read like the WH80, as NuPhy IO lists them. Not confirmed on hardware yet.
 - G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) and its cable: level and charging, asked the way G-Wolves' own web driver asks this model. Not confirmed on hardware yet.
 - Turtle Beach Burst II Air on its receiver (10f5:5004, issue #366) and its cable: level and charging, read the way Turtle Beach's own Swarm II software reads them (worked out of that software by another project, which read the level on a real mouse). Not confirmed in Battery Hub yet.
 - BenQ ZOWIE DW mice (EC-DW, FK-DW, S-DW, U2-DW, ZA-DW) on their 4K receiver (04a5:800a, issue #339), and the EC-DW on its cable: level and charging, read with the one read-only message ZOWIE's own firmware update tool uses (decoded by another project, which tested it on an EC2-DW). The mouse gives only its voltage, so the level is worked out from it, using the mouse's own LED thresholds. Not confirmed on hardware yet.

@@ -20,6 +20,18 @@ const evisionPower = (rid) => ({
 // report 0, AA <cmd> <length> <addr lo> <addr hi> 00 <last packet> 00, zero-padded to the report.
 const ajazzInfoRequest = (addr, last) => [0x00, 0xaa, 0x10, 0x18, addr & 0xff, addr >> 8, 0x00, last ? 1 : 0, 0x00];
 const STATUS_REQUEST = [0x00, 0xb0];
+
+// AJAZZ's GET_DEVICE_INFO on SONiX 2.4G receivers (ajazz.driveall.cn and its sister driver sites): the first
+// 24-byte packet holds the level at info[17] (byte 25) and charging at info[18] (byte 26).
+const SONIX_INFO_STEPS = [
+  {
+    request: ajazzInfoRequest(0, false),
+    parse: (f) => (f.length > 26 && f[0] === 0x55 && f[1] === 0x10 && f[3] === 0 && f[4] === 0 && f[25] >= 1 && f[25] <= 100
+      ? { capacity: f[25], charging: f[26] === 1 } : null),
+  },
+  // the second packet, as AJAZZ's driver asks for it too; nothing in it is needed
+  { request: ajazzInfoRequest(24, true), parse: (f) => (f[0] === 0x55 && f[1] === 0x10 && f[3] === 24 ? {} : null) },
+];
 const clampPercent = (v) => Math.min(100, Math.max(0, v));
 
 // AJAZZ's newer web driver (ajazz.mkbms.cn, which AJAZZ's site links for the AF82): GET device info
@@ -1052,15 +1064,17 @@ const DEVICES = [
     // hardware.
     name: 'AJAZZ AK820 MAX, AULA F87 Pro (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfefc],
     channel: { usagePage: 0xff80, usage: 0x01 },
-    steps: [
-      {
-        request: ajazzInfoRequest(0, false),
-        parse: (f) => (f.length > 26 && f[0] === 0x55 && f[1] === 0x10 && f[3] === 0 && f[4] === 0 && f[25] >= 1 && f[25] <= 100
-          ? { capacity: f[25], charging: f[26] === 1 } : null),
-      },
-      // the second packet, as AJAZZ's driver asks for it too; nothing in it is needed
-      { request: ajazzInfoRequest(24, true), parse: (f) => (f[0] === 0x55 && f[1] === 0x10 && f[3] === 24 ? {} : null) },
-    ],
+    steps: SONIX_INFO_STEPS,
+  },
+  {
+    // Weikav NUT75, NUT65 V2 and MOX65 on the SONiX receiver 0c45:fef9 (issue #364): Weikav's own web
+    // driver (weikav.driveall.cn, layout-classic bundle, read 2026-12-04) lists fef9 for these three and
+    // reads them with the same GET_DEVICE_INFO (batteryLevel info[17], chargeStatus info[18]). It opens
+    // any of the pages FF68, FF80, FF60, FF00, FF01, FF1B; #364's receiver has FF60, where its scan caught
+    // the 55 FC 04 "2.4G disconnected" notice. Not confirmed on hardware.
+    name: 'Weikav NUT75, NUT65 V2, MOX65 (SONiX 2.4G receiver)', kind: 'keyboard', vendorId: 0x0c45, productIds: [0xfef9],
+    channel: [{ usagePage: 0xff80, usage: 0x01 }, { usagePage: 0xff60 }],
+    steps: SONIX_INFO_STEPS,
   },
   {
     // NuPhy keyboards as NuPhy IO reads them (its web app, drive.nuphy.io, re-checked 2026-12-01), on the
@@ -1071,7 +1085,10 @@ const DEVICES = [
     // (mode 0) is read, as TaskbarVitals nuphy.cpp does (checked on a WH80 on its cable 19f5:a011). NuPhy IO
     // drives the WH80's dongle 8f01 as the keyboard itself (issue #300); the Node series' U1 dongle 2620
     // (#291) it opens only to update its firmware, so that one may never answer. Dongles not yet confirmed.
-    name: 'NuPhy keyboards (NuPhy IO)', kind: 'keyboard', vendorId: 0x19f5, productIds: [0xa011, 0x8f01, 0x2620],
+    // The Node 75 and Node 100 on their cables (1030-103c, every layout NuPhy IO lists, read 2026-12-04;
+    // issue #291) are keyboards to NuPhy IO, read the same way. Not yet confirmed.
+    name: 'NuPhy keyboards (NuPhy IO)', kind: 'keyboard', vendorId: 0x19f5,
+    productIds: [0xa011, 0x8f01, 0x2620, 0x1030, 0x1031, 0x1032, 0x1033, 0x1034, 0x1035, 0x1036, 0x1037, 0x1038, 0x103a, 0x103b, 0x103c],
     channel: { usagePage: 0x01, usage: null },
     steps: [
       {

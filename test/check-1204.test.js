@@ -80,3 +80,22 @@ test('G-Wolves VUK 33e4:3917 (#375): feature report 0, 00 02 8F 01, reply A1 02 
   assert.equal(cable.wired, true);
   assert.equal(cable.steps[0].request[4], 0x00);
 });
+
+test('Weikav NUT75 on 0c45:fef9 (#364): AJAZZ GET_DEVICE_INFO on FF60, level byte 25', () => {
+  const { find } = require('../src/main/hid/drivers/table');
+  const dev = { vendorId: 0x0c45, productId: 0xfef9, channels: [
+    { path: 'a', usagePage: 0xff70, usage: 0x71 }, { path: 'b', usagePage: 0xff60, usage: 0x61 }] };
+  const e = find(dev);
+  assert.match(e.name, /NUT75/);
+  assert.deepEqual(require('../src/main/hid/drivers/tabled').channelsFor(dev, e).map((c) => c.path), ['b']);
+  const reply = new Array(33).fill(0); reply[0] = 0x55; reply[1] = 0x10; reply[25] = 62; reply[26] = 1;
+  assert.deepEqual(e.steps[0].parse(reply), { capacity: 62, charging: true });
+  assert.equal(find({ ...dev, productId: 0xfefc }).steps, e.steps, 'one protocol for both receivers');
+});
+
+test('NuPhy Node 75 / Node 100 on their cables (#291) are read like the WH80', () => {
+  const { find } = require('../src/main/hid/drivers/table');
+  for (const pid of [0x1036, 0x1037, 0x1030]) {
+    assert.equal(find({ vendorId: 0x19f5, productId: pid, channels: [{ path: 'a', usagePage: 1, usage: null }] }).name, 'NuPhy keyboards (NuPhy IO)');
+  }
+});
