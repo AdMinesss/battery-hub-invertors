@@ -39,13 +39,15 @@ async function raster(win, src, size) {
 
 // Horizontal battery glyph used for the system-tray icons: white shell + terminal, an
 // inner fill bar sized to capacity and coloured by state, a bolt overlay when charging.
-const trayDrawScript = (size, fill, color, charging, offline) => `
+// ink: the shell's colour, white for a dark taskbar and near-black for a light one (issue #377).
+const INK = { dark: ['#ffffff', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0.22)'], light: ['#202020', 'rgba(32,32,32,0.55)', 'rgba(32,32,32,0.22)'] };
+const trayDrawScript = (size, fill, color, charging, offline, ink = INK.dark) => `
 (() => {
   const s = ${size};
   const c = document.createElement('canvas'); c.width = s; c.height = s;
   const x = c.getContext('2d');
   x.clearRect(0, 0, s, s);
-  const shell = ${offline ? "'rgba(255,255,255,0.55)'" : "'#ffffff'"};
+  const shell = ${JSON.stringify(offline ? ink[1] : ink[0])};
   const bx = s * 0.09, by = s * 0.28, bw = s * 0.74, bh = s * 0.44;
   const rad = s * 0.09;
   const round = (px, py, pw, ph, r) => {
@@ -81,7 +83,7 @@ const trayDrawScript = (size, fill, color, charging, offline) => `
   x.moveTo(p[0][0]*bs, p[0][1]*bs);
   for (let i = 1; i < p.length; i++) x.lineTo(p[i][0]*bs, p[i][1]*bs);
   x.closePath();
-  x.fillStyle = '#ffffff';
+  x.fillStyle = ${JSON.stringify(ink[0])};
   x.strokeStyle = ${JSON.stringify(color)}; x.lineWidth = s * 0.05; x.lineJoin = 'round';
   x.stroke(); x.fill();
   x.restore();` : ''}
@@ -91,9 +93,9 @@ const trayDrawScript = (size, fill, color, charging, offline) => `
 
 // A simple device picture drawn on a 32-unit grid with a level bar under it, in the same colours,
 // and a bolt in the corner while charging. Plain strokes and fills, so it stays sharp at 16px.
-const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging, offline) {
+const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging, offline, inks) {
   const u = s / 32;
-  const ink = offline ? 'rgba(255,255,255,0.55)' : '#ffffff';
+  const ink = offline ? inks[1] : inks[0];
   x.save(); x.scale(u, u);
   x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 2.5; x.lineCap = 'round'; x.lineJoin = 'round';
   const rr = (a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
@@ -134,7 +136,7 @@ const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging,
     line(16, 19, 16, 22);
   }
   // the level bar
-  rr(3, 25, 26, 6, 3); x.fillStyle = 'rgba(255,255,255,0.22)'; x.fill();
+  rr(3, 25, 26, 6, 3); x.fillStyle = inks[2]; x.fill();
   if (!offline) { rr(3, 25, Math.max(6, 26 * Math.min(1, fill / 100)), 6, 3); x.fillStyle = color; x.fill(); }
   if (charging) {
     x.beginPath();
@@ -143,11 +145,11 @@ const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging,
   }
   x.restore();
 }`;
-const trayKindScript = (size, kind, fill, color, charging, offline) => `
+const trayKindScript = (size, kind, fill, color, charging, offline, ink = INK.dark) => `
 (() => {
   ${DRAW_TRAY_KIND}
   const c = document.createElement('canvas'); c.width = ${size}; c.height = ${size};
-  drawTrayKind(c.getContext('2d'), ${size}, ${JSON.stringify(kind)}, ${fill}, ${JSON.stringify(color)}, ${charging}, ${offline});
+  drawTrayKind(c.getContext('2d'), ${size}, ${JSON.stringify(kind)}, ${fill}, ${JSON.stringify(color)}, ${charging}, ${offline}, ${JSON.stringify(ink)});
   return c.toDataURL('image/png');
 })()
 `;
@@ -205,16 +207,20 @@ app.whenReady().then(async () => {
   for (let p = 0; p <= 100; p += 5) variants.push({ file: `tray-${p}.png`, fill: p, color: trayColor(p), charging: false, offline: false });
   variants.push({ file: 'tray-charging.png', fill: 100, color: '#34c759', charging: true, offline: false });
   variants.push({ file: 'tray-offline.png', fill: 0, color: '#8e8e93', charging: false, offline: true });
-  for (const v of variants) {
-    const dataUrl = await win.webContents.executeJavaScript(trayDrawScript(32, v.fill, v.color, v.charging, v.offline));
-    fs.writeFileSync(path.join(TRAY_DIR, v.file), Buffer.from(dataUrl.split(',')[1], 'base64'));
-  }
-  // The same states with the device's type beside an upright battery (issues #213, #236), so
-  // several per-device icons can be told apart: tray-mouse-55.png, tray-headset-charging.png, ...
-  for (const kind of TRAY_KINDS) {
+  // assets/tray for a dark taskbar, assets/tray-light (dark ink) for a light one (issue #377).
+  for (const [dir, ink] of [[TRAY_DIR, INK.dark], [path.join(ASSETS, 'tray-light'), INK.light]]) {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     for (const v of variants) {
-      const dataUrl = await win.webContents.executeJavaScript(trayKindScript(32, kind, v.fill, v.color, v.charging, v.offline));
-      fs.writeFileSync(path.join(TRAY_DIR, v.file.replace(/^tray-/, `tray-${kind}-`)), Buffer.from(dataUrl.split(',')[1], 'base64'));
+      const dataUrl = await win.webContents.executeJavaScript(trayDrawScript(32, v.fill, v.color, v.charging, v.offline, ink));
+      fs.writeFileSync(path.join(dir, v.file), Buffer.from(dataUrl.split(',')[1], 'base64'));
+    }
+    // The same states with the device's type beside an upright battery (issues #213, #236), so
+    // several per-device icons can be told apart: tray-mouse-55.png, tray-headset-charging.png, ...
+    for (const kind of TRAY_KINDS) {
+      for (const v of variants) {
+        const dataUrl = await win.webContents.executeJavaScript(trayKindScript(32, kind, v.fill, v.color, v.charging, v.offline, ink));
+        fs.writeFileSync(path.join(dir, v.file.replace(/^tray-/, `tray-${kind}-`)), Buffer.from(dataUrl.split(',')[1], 'base64'));
+      }
     }
   }
 

@@ -259,6 +259,7 @@ app.whenReady().then(() => {
   tray.setShowType(store.getSetting('trayShowType'));
   tray.setSortMode(store.getSetting('sortMode'));
   tray.setMode(store.getSetting('trayMode'));
+  tray.watchTaskbarTheme(nativeTheme);
   // The installer opens the window whatever the startup setting. Started hidden, there is no window
   // until it is opened from the tray.
   // Without tray icons a hidden start would leave the app running with nothing to open it from.

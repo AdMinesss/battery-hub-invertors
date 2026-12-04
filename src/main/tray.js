@@ -1,5 +1,6 @@
 const { Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
+const { execFile } = require('child_process');
 const { moodFor } = require('./mood');
 const { tr } = require('./lang');
 const { TRAY_KINDS, deviceIconName } = require('../renderer/icons');
@@ -17,6 +18,10 @@ const { urgencyCompare } = require('../renderer/estimate');
 // Windows' shell COM layer (combase.dll). Here we just load the matching file for a Tray.
 
 const TRAY_DIR = path.join(__dirname, '..', '..', 'assets', 'tray');
+// The same battery and device pictures drawn in dark ink, for a light taskbar (issue #377). The
+// faces (mood-*.png) are coloured and read on both, so they stay in TRAY_DIR.
+const TRAY_LIGHT_DIR = path.join(__dirname, '..', '..', 'assets', 'tray-light');
+let lightTaskbar = false;
 
 let handlers = { open: () => {}, quit: () => {}, flyout: () => {} };
 let mode = 'perDevice';
@@ -53,13 +58,40 @@ function kindOf(info) {
 }
 
 function imageFor(fill, charging, offline, kind = null) {
-  const file = imageFile(fill, charging, offline, kind);
+  const name = imageFile(fill, charging, offline, kind);
+  const file = lightTaskbar ? `light/${name}` : name; // the key: a change of taskbar repaints every icon
   let img = imageCache.get(file);
   if (!img) {
-    img = nativeImage.createFromPath(path.join(TRAY_DIR, file));
+    img = nativeImage.createFromPath(path.join(lightTaskbar ? TRAY_LIGHT_DIR : TRAY_DIR, name));
     imageCache.set(file, img);
   }
   return { img, file };
+}
+
+// Windows keeps the taskbar's own light/dark choice apart from the apps' one: "Choose your default
+// Windows mode" sets SystemUsesLightTheme, which Electron's nativeTheme doesn't follow.
+const PERSONALIZE = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`;
+const parseLightTaskbar = (out) => {
+  const m = /SystemUsesLightTheme\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(String(out || ''));
+  return !!m && parseInt(m[1], 16) === 1;
+};
+function checkTaskbarTheme() {
+  if (process.platform !== 'win32') return;
+  execFile('reg', ['query', PERSONALIZE, '/v', 'SystemUsesLightTheme'], { windowsHide: true, timeout: 5000 }, (err, out) => {
+    if (err) return; // the value is missing on old Windows versions: a dark taskbar
+    const light = parseLightTaskbar(out);
+    if (light === lightTaskbar) return;
+    lightTaskbar = light;
+    render();
+  });
+}
+let themeTimer = null;
+// Checked now, whenever Windows says the theme changed, and once a minute (a taskbar-only change
+// may not reach nativeTheme).
+function watchTaskbarTheme(nativeTheme) {
+  checkTaskbarTheme();
+  if (nativeTheme) nativeTheme.on('updated', checkTaskbarTheme);
+  if (!themeTimer) { themeTimer = setInterval(checkTaskbarTheme, 60 * 1000); themeTimer.unref?.(); }
 }
 
 // The face shown in 'list' mode, where one icon stands for every device.
@@ -277,4 +309,4 @@ function destroyAll() {
 // Every device, in the cards' order (the flyout lists them all, connected or not).
 const list = () => ordered().map(([, info]) => info);
 
-module.exports = { setHandlers, setMode, setShowType, setSortMode, setOrders, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list };
+module.exports = { setHandlers, setMode, setShowType, setSortMode, setOrders, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list, watchTaskbarTheme, parseLightTaskbar, imageFile };
