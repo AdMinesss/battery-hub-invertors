@@ -34,6 +34,25 @@ const SONIX_INFO_STEPS = [
 ];
 const clampPercent = (v) => Math.min(100, Math.max(0, v));
 
+// MCHOSE's "MC" headset protocol (V9 Pro 2, R9), as its M HUB web driver (buildMCFrame,
+// createReadBatteryCommand, parseBatteryResponse) and fuyue521/Wireless-Device-Battery-Monitor-CN
+// (tested on a V9 Pro 2) send it (issue #229):
+//   55 AA 01 00 01 00 01 0B         read battery: start, version, flags, length, type 00 01, 0x0B
+//   55 AA 01 .. .. 00 01 0B <on> <level>   <on> 0 = asleep; level bit 7 = charging
+// The headset also pushes 55 AA .. 00 04 22 <on> <level>. A frame with the check flag set carries an
+// XOR byte after the body, which the parse doesn't need.
+const MC_HEADSET_BATTERY = {
+  request: pad([0x55, 0xaa, 0x01, 0x00, 0x01, 0x00, 0x01, 0x0b, 0x00], 64),
+  parse(f) {
+    if (f.length < 10 || f[0] !== 0x55 || f[1] !== 0xaa || f[5] !== 0x00) return null;
+    const reply = f[6] === 0x01 && f[7] === 0x0b;
+    const pushed = f[6] === 0x04 && f[7] === 0x22;
+    if (!reply && !pushed) return null;
+    if (f[8] === 0) return OFFLINE;
+    return { capacity: clampPercent(f[9] & 0x7f), charging: !!(f[9] & 0x80) };
+  },
+};
+
 // AJAZZ's newer web driver (ajazz.mkbms.cn, which AJAZZ's site links for the AF82): GET device info
 // 55 AA 80 as an output report with the collection's own report id, answered 55 <AA on USB, else
 // 2.4G> 80 20 <flags> <percent> <mode> ..: flags bit 7 plugged in, with bit 6 full (shown as 100),
@@ -741,23 +760,19 @@ const DEVICES = [
     }],
   },
   {
-    // MCHOSE's "MC" headset protocol, as its M HUB web driver (buildMCFrame, createReadBatteryCommand)
-    // and fuyue521/Wireless-Device-Battery-Monitor-CN (tested on a V9 Pro 2) send it (issue #229):
-    //   55 AA 01 00 01 00 01 0B         read battery: start, version, flags, length, type 00 01, 0x0B
-    //   55 AA 01 .. .. 00 01 0B <on> <level>   <on> 0 = asleep; level bit 7 = charging
+    // MCHOSE's "MC" headset protocol (MC_HEADSET_BATTERY above; issue #229).
     name: 'MCHOSE V9 Pro 2', kind: 'headset', vendorId: 0x3837, productIds: [0x6011],
     channel: { usagePage: 0xff07, usage: 0x0222 },
-    steps: [{
-      request: pad([0x55, 0xaa, 0x01, 0x00, 0x01, 0x00, 0x01, 0x0b, 0x00], 64),
-      parse(f) {
-        if (f.length < 10 || f[0] !== 0x55 || f[1] !== 0xaa || f[5] !== 0x00) return null;
-        const reply = f[6] === 0x01 && f[7] === 0x0b;
-        const pushed = f[6] === 0x04 && f[7] === 0x22;
-        if (!reply && !pushed) return null;
-        if (f[8] === 0) return OFFLINE;
-        return { capacity: clampPercent(f[9] & 0x7f), charging: !!(f[9] & 0x80) };
-      },
-    }],
+    steps: [MC_HEADSET_BATTERY],
+  },
+  {
+    // MCHOSE R9 (3837:6013, issue #386): M HUB lists it next to the V9 Pro 2 as an MC-protocol
+    // headset (MC_HEADSET_MODEL_KEYS, report 0x55, READ_BATTERY 0x0B, battery push 04 22). Its owner's
+    // scan has both: 01 0B 01 4B and 04 22 01 4B (75 %, the headset at about 80 %), and 04 22 00 FF
+    // while asleep.
+    name: 'MCHOSE R9', kind: 'headset', vendorId: 0x3837, productIds: [0x6013],
+    channel: { usagePage: 0xff07, usage: 0x0222 },
+    steps: [MC_HEADSET_BATTERY],
   },
   {
     // HeadsetControl logitech_astro_a50_gen4 (issue #35): one reply per request, 02 STATUS LEN

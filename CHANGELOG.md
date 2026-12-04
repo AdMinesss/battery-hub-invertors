@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- MCHOSE R9 headset (3837:6013, issue #386): level and charging, asked the way MCHOSE's own M HUB asks it (the same messages as the V9 Pro 2). Its owner's scan already holds those answers: 75 % with the headset at about 80 %. Not confirmed in Battery Hub yet.
 - AJAZZ AJ179 V2 on its 2.4G receiver (249a:5c2f; issues #105, #112, #351): level and charging. Thanks @thumb2086 (PR #353), who worked it out and checked it on a real mouse.
 - Weikav NUT75, NUT65 V2 and MOX65 on their 2.4G receiver (0c45:fef9, issue #364): level and charging, asked the way Weikav's own web driver asks them. Not confirmed on hardware yet.
 - NuPhy Node 75 and Node 100 on their cables (issue #291): level and charging, read like the WH80, as NuPhy IO lists them. Not confirmed on hardware yet.
