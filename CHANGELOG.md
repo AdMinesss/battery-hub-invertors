@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- AJAZZ AJ179 V2 on its 2.4G receiver (249a:5c2f; issues #105, #112, #351): level and charging. Thanks @thumb2086 (PR #353), who worked it out and checked it on a real mouse.
 - Weikav NUT75, NUT65 V2 and MOX65 on their 2.4G receiver (0c45:fef9, issue #364): level and charging, asked the way Weikav's own web driver asks them. Not confirmed on hardware yet.
 - NuPhy Node 75 and Node 100 on their cables (issue #291): level and charging, read like the WH80, as NuPhy IO lists them. Not confirmed on hardware yet.
 - G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) and its cable: level and charging, asked the way G-Wolves' own web driver asks this model. Not confirmed on hardware yet.
