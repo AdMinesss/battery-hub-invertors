@@ -141,6 +141,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | NZXT | Lift Elite Wireless |
 | Cooler Master | MM712, MM731 |
 | VAXEE | Wireless mice on their dongles |
+| Turtle Beach | not confirmed yet: Burst II Air (receiver and cable) |
 | BenQ ZOWIE | not confirmed yet: DW mice (EC-DW, FK-DW, S-DW, U2-DW, ZA-DW) on the 4K receiver, EC-DW on its cable |
 | Ninjutso | Sora V3 |
 | CROCIRIS | X7 |
