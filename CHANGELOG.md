@@ -18,6 +18,7 @@ All notable changes to this project are documented here. Versions follow
 - The EPOS BTD 800 dongle (1395:0382, issue #324) is confirmed: its owner reports it works.
 
 ### Fixed
+- Bluetooth keyboards and mice whose name doesn't say what they are (issue #378, a HATOR Rockfall 3 TKL listed as "Rockfall 3 WL") got the plug icon. Battery Hub now asks Windows what it made of the device: a keyboard or a mouse, and picks the icon from that. A card added earlier gets it on its next reading; an icon picked by hand still wins.
 - Tray icons on a light taskbar (issue #377): the battery and device pictures were white, so they nearly vanished. With Windows' mode set to Light, they're now drawn in dark ink. Battery Hub follows the taskbar's own setting, which can differ from the apps' one.
 - Razer mice on their dongles (issues #340, #359, #361): when no reading came back, the card showed "could not send feature report", the error of a part of the dongle that never takes the battery question, and hid what the mouse's own part answered. The most telling error is shown now, the mouse's part is asked first, and an answer that says "not handled yet" is waited out (as OpenRazer does) instead of counting as a refusal.
 - HyperX Cloud II Wireless on its newer HP dongle (03f0:018b, issue #87): it was never read, because its battery channel isn't where the older dongle has it. It now gets its own entry with the shorter messages this dongle uses (HyperHeadset reads it the same way). Not confirmed on hardware yet.

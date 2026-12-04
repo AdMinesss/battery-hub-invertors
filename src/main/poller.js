@@ -449,6 +449,13 @@ async function pollAllDevices(onUpdate, only = null) {
       if (system.isSystemId(route.id)) {
         if (systemScan) await systemScan;
         attempt = readWindowsRoute(route);
+        // A card added before Windows' device type was read gets it now (issue #378); a type the
+        // owner picked by hand (customIcon) still wins in the icon.
+        const found = system.get(route.id);
+        if (attempt.status === 'ok' && found && found.type && !cfg.deviceType) {
+          store.upsertDevice(id, { deviceType: found.type });
+          cfg.deviceType = found.type;
+        }
       } else {
         const driver = driverById(route.driverId);
         const target = { ...cfg, ...route, profile: route.profile };

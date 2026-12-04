@@ -28,3 +28,12 @@ test('every battery and device picture has a dark-ink twin for a light taskbar',
   for (const f of glyphs) assert.ok(fs.existsSync(path.join(light, f)), f);
   assert.ok(fs.existsSync(path.join(light, tray.imageFile(55, false, false, 'mouse'))));
 });
+
+test('a Bluetooth device keeps the type Windows gives it (#378)', () => {
+  const system = require('../src/main/system-batteries');
+  const [d] = system.parseScan('[{"id":"bt:BTHLE-DEV_F01C8A5CEAC2","name":"Rockfall 3 WL","kind":"bluetooth","capacity":80,"connected":true,"type":"keyboard"}]');
+  assert.equal(d.type, 'keyboard');
+  const { deviceIconName } = require('../src/renderer/icons');
+  assert.equal(deviceIconName({ product: d.name, deviceType: d.type }), 'keyboard');
+  assert.equal(deviceIconName({ product: d.name }), 'plug', 'the name alone says nothing');
+});

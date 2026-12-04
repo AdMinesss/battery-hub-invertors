@@ -24,6 +24,9 @@ static class Program
     static readonly PropertyKey BATTERY = Key("104EA319-6EE2-4701-BD47-8DDBF425BBE5", 2);
     static readonly PropertyKey CONNECTED = Key("83DA6326-97A6-4088-9453-A1923F573B29", 15);
     static readonly PropertyKey NAME = Key("b725f130-47ef-101a-a5f1-02608c9eebac", 10);
+    static readonly PropertyKey CONTAINER = Key("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c", 2); // DEVPKEY_Device_ContainerId
+    const string KEYBOARD_CLASS = "{4d36e96b-e325-11ce-bfc1-08002be10318}";
+    const string MOUSE_CLASS = "{4d36e96f-e325-11ce-bfc1-08002be10318}";
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_ID_List_SizeW(out int length, string filter, uint flags);
@@ -61,8 +64,47 @@ static class Program
 
     static string Text(byte[] value) { return value == null ? null : Encoding.Unicode.GetString(value).TrimEnd('\0'); }
 
+    // What Windows made of each physical device (one container id per device): its keyboard and
+    // mouse parts (sound endpoints are left out: a speaker has them as much as a headset). A Bluetooth device's name often doesn't say what it is (issue #378:
+    // "Rockfall 3 WL" is a keyboard), but the devices Windows made for it do.
+    static void AddClass(Dictionary<Guid, int> kinds, string classGuid, int bit)
+    {
+        foreach (string id in Ids(classGuid))
+        {
+            uint node;
+            if (CM_Locate_DevNodeW(out node, id, 0) != 0) continue;
+            byte[] container = Read(node, CONTAINER);
+            if (container == null || container.Length != 16) continue;
+            Guid g = new Guid(container);
+            int have;
+            kinds.TryGetValue(g, out have);
+            kinds[g] = have | bit;
+        }
+    }
+
+    static Dictionary<Guid, int> ContainerKinds()
+    {
+        var kinds = new Dictionary<Guid, int>();
+        try { AddClass(kinds, KEYBOARD_CLASS, 1); AddClass(kinds, MOUSE_CLASS, 2); }
+        catch (Exception) { }
+        return kinds;
+    }
+
+    // Only a clear answer: a gaming mouse often has a keyboard part too, so both together say nothing.
+    static string TypeOf(uint node, Dictionary<Guid, int> kinds)
+    {
+        byte[] container = Read(node, CONTAINER);
+        if (container == null || container.Length != 16) return null;
+        int k;
+        if (!kinds.TryGetValue(new Guid(container), out k)) return null;
+        if (k == 1) return "keyboard";
+        if (k == 2) return "mouse";
+        return null;
+    }
+
     static void Bluetooth(List<string> found)
     {
+        var kinds = ContainerKinds();
         // Classic Bluetooth device nodes (BTHENUM\DEV_<mac>\...), by address: their name and link state.
         var devices = new Dictionary<string, uint>();
         foreach (string id in Ids(BLUETOOTH_CLASS))
@@ -75,7 +117,7 @@ static class Program
             if (battery == null || battery.Length < 1) continue;
             byte[] connected = Read(node, CONNECTED);
             string label = Text(Read(node, NAME)) ?? "Bluetooth device";
-            found.Add(Entry("bt:" + id, label, "bluetooth", battery[0], connected == null || connected[0] != 0));
+            found.Add(Entry("bt:" + id, label, "bluetooth", battery[0], connected == null || connected[0] != 0, TypeOf(node, kinds)));
         }
         // Classic headsets: Windows keeps the battery on the Hands-Free service node (System class),
         // whose own link state reads false. Name and link state come from the device node instead.
@@ -92,7 +134,7 @@ static class Program
             if (Read(device, BATTERY) != null) continue; // already listed from the device node
             byte[] connected = Read(device, CONNECTED);
             string label = Text(Read(device, NAME)) ?? Text(Read(node, NAME)) ?? "Bluetooth headset";
-            found.Add(Entry("bt:" + id, label, "bluetooth", battery[0], connected == null || connected[0] != 0));
+            found.Add(Entry("bt:" + id, label, "bluetooth", battery[0], connected == null || connected[0] != 0, TypeOf(device, kinds)));
         }
     }
 
@@ -113,10 +155,11 @@ static class Program
         catch (EntryPointNotFoundException) { }
     }
 
-    static string Entry(string id, string name, string kind, int capacity, bool connected)
+    static string Entry(string id, string name, string kind, int capacity, bool connected, string type = null)
     {
         return "{\"id\":" + Quote(id) + ",\"name\":" + Quote(name) + ",\"kind\":" + Quote(kind) +
-            ",\"capacity\":" + capacity + ",\"connected\":" + (connected ? "true" : "false") + "}";
+            ",\"capacity\":" + capacity + ",\"connected\":" + (connected ? "true" : "false") +
+            (type == null ? "" : ",\"type\":" + Quote(type)) + "}";
     }
 
     static string Quote(string s)
