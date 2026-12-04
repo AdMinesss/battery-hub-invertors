@@ -1771,6 +1771,24 @@ const DEVICES = [
     channel: { usagePage: 0xff01 },
     steps: [ninjutsoStep(0x12, (v) => (v >= 1 && v <= 100 ? { capacity: v } : null)), ninjutsoStep(0x11, (v) => ({ charging: v === 1 }))],
   },
+  // G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) and its cable (3908). G-Wolves' web driver
+  // (mouse.xyz) marks the VUK "old protocol"; its getOldBattery (read in a copy of that driver's code):
+  // feature report 0 of 64 bytes, 00 02 8F <1 on the receiver, 0 on the cable>, then the reply
+  // A1 02 8F .. <charging> <level> (with or without a byte before it). The collection is the one with the
+  // 64-byte feature report (0xFFFF here). Not confirmed on hardware.
+  ...[[[0x3917], 1, false], [[0x3908], 0, true]].map(([productIds, link, wired]) => ({
+    name: wired ? 'G-Wolves VUK (cable)' : 'G-Wolves VUK', family: 'G-Wolves VUK', kind: 'mouse', vendorId: 0x33e4, productIds, wired,
+    channel: { usagePage: 0xffff },
+    steps: [{
+      via: 'feature', request: pad([0x00, 0x00, 0x02, 0x8f, link], 65), reportId: 0x00, length: 65, wait: 50, tries: 4,
+      parse: (f) => {
+        const i = [0, 1, 2].find((o) => f[o] === 0xa1 && f[o + 1] === 0x02 && f[o + 2] === 0x8f);
+        if (i === undefined || f.length < i + 6) return null;
+        const level = f[i + 5];
+        return level >= 1 && level <= 100 ? { capacity: level, charging: f[i + 4] === 1 } : null;
+      },
+    }],
+  })),
   {
     // Delux M800 Pro / Kmart wireless mouse receiver and cable (fuyue521 misc_mice.cpp; OpenMouse's kmart,
     // confirmed on 5b2f): feature report 0C 01 20 00 <sequence> (the sequence must change), level at 18,

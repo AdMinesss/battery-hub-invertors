@@ -62,3 +62,21 @@ test('Burst II Air: a busy answer is "not answering", and 81 is still sent', asy
     assert.equal(sent[sent.length - 1][2], 0x81);
   }, { failChunk: true });
 });
+
+test('G-Wolves VUK 33e4:3917 (#375): feature report 0, 00 02 8F 01, reply A1 02 8F .. charging level', () => {
+  const { find } = require('../src/main/hid/drivers/table');
+  const dev = { vendorId: 0x33e4, productId: 0x3917, channels: [
+    { path: 'a', usagePage: 0xffff, usage: 1 }, { path: 'b', usagePage: 0xffa0, usage: 1 }] };
+  const e = find(dev);
+  assert.equal(e.name, 'G-Wolves VUK');
+  assert.equal(detectDriver(dev).id, 'tabled');
+  const s = e.steps[0];
+  assert.equal(s.request.length, 65);
+  assert.deepEqual(s.request.slice(0, 5), [0x00, 0x00, 0x02, 0x8f, 0x01]);
+  assert.deepEqual(s.parse([0x00, 0xa1, 0x02, 0x8f, 0x00, 0x00, 0x4b, ...new Array(58).fill(0)]), { capacity: 75, charging: false });
+  assert.deepEqual(s.parse([0xa1, 0x02, 0x8f, 0x00, 0x01, 0x40, 0]), { capacity: 64, charging: true });
+  assert.equal(s.parse([0x00, 0x00, 0x02, 0x8f, 0x01, 0, 0]), null, 'our own request echoed back');
+  const cable = find({ ...dev, productId: 0x3908 });
+  assert.equal(cable.wired, true);
+  assert.equal(cable.steps[0].request[4], 0x00);
+});
