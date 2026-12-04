@@ -105,6 +105,7 @@ Veja a [lista completa de dispositivos](README.md#supported-devices) (em inglês
 ## Solução de problemas
 
 - **Algo não está funcionando.** Abra **Configurações → Ajuda** e clique em **Verificar**. Ele testa a instalação, o PC e os dispositivos, mostra onde está o problema e pode abrir um pedido de suporte já preenchido.
+- **O ícone não aparece na barra de tarefas.** O Windows esconde ícones novos atrás da seta **^**. Arraste o ícone do Battery Hub de lá para a barra de tarefas, ou ative-o em **Configurações → Personalização → Barra de tarefas → Outros ícones da bandeja do sistema** do Windows.
 - **Um dispositivo não é reconhecido.** Depois de duas buscas sem resultado, ou três leituras com falha seguidas, aparece o botão **Enviar relatório do dispositivo**. Ele abre no GitHub um pedido já preenchido para você revisar e enviar.
 - **A busca não captura nada.** Execute de novo e desligue e ligue o dispositivo durante a busca.
 - **"Não é possível ler a bateria deste dispositivo."** Alguns dispositivos bloqueiam as consultas de bateria no driver e não podem ser lidos.
