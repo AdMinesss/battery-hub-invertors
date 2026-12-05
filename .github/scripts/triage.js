@@ -82,6 +82,10 @@ function decide(report, others, latest) {
   if (noLead) {
     return { labels: [LABELS.duplicate.name], close: true, comment: `Thanks! This device (${report.hardware}) was already looked into in #${noLead.number}, and we haven't found a way to read its battery yet. If you know an app that shows its battery, or have anything new, please comment there: it reopens it.` };
   }
+  const noLead = same.find((o) => o.noLead);
+  if (noLead) {
+    return { labels: [LABELS.duplicate.name], close: true, comment: `Thanks! This device (${report.hardware}) was already looked into in #${noLead.number}, and we haven't found a way to read its battery yet. If you know an app that shows its battery, or have anything new, please comment there: it reopens it.` };
+  }
   const supported = same.find((o) => o.supported);
   if (supported) {
     return { labels: [LABELS.duplicate.name], close: true, comment: `Thanks! Battery Hub already reads this device (${report.hardware}): see #${supported.number}. Please update to the latest version (Settings → Check for updates) and add it from Add device. If it still doesn't read, tell us in #${supported.number} what its card says.` };
