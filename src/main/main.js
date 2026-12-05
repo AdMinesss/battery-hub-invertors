@@ -40,6 +40,7 @@ app.setAppUserModelId('Battery Hub');
 
 const { detectDriver } = require('./hid/drivers');
 const hidClient = require('./hid/hid-client');
+const unconfirmed = require('./hid/unconfirmed');
 const store = require('./store');
 const poller = require('./poller');
 const usbWatch = require('./usb-watch');
@@ -491,6 +492,9 @@ ipcMain.handle('support:mark-reported', (evt, hardware) => {
 });
 
 // "It works": opens the filled-in form, and remembers the device so the card doesn't come back.
+// A built-in device nobody has confirmed on hardware yet: its card asks whether the level is right.
+ipcMain.handle('support:is-unconfirmed', (evt, id) => unconfirmed.isUnconfirmed(id));
+
 ipcMain.handle('support:works-report', async (evt, id) => {
   const device = store.getDevices()[id];
   if (!device) throw new Error('This device is no longer saved');
