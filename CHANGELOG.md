@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Changed
+- The Razer Mouse Dock Pro (1532:00a4, issue #336) is confirmed: its owner reports it works (level and charging of a Basilisk V3 Pro on the dock). The card still says "Unknown device" for the docked mouse.
+
 ## [2.0.12] - 2026-12-05
 
 ### Added
