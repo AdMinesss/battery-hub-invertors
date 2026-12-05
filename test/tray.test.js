@@ -22,6 +22,7 @@ Module._load = function (request, ...rest) {
 };
 const tray = require('../src/main/tray');
 Module._load = load;
+tray.start();
 
 test('tray list mode skips the shell calls when nothing shown changed', () => {
   tray.setMode('list');

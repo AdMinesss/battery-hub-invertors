@@ -24,6 +24,7 @@ Module._load = function (request, ...rest) {
 };
 const tray = require('../src/main/tray');
 Module._load = load;
+tray.start();
 
 const leftToRight = () => made.filter((t) => t.alive).reverse().map((t) => t.tip);
 const dev = (name, capacity, extra = {}) => ({ name, capacity, charging: false, offline: false, ...extra });
@@ -65,12 +66,17 @@ test('with nothing connected, one Battery Hub icon stays to open the app from', 
   assert.deepEqual(leftToRight(), ['Mouse: 40%']);
 });
 
-test('turned off, the tray draws nothing until the next update', () => {
-  tray.destroyAll();
+test('turned off, the tray draws nothing until it is turned on again', () => {
+  tray.hideAll();
   assert.deepEqual(leftToRight(), []);
   tray.setShowType(false);
   tray.setSortMode('urgent');
+  tray.updateDevice('mouse', dev('Mouse', 39)); // a late reading doesn't bring the icons back
+  tray.setMode('list');
+  tray.setMode('perDevice');
   assert.deepEqual(leftToRight(), []);
+  tray.start();
+  assert.deepEqual(leftToRight(), ['Mouse: 39%'], 'on again: the icons show at once');
 });
 
 test('list mode lists the connected devices in the cards\' order', () => {

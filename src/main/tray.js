@@ -1,5 +1,6 @@
 const { Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
+const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { moodFor } = require('./mood');
 const { tr } = require('./lang');
@@ -16,6 +17,14 @@ const { urgencyCompare } = require('../renderer/estimate');
 // Glyphs are PRE-RENDERED PNG files (assets/tray/*.png, built by scripts/make-icon.js) — the
 // app never runs a canvas / hidden window / builds a COM image at runtime, which was crashing
 // Windows' shell COM layer (combase.dll). Here we just load the matching file for a Tray.
+//
+// Pins: Windows 11 remembers "show on the taskbar" for each icon, and knows an icon by the program
+// and the icon's number, which Electron counts up for every new Tray; so an icon removed and made
+// again came back unpinned. Each icon here has a fixed GUID instead (slot 0, 1, 2 ...), and Windows
+// knows a GUID icon by its GUID: one removed and made again is the same icon to it, pin and all.
+// Electron's Tray can't be hidden on Windows, so an icon not needed now (a device gone, the other
+// mode, the tray turned off) is removed and comes back with the same GUID. The list mode uses the
+// first icon, as per-device mode does, so a pin carries over between the modes.
 
 const TRAY_DIR = path.join(__dirname, '..', '..', 'assets', 'tray');
 // The same battery and device pictures drawn in dark ink, for a light taskbar (issue #377). The
@@ -27,14 +36,11 @@ let handlers = { open: () => {}, quit: () => {}, flyout: () => {} };
 let mode = 'perDevice';
 let showType = true;           // per-device icons show the device's type beside the battery
 let sortMode = 'urgent';       // the cards' order: 'urgent' or 'manual'
-let active = true;             // false once the tray is turned off: nothing is drawn until the next update
+let active = false;            // the tray is on (start()); while off nothing is shown
 const devices = new Map();     // id -> info { name, capacity, charging, offline, order }  (source of truth)
-// perDevice mode: the icons, in the order they were made. Windows puts each new icon to the left of
-// the others (checked on Windows 11), so the newest is leftmost. Icons are kept and repainted rather
-// than made again: a new icon is a new one to Windows, and redrawing them all would flicker.
-const slots = [];              // { tray, key, file }
-let listTray = null;           // single Tray                (list mode)
-let listKey = null;            // what the list tray shows now
+// The icons, by number: { guid, tray (null while hidden), key, file }. Both modes use the first ones.
+// A shown icon is kept and repainted, not made again: redrawing them all would flicker.
+const slots = [];
 const imageCache = new Map();  // file -> nativeImage
 
 function setHandlers(open, quit, flyout) {
@@ -131,9 +137,10 @@ function render() {
 }
 
 // info: { name, capacity, charging, offline, order, product, driverId, customIcon, deviceType }
+// Kept while the tray is off too (an update can arrive just after it was turned off); shown only
+// while it is on.
 function updateDevice(id, info) {
   devices.set(id, { ...info });
-  active = true; // only called while the tray is on
   render();
 }
 
@@ -164,15 +171,13 @@ function setOrders(saved) {
   render();
 }
 
-// ---- per-device mode ----
-
-function deviceMenu(info, status) {
+function deviceMenu(info, status, open, quit) {
   return Menu.buildFromTemplate([
     { label: info.name, enabled: false },
     { label: status, enabled: false },
     { type: 'separator' },
-    { label: tr('Open Battery Hub'), click: () => handlers.open() },
-    { label: tr('Quit Battery Hub'), click: () => handlers.quit() },
+    { label: open, click: () => handlers.open() },
+    { label: quit, click: () => handlers.quit() },
   ]);
 }
 
@@ -184,22 +189,112 @@ function listen(tray) {
   return tray;
 }
 
-function makeSlot() {
-  const tray = listen(new Tray(moodImage('full')));
-  return { tray, key: null, file: 'mood-full.png' };
+// ---- the icons ----
+
+// Icon n's GUID. Windows ties a GUID to the program's path when the program isn't signed (this one
+// isn't): the same GUID from another path is refused, and that icon would never show. So the path is
+// part of the GUID; a program moved elsewhere gets new icons, as it did with numbered icons. Only on
+// Windows: elsewhere icons keep Electron's own numbering.
+function guidFor(n, execPath = process.execPath) {
+  const h = crypto.createHash('sha1').update(`Battery Hub tray icon|${String(execPath).toLowerCase()}|${n}`).digest();
+  h[6] = (h[6] & 0x0f) | 0x50; // a name-based UUID (version 5)
+  h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString('hex');
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
+
+function newTray(slot) {
+  const img = moodImage('full');
+  if (!slot.guid) return new Tray(img);
+  let tray = new Tray(img, slot.guid);
+  // An icon left behind by an earlier run that didn't close (a crash) still holds the GUID, and
+  // Windows refuses a second one: the new icon isn't there (no place on screen). Removing by the GUID
+  // clears it, so it is made once more. Checked only the first time in a run.
+  if (!slot.checked) {
+    slot.checked = true;
+    const b = tray.getBounds();
+    if (!b || !b.width) {
+      try { tray.destroy(); } catch (_) {}
+      tray = new Tray(img, slot.guid);
+    }
+  }
+  return tray;
+}
+
+// At least n icons (hidden until shown), numbered in the same order on every start.
+function ensureSlots(n) {
+  while (slots.length < n) {
+    slots.push({ guid: process.platform === 'win32' ? guidFor(slots.length) : null, tray: null, key: null, file: null });
+  }
+}
+
+// Shows or hides one icon; true when that changed anything.
+function show(slot, on) {
+  if (on === !!slot.tray) return false;
+  if (on) {
+    slot.tray = listen(newTray(slot));
+    slot.key = null; // a new icon shows nothing yet: paint it all
+    slot.file = 'mood-full.png';
+  } else {
+    try { slot.tray.destroy(); } catch (_) {}
+    slot.tray = null;
+  }
+  return true;
+}
+
+// When an icon appears or goes, the taskbar moves the others a moment later, so per-device mode
+// paints again once they have their places (leftToRight).
+let settleTimer = null;
+function repaintSoon() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => { settleTimer = null; if (mode === 'perDevice') render(); }, 500);
+  settleTimer.unref?.();
+}
+
+// Only the first n icons show; the last ones hide first, so the others keep their places.
+function showFirst(n) {
+  let changed = false;
+  slots.forEach((slot, i) => { if (show(slot, i < n)) changed = true; });
+  if (changed && mode === 'perDevice') repaintSoon();
+}
+
+// The first n icons, left to right as they are on the taskbar. Windows puts a new icon left of the
+// others, but a pinned one keeps its place, so where Windows can say, the icons go by their place on
+// screen. One it can't place (in the ^ overflow, or two at the same place) comes after them, newest
+// (highest number) first.
+function leftToRight(n) {
+  const placed = [];
+  const unplaced = [];
+  slots.slice(0, n).forEach((slot, i) => {
+    let b = null;
+    try { b = slot.tray.getBounds(); } catch (_) {}
+    if (b && b.width > 0) placed.push({ x: b.x, i });
+    else unplaced.push(i);
+  });
+  const shared = (p) => placed.filter((o) => Math.abs(o.x - p.x) < 1).length > 1;
+  const alone = placed.filter((p) => !shared(p));
+  for (const p of placed) if (shared(p)) unplaced.push(p.i);
+  alone.sort((a, b) => a.x - b.x);
+  unplaced.sort((a, b) => b - a);
+  return [...alone.map((p) => p.i), ...unplaced].map((i) => slots[i]);
+}
+
+// ---- per-device mode ----
 
 function paintDevice(slot, info) {
   const { img, file } = imageFor(info.capacity, info.charging, false, kindOf(info));
   // The tooltip and menu show the exact level, which changes within one 5% picture.
   const status = statusText(info);
-  const key = `${file}|${info.name}|${status}`;
+  const open = tr('Open Battery Hub');
+  const quit = tr('Quit Battery Hub');
+  // The words too: a change of language repaints the menu.
+  const key = `${file}|${info.name}|${status}|${open}|${quit}`;
   if (slot.key === key) return; // nothing changed; keep shell icon calls rare
   if (slot.file !== file) slot.tray.setImage(img);
   slot.key = key;
   slot.file = file;
   slot.tray.setToolTip(`${info.name}: ${status}`);
-  slot.tray.setContextMenu(deviceMenu(info, status));
+  slot.tray.setContextMenu(deviceMenu(info, status, open, quit));
 }
 
 // With no device connected, one Battery Hub icon stays, so the app can always be opened.
@@ -223,18 +318,15 @@ function paintApp(slot) {
 function renderPerDevice() {
   const shown = ordered().filter(([, info]) => isShown(info)).map(([, info]) => info);
   const want = Math.max(shown.length, 1);
-  while (slots.length > want) { // the newest, leftmost icons go first; the others keep their places
-    const slot = slots.pop();
-    try { slot.tray.destroy(); } catch (_) {}
-  }
-  while (slots.length < want) slots.push(makeSlot());
-  // Left to right is newest to oldest: the first card gets the leftmost icon.
-  const leftToRight = slots.slice().reverse();
-  leftToRight.forEach((slot, i) => (shown[i] ? paintDevice(slot, shown[i]) : paintApp(slot)));
+  ensureSlots(want);
+  showFirst(want);
+  // The first card gets the leftmost icon.
+  leftToRight(want).forEach((slot, i) => (shown[i] ? paintDevice(slot, shown[i]) : paintApp(slot)));
 }
 
 // ---- single-list mode ----
 
+// The list is the first icon (the one per-device mode shows with one device or none).
 function renderList() {
   const list = ordered().map(([, info]) => info).filter(isShown);
 
@@ -245,18 +337,17 @@ function renderList() {
   const quit = tr('Quit Battery Hub');
   // Every device update lands here; the shell's icon, tooltip and menu calls are skipped when
   // nothing they show has changed.
-  const key = JSON.stringify([mood, lines, open, quit]);
-  if (listTray && listKey === key) return;
-  listKey = key;
-  const img = moodImage(mood);
+  const key = JSON.stringify(['list', mood, lines, open, quit]);
+  ensureSlots(1);
+  showFirst(1);
+  const slot = slots[0];
+  if (slot.key === key) return;
+  slot.key = key;
+  const file = `mood-${mood}.png`;
+  if (slot.file !== file) slot.tray.setImage(moodImage(mood));
+  slot.file = file;
 
-  if (!listTray) {
-    listTray = listen(new Tray(img));
-  } else {
-    listTray.setImage(img);
-  }
-
-  listTray.setToolTip(['Battery Hub', ...lines].join('\n'));
+  slot.tray.setToolTip(['Battery Hub', ...lines].join('\n'));
   const items = [{ label: 'Battery Hub', enabled: false }, { type: 'separator' }];
   for (const line of lines) items.push({ label: line, enabled: false });
   items.push(
@@ -264,21 +355,10 @@ function renderList() {
     { label: open, click: () => handlers.open() },
     { label: quit, click: () => handlers.quit() },
   );
-  listTray.setContextMenu(Menu.buildFromTemplate(items));
+  slot.tray.setContextMenu(Menu.buildFromTemplate(items));
 }
 
 // ---- mode / lifecycle ----
-
-function destroyTrays() {
-  while (slots.length) { const slot = slots.pop(); try { slot.tray.destroy(); } catch (_) {} }
-  if (listTray) { try { listTray.destroy(); } catch (_) {} listTray = null; }
-  listKey = null;
-}
-
-function rebuild() {
-  destroyTrays();
-  render();
-}
 
 function setShowType(on) {
   if (showType === !!on) return;
@@ -286,11 +366,12 @@ function setShowType(on) {
   if (mode === 'perDevice') render();
 }
 
+// The other mode uses the same icons (shown, hidden, repainted), so a pin stays.
 function setMode(newMode) {
   const m = newMode === 'list' ? 'list' : 'perDevice';
   if (m === mode) return;
   mode = m;
-  rebuild();
+  render();
 }
 
 // Drop trays for devices that are no longer saved.
@@ -300,13 +381,23 @@ function sync(savedIds) {
   }
 }
 
-// The tray is turned off (or the app quits): no icons until the next device update.
-function destroyAll() {
+// The tray is on (at start, or turned on in Settings): the icons show at once, the list's face or
+// the app icon even with no device yet, so the app can always be opened.
+function start() {
+  active = true;
+  render();
+}
+
+// The tray is turned off, or the app quits: every icon goes until start(). A late device update or
+// taskbar change draws nothing meanwhile.
+function hideAll() {
   active = false;
-  destroyTrays();
+  clearTimeout(settleTimer);
+  settleTimer = null;
+  for (const slot of slots) show(slot, false);
 }
 
 // Every device, in the cards' order (the flyout lists them all, connected or not).
 const list = () => ordered().map(([, info]) => info);
 
-module.exports = { setHandlers, setMode, setShowType, setSortMode, setOrders, setDeviceIcon, updateDevice, removeDevice, sync, destroyAll, list, watchTaskbarTheme, parseLightTaskbar, imageFile };
+module.exports = { setHandlers, setMode, setShowType, setSortMode, setOrders, setDeviceIcon, updateDevice, removeDevice, sync, start, hideAll, list, watchTaskbarTheme, parseLightTaskbar, imageFile, guidFor };

@@ -229,7 +229,7 @@ function quitApp() {
   isQuitting = true;
   flyout.destroy();
   system.stopWatching();
-  tray.destroyAll();
+  tray.hideAll();
   poller.stop();
   usbWatch.stop();
   hidClient.stop();
@@ -260,6 +260,7 @@ app.whenReady().then(() => {
   tray.setShowType(store.getSetting('trayShowType'));
   tray.setSortMode(store.getSetting('sortMode'));
   tray.setMode(store.getSetting('trayMode'));
+  if (store.getSetting('trayEnabled')) tray.start();
   tray.watchTaskbarTheme(nativeTheme);
   // The installer opens the window whatever the startup setting. Started hidden, there is no window
   // until it is opened from the tray.
@@ -435,17 +436,14 @@ ipcMain.handle('settings:set', (evt, patch) => {
   if ('launchAtLogin' in patch || 'startMinimized' in patch) applyLoginItem();
   if ('pollIntervalSec' in patch) restartPoller();
   if ('notifyStale' in patch || 'notifyStaleDays' in patch) checkStaleReadings();
-  if ('trayEnabled' in patch && !patch.trayEnabled) tray.destroyAll();
-  if ('trayEnabled' in patch && patch.trayEnabled) restartPoller();
+  if ('trayEnabled' in patch && !patch.trayEnabled) tray.hideAll();
+  if ('trayEnabled' in patch && patch.trayEnabled) { tray.start(); restartPoller(); }
   if ('trayShowType' in patch) tray.setShowType(patch.trayShowType);
   if ('sortMode' in patch) {
     tray.setSortMode(patch.sortMode);
     flyout.update(tray.list());
   }
-  if ('trayMode' in patch) {
-    tray.setMode(patch.trayMode);
-    if (!after.trayEnabled) tray.destroyAll(); // switching mode rebuilds icons; keep them off
-  }
+  if ('trayMode' in patch) tray.setMode(patch.trayMode); // draws nothing while the tray is off
 
   return after;
 });

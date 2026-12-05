@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Fixed
+- A tray icon you set to show on the taskbar stays there when you switch the tray between one icon per device and a single list icon, when a device disconnects, and when you turn the tray off and on. Each tray icon now has a fixed identity that Windows remembers, and the list view uses the first per-device icon, so a pin carries over between the views. Per-device icons get the cards in the order they really sit on the taskbar, and the tray shows at once when it is turned on and stays hidden while it is off. After this update Windows sees the icons as new, so pin the one you want once more.
+
 ## [2.0.12] - 2026-12-05
 
 ### Added
