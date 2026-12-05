@@ -38,19 +38,38 @@ function parseStatus(f) {
 }
 
 function parseReply(f) {
-  if (f.length < 10 || f[0] !== 0xaa || f[1] !== 0x30) return null;
+  if (f.length < 10 || (f[0] !== 0xaa && f[0] !== 0xf0) || f[1] !== 0x30) return null;
   if (f[8] === 0 || f[8] > 100) return { offline: true };
   return { capacity: f[8], charging: f[9] === 1 };
 }
 
-// Some receivers take a shorter output report on this collection (NACODEX a8a4/a8a5:2167, issues #296,
-// #298, #299), and Windows refuses a longer one with "Cannot write". A shorter one is padded to the
-// collection's own length by hidapi, so the request is sent again without its trailing zeros.
+// NACODEX receivers (a8a4/a8a5:2167 and their siblings; issues #296, #298, #299, #225) number this
+// collection's reports 0xF0, so Windows refuses the unnumbered request with "Cannot write". NACODEX's own
+// web driver (nacodex.yjx2012.com, getBatteryInfo, read 2026-12-05) sends F0 30 01 in 64 bytes and reads
+// the level and the charge flag from the 30 answer at the same places as above. A collection that took
+// this form is asked this way from then on.
+const F0_REQUEST = pad([0xf0, 0x30, 0x01], 64);
+const f0Paths = new Set();
+
+// Other receivers take a shorter output report on this collection, and Windows refuses a longer one with
+// "Cannot write" too. A shorter one is padded to the collection's own length by hidapi, so the request is
+// also tried without its trailing zeros.
 const trimmed = (request) => request.slice(0, request.length - [...request].reverse().findIndex((b) => b !== 0));
+const refused = (e) => /cannot write/i.test(e.message);
 function ask(channel, request) {
+  if (f0Paths.has(channel.path)) return exchange(channel, F0_REQUEST, parseReply);
   return exchange(channel, request, parseReply).catch((e) => {
-    if (!/cannot write/i.test(e.message)) throw e;
-    return exchange(channel, trimmed(request), parseReply);
+    if (!refused(e)) throw e;
+    return exchange(channel, F0_REQUEST, parseReply).then((reading) => {
+      f0Paths.add(channel.path);
+      return reading;
+    }, (f0Error) => {
+      if (!refused(f0Error)) {
+        f0Paths.add(channel.path);
+        throw f0Error;
+      }
+      return exchange(channel, trimmed(request), parseReply);
+    });
   });
 }
 
@@ -79,4 +98,4 @@ async function readBattery(logicalDevice) {
   return reading;
 }
 
-module.exports = { id: 'yjx', matches, readBattery, parseReply, parseStatus, REQUEST, trimmed };
+module.exports = { id: 'yjx', matches, readBattery, parseReply, parseStatus, REQUEST, F0_REQUEST, trimmed };

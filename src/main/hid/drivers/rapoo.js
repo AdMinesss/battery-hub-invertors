@@ -8,8 +8,10 @@ const session = require('../session');
 
 const VENDOR = 0x24ae;
 // 14a9 (VT9 Pro V2) and 4613 (the VT7 on its cable) push the same report 7 (HaloBattery rapoo.py,
-// #193 and #235 on a VT7).
-const PRODUCTS = new Set([0x1413, 0x1417, 0x14a9, 0x4613]);
+// #193 and #235 on a VT7). 14a1 is the VT0 Air MAX's dongle and 46a1 the mouse on its cable (issue #388):
+// Rapoo's own web driver (hub.rapoo.cn, driver "VT_nrf54L") reads its report 7 the same way, percent at
+// f[8], and pedro3z0/rapoo-software-linux saw it every ~3 s on a 14a1.
+const PRODUCTS = new Set([0x1413, 0x1417, 0x14a1, 0x14a9, 0x4613, 0x46a1]);
 const UNLOCK = [0x06, 0xa5, 0xa3].concat(new Array(30).fill(0));
 const TIMEOUT_MS = 4000;
 // The VT3 MAX (1417, issue #285) sends report 7 only every 6-10 s while idle, as

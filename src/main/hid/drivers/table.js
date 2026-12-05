@@ -655,6 +655,25 @@ const DEVICES = [
     ],
   },
   {
+    // HyperX Cloud Flight 2 Wireless 03f0:0ac1 (issue #150). NGENUITY can't be read, so this follows two
+    // projects that read it on the headset: HyperBatteryMonitor (CloudFlight2Device.cs) asks 50 02 on
+    // 0xFF90/0xFF00 and gets 51 02 <percent> <1 = on its cable>; vigil-watt (hyperx-cf2.md, measured
+    // against NGENUITY 3.1.0) saw the same 51 02 answer and FB 13 00 <percent> pushed at every 1 % step.
+    // The owner's scan caught the FB 0A link pushes on that collection. The two disagree on what FB 0A 00
+    // means, so it isn't used. The request is sent short: Windows pads it to the collection's length.
+    // Not confirmed yet.
+    name: 'HyperX Cloud Flight 2 Wireless', kind: 'headset', vendorId: HP, productIds: [0x0ac1],
+    channel: { usagePage: 0xff90, usage: 0xff00 },
+    steps: [{
+      request: [0x50, 0x02],
+      parse(f) {
+        if (f.length >= 4 && f[0] === 0x51 && f[1] === 0x02 && f[2] >= 1 && f[2] <= 100) return { capacity: f[2], charging: f[3] === 1 };
+        if (f.length >= 4 && f[0] === 0xfb && f[1] === 0x13 && f[3] >= 1 && f[3] <= 100) return { capacity: f[3] };
+        return null;
+      },
+    }],
+  },
+  {
     // Read like the Cloud II Wireless (auto94's HyperX-Cloud-2-Battery-Monitor, HyperHeadset), but its
     // 0xFF90/0x0303 collection is not on interface 0, so the Cloud II entry never matched it (issue #206).
     // HyperHeadset probes every interface on Windows for the same reason.
@@ -1237,6 +1256,24 @@ const DEVICES = [
       },
     }],
   },
+  {
+    // Icefall PRO G375 on I-CHIP's 379a:0921 (issue #297), read as I-CHIP's own SDK (@ichipcn/hid-sdk 1.0.11,
+    // readBattery) reads it: the same report 6 framing as EWEADN's above, command 1F, read 2 bytes:
+    // 1F 00 00 02 <16-bit sum 21 00> 00, on 0xFF87/0x0020. The answer's data is <percent> <charging>, after
+    // the result byte 55 (ok). The owner's scan already holds it: 06 1f 00 00 0a e3 00 55 64 01 at 100 %.
+    // Full counts as not charging, as elsewhere. Not confirmed on hardware below 100 % yet.
+    name: 'Icefall PRO G375 (I-CHIP)', kind: 'keyboard', vendorId: 0x379a, productIds: [0x0921],
+    channel: { usagePage: 0xff87, usage: 0x20 },
+    steps: [{
+      request: pad([0x06, 0x1f, 0x00, 0x00, 0x02, 0x21, 0x00, 0x00], 64),
+      parse: (f) => {
+        const o = f[0] === 0x06 && f[1] === 0x1f ? 1 : f[0] === 0x1f ? 0 : -1;
+        if (o < 0 || f.length < o + 9 || f[o + 6] !== 0x55) return null;
+        const level = f[o + 7];
+        return level >= 1 && level <= 100 ? { capacity: level, charging: f[o + 8] !== 0 && level < 100 } : null;
+      },
+    }],
+  },
   // AJAZZ NearLink mice: the AJ159 NL P (dongle 6425, cable 6d25) and AJ159 NL (dongle 6426, cable 6d26,
   // issue #345). Ids from AJAZZ's own driver config; frames from alfaisaldev's AJ159 NL P reader,
   // measured on the mouse against AJAZZ's app. Output report 6 on 0xFFB2: 06 <class> <length> 00 00
@@ -1244,8 +1281,10 @@ const DEVICES = [
   // starts at byte 6, with the product id at bytes 7-8 (zero while the mouse sleeps) and the level at 13.
   // The mouse also pushes 06 fa 03 00 00 03 <level> <charge> every ~30 s (#345's scan: 32 = 50 %);
   // charge 1 means charging, but only the mouse's cable says it truly. Other classes change settings:
-  // never sent. Not confirmed on hardware.
-  ...[[[0x6425, 0x6426], false], [[0x6d25, 0x6d26], true]].map(([productIds, wired]) => ({
+  // never sent. The AJ179 NL P (dongle 642e, cable 6d2e, issue #62) is listed in the same AJAZZ driver
+  // config on the same interface, with only its pictures and buttons different, so it is read the same way.
+  // Not confirmed on hardware.
+  ...[[[0x6425, 0x6426, 0x642e], false], [[0x6d25, 0x6d26, 0x6d2e], true]].map(([productIds, wired]) => ({
     name: wired ? 'AJAZZ AJ159 NearLink (cable)' : 'AJAZZ AJ159 NearLink',
     family: 'AJAZZ AJ159 NearLink', kind: 'mouse', vendorId: 0x7768, productIds, wired,
     channel: { usagePage: 0xffb2 },
