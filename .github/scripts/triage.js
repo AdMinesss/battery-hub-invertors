@@ -16,6 +16,7 @@ const LABELS = {
   works: { name: 'works', color: '0e8a16', description: 'Someone confirmed Battery Hub reads this device' },
   supported: { name: 'supported', color: '1d76db', description: 'Battery Hub reads this device now; waiting for someone to confirm' },
   stale: { name: 'stale', color: 'ededed', description: 'Closed after a week without an answer; a comment from the reporter reopens it' },
+  noLead: { name: 'no lead yet', color: 'd4c5f9', description: 'Looked into, but no way to read its battery was found yet; a comment with new information reopens it' },
   fromApp: { name: 'from-app', color: 'c5def5', description: 'Sent from the app by someone without a GitHub account; they answer from the app' },
   board: { name: BOARD_LABEL, color: '5319e7', description: 'The list of requested devices' },
 };
@@ -76,6 +77,10 @@ function decide(report, others, latest) {
   const cant = same.find((o) => o.cantSupport);
   if (cant) {
     return { labels: [LABELS.duplicate.name, LABELS.cant.name], close: true, comment: `Thanks! This device (${report.hardware}) was already looked at in #${cant.number}: it doesn't share its battery level, so Battery Hub can't read it. Sorry! If it also has Bluetooth, try connecting that way.` };
+  }
+  const noLead = same.find((o) => o.noLead);
+  if (noLead) {
+    return { labels: [LABELS.duplicate.name], close: true, comment: `Thanks! This device (${report.hardware}) was already looked into in #${noLead.number}, and we haven't found a way to read its battery yet. If you know an app that shows its battery, or have anything new, please comment there: it reopens it.` };
   }
   const supported = same.find((o) => o.supported);
   if (supported) {
@@ -230,7 +235,7 @@ async function updateBoard(github, owner, repo, issues) {
 // comment reopens it. A closed issue the reporter (not the maintainer or a bot) comments on reopens.
 const STALE_DAYS = 7;
 const WAITING = ['needs info', 'no data', 'old version'];
-const KEEP = ['supported', 'works', BOARD_LABEL, "can't support"];
+const KEEP = ['supported', 'works', BOARD_LABEL, "can't support", 'no lead yet'];
 const isTeam = (c) => !c || (c.user && c.user.type === 'Bot') || ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(c.author_association);
 const STALE_NOTE = "Closing this for now, since we haven't heard back in a week. It still counts on the device list in #78. Just comment here when you have the answer and it will be reopened.";
 
@@ -249,7 +254,7 @@ function isStale(issue, lastComment, now = Date.now()) {
 function shouldReopen(issue, comment) {
   if (!issue || issue.pull_request || issue.state !== 'closed' || isTeam(comment)) return false;
   const names = (issue.labels || []).map((l) => l.name || l);
-  return names.includes('stale') || names.includes('supported') || issue.state_reason === 'completed';
+  return names.includes('stale') || names.includes('supported') || names.includes('no lead yet') || issue.state_reason === 'completed';
 }
 
 async function closeStale(github, owner, repo) {
@@ -282,6 +287,9 @@ async function run({ github, context }) {
   }
   if (context.eventName === 'schedule' || context.eventName === 'workflow_dispatch') await closeStale(github, owner, repo);
 
+  if (context.eventName === 'issues' && context.payload.action === 'opened' && issue && isWorksReport(issue)) {
+    await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: [LABELS.works.name] });
+  }
   if (context.eventName === 'issues' && context.payload.action === 'opened' && issue && isDeviceReport(issue)) {
     const latest = await github.rest.repos.getLatestRelease({ owner, repo }).then((r) => r.data.tag_name, () => null);
     const others = issues.filter((i) => i.number < issue.number).map((i) => ({
@@ -289,6 +297,7 @@ async function run({ github, context }) {
       duplicate: (i.labels || []).some((l) => l.name === LABELS.duplicate.name) || i.state_reason === 'duplicate',
       cantSupport: (i.labels || []).some((l) => l.name === LABELS.cant.name),
       supported: (i.labels || []).some((l) => l.name === LABELS.supported.name),
+      noLead: (i.labels || []).some((l) => l.name === LABELS.noLead.name),
     }));
     const action = decide(parseReport(issue), others, latest);
     const n = { owner, repo, issue_number: issue.number };
