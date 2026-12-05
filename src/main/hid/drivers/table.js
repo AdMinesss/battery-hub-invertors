@@ -10,6 +10,10 @@
 const { pad, scale, fromVoltage } = require('./exchange');
 
 const OFFLINE = { offline: true };
+// Redragon's SinoWealth mice answer 05 90 <state> <percent> on feature report 5: state 11 on battery, 10 with
+// the USB cable in (Redragon's own software, ReadPower: nUsbConnect). Full on the cable isn't charging.
+const redragonPower = (f) => (f[0] !== 0x05 || f[1] !== 0x90 || (f[2] !== 0x10 && f[2] !== 0x11) || f[3] < 1 || f[3] > 100
+  ? null : { capacity: f[3], charging: f[2] === 0x10 && f[3] < 100 });
 // ATK's NearLink power-info request on report id rid (see the ATK X1 NearLink entries).
 const evisionPower = (rid) => ({
   request: pad([rid, 0x01, 0x00, 0x1a], 64),
@@ -1725,6 +1729,8 @@ const DEVICES = [
   {
     // Zebronics' Compx receiver 3554:fc0a doesn't speak the VXE frame: it keeps the level in feature
     // report 6, 06 00 02 00 <counter> <percent> 14 80 (TaskbarVitals zebronics.cpp, a local capture).
+    // That capture only ever saw 64 (100 %), and a similar feature report 6 on other Compx receivers
+    // turned out to stay at 100 % (issue #6), so it is on the not-confirmed list until an owner checks it.
     name: 'Zebronics receiver', kind: 'mouse', vendorId: 0x3554, productIds: [0xfc0a],
     channel: { usagePage: 0xff02, usage: 0x02 },
     steps: [{ via: 'feature', reportId: 0x06, length: 8, wait: 0, tries: 2, parse: (f) => (f.length < 6 || f[0] !== 0x06 || f[5] < 1 || f[5] > 100 ? null : { capacity: f[5] }) }],
@@ -1889,11 +1895,23 @@ const DEVICES = [
   {
     // Redragon M690 PRO receiver (OpenMouse redragon, verified on firmware 2.95/2.97; BrimDeck): feature
     // report 5, 8 bytes. 05 80 asks if the mouse is linked, 05 90 for the status: 05 90 11 <percent>.
-    name: 'Redragon M690 PRO', kind: 'mouse', vendorId: 0x258a, productIds: [0x002f],
+    // Its receiver calls itself "M690-PRO" (OpenMouse); other mice share its id (the entry below).
+    name: 'Redragon M690 PRO', kind: 'mouse', vendorId: 0x258a, productIds: [0x002f], product: /M690/i,
     channel: { usagePage: 0xff00, usage: 0x01, interface: 1 },
     steps: [
       { via: 'feature', request: pad([0x05, 0x80], 8), reportId: 0x05, length: 8, wait: 30, tries: 3, parse: (f) => (f[0] !== 0x05 || f[1] !== 0x80 ? null : f[2] === 1 ? {} : OFFLINE) },
-      { via: 'feature', request: pad([0x05, 0x90], 8), reportId: 0x05, length: 8, wait: 30, tries: 3, parse: (f) => (f[0] !== 0x05 || f[1] !== 0x90 || f[2] !== 0x11 || f[3] < 1 || f[3] > 100 ? null : { capacity: f[3] }) },
+      { via: 'feature', request: pad([0x05, 0x90], 8), reportId: 0x05, length: 8, wait: 30, tries: 3, parse: redragonPower },
+    ],
+  },
+  {
+    // Redragon M602-KS and other mice on the same SinoWealth receiver id (258a:002f, issue #271). Redragon's
+    // own M602-KS software (Redragon_M602KS_Software.exe, Cfg.ini PID 002E / PID2 002F; read 2026-12-05)
+    // asks only the status: SetFeature 05 90 00.. (8 bytes), 20 ms, GetFeature report 5. It never asks
+    // 05 80. Not confirmed on hardware.
+    name: 'Redragon M602-KS', kind: 'mouse', vendorId: 0x258a, productIds: [0x002f],
+    channel: { usagePage: 0xff00, usage: 0x01, interface: 1 },
+    steps: [
+      { via: 'feature', request: pad([0x05, 0x90], 8), reportId: 0x05, length: 8, wait: 30, tries: 3, parse: redragonPower },
     ],
   },
   {

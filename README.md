@@ -153,7 +153,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | HECATE | G5 Max headset (receiver and cable); not confirmed yet: the dock edition (base and cable), the G5 MAX v2, and the G3M PRO mouse on its receiver (35bb:d3fb) |
 | ATK headsets | N9 PRO, N9 Ultra (first generation) |
 | GameSir | not confirmed yet: Nova Lite, Nova 2, Nova 2 Lite |
-| Redragon | M690 PRO (receiver), M901P-KS; M913 and other mice on Compx receivers |
+| Redragon | M690 PRO (receiver), M901P-KS; M913 and other mice on Compx receivers; not confirmed yet: M602-KS (receiver) |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
 | AULA, EWEADN, AJAZZ | Keyboards on their SONiX 2.4G receivers, AULA F108 Pro dongle, AJAZZ AF82 (2.4G dongle); not confirmed yet: AJAZZ AK820 MAX, AULA F87 Pro V2C, AULA MINI60 HE (cable), Weikav NUT75, NUT65 V2 and MOX65 (2.4G receiver 0c45:fef9) and EWEADN DK87, DK68, DK75 and T75 (2.4G receiver 056d:c077) |
 | Lofree | Flow Lite84 |
@@ -171,7 +171,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | VGN | Dragonfly 3 MasterGT, Dragonfly Y2 / F1 V2, F1 V2 Extreme, Falcon3 Extreme and other VGN mice; N75 V2, V108, V87 V2, V98pro V3 keyboard dongles; not confirmed yet: V98Pro V4 (2.4G dongle) |
 | Keychron, SKN | Mice on the Ultra-Link 8K receiver; Nape Pro trackball |
 | YJX-chip 2.4G receiver | AJAZZ, XCTECH and other mice on YJX receivers (the same platform as MCHOSE G-series mice) |
-| Compx 2.4G receiver | AULA F87 Pro and F99 Pro, Lingbao K98, MCHOSE G75 keyboards; not confirmed yet: HATOR HELLYBERRY HK75WL |
+| Compx 2.4G receiver | AULA F87 Pro and F99 Pro, Lingbao K98, MCHOSE G75 keyboards; not confirmed yet: HATOR HELLYBERRY HK75WL, the Zebronics mouse receiver (3554:fc0a) |
 
 </details>
 

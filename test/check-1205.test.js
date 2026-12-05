@@ -98,3 +98,17 @@ test('Icefall PRO G375: I-CHIP battery command 1F on ff87:0020; the scan answer 
   assert.equal(parse(frame([0x06, 0x55, 0x00, 0x00, 0x00, 0x55, 0x00, 0x00, 0x01])), null);
   assert.equal(parse(frame([0x06, 0x1f, 0x00, 0x00, 0x0a, 0x00, 0x00, 0x0f, 0x00])), null);
 });
+
+test('Redragon M602-KS on 258a:002f: only 05 90, as Redragon\'s own M602-KS software asks; the M690 PRO keeps its link check (issue #271)', () => {
+  const channels = [{ usagePage: 0xff00, usage: 1, interface: 1, path: 'r' }, { usagePage: 1, usage: 2, interface: 0, path: 'm' }];
+  const m602 = table.find({ vendorId: 0x258a, productId: 0x002f, product: '2.4G Wireless Mouse', channels });
+  assert.equal(m602.name, 'Redragon M602-KS');
+  assert.equal(m602.steps.length, 1);
+  const [status] = m602.steps;
+  assert.deepEqual(status.request, [0x05, 0x90, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(status.parse([0x05, 0x90, 0x11, 60, 0, 0, 0, 0]), { capacity: 60, charging: false });
+  assert.deepEqual(status.parse([0x05, 0x90, 0x10, 60, 0, 0, 0, 0]), { capacity: 60, charging: true }, '10 = its USB cable is in');
+  assert.deepEqual(status.parse([0x05, 0x90, 0x10, 100, 0, 0, 0, 0]), { capacity: 100, charging: false });
+  assert.equal(status.parse([0x05, 0x90, 0x12, 60, 0, 0, 0, 0]), null);
+  assert.equal(table.find({ vendorId: 0x258a, productId: 0x002f, product: 'M690-PRO', channels }).name, 'Redragon M690 PRO');
+});

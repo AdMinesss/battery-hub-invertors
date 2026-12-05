@@ -111,7 +111,7 @@ test('VAXEE, CROCIRIS, DARKRIM, Ninjutso, Delux and Redragon M690 PRO', () => {
   assert.deepEqual(delux.parse(dReply), { capacity: 70, charging: true });
   dReply[2] = 0x21; // fuyue521 PollDeluxM800 checks the 0x20 echo
   assert.equal(delux.parse(dReply), null);
-  const [m690link, m690status] = entry(0x258a, 0x002f).steps;
+  const [m690link, m690status] = entry(0x258a, 0x002f, 'M690-PRO').steps;
   assert.equal(m690link.parse([0x05, 0x80, 0x00, 0, 0, 0, 0, 0]).offline, true);
-  assert.deepEqual(m690status.parse([0x05, 0x90, 0x11, 58, 0, 0, 0, 0]), { capacity: 58 });
+  assert.deepEqual(m690status.parse([0x05, 0x90, 0x11, 58, 0, 0, 0, 0]), { capacity: 58, charging: false });
 });
