@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+## [2.0.12] - 2026-12-05
+
 ### Added
 - A device on the "not confirmed yet" list asks, after a day of readings, whether its level is right. One click tells us it works (with or without a GitHub account), so it can be marked as tested; "No, it's wrong" asks for the real level and sends a device report. Until now only devices set up with the scan asked this.
 - Rapoo VT0 Air MAX on its dongle (24ae:14a1, issue #388) and its cable: level and charging, read from the status message Rapoo's own web driver reads for this model (the same as the VT3 MAX). Not confirmed on hardware yet.
@@ -609,7 +611,9 @@ First stable release, consolidating the 1.0.x and 1.1.x series.
 Initial public release: live battery monitoring for wireless HID devices, per-device tray
 icons, low-battery notifications, history sparklines and the guided calibration wizard.
 
-[Unreleased]: https://github.com/battery-hub/battery-hub/compare/v2.0.10...HEAD
+[Unreleased]: https://github.com/battery-hub/battery-hub/compare/v2.0.12...HEAD
+[2.0.12]: https://github.com/battery-hub/battery-hub/compare/v2.0.11...v2.0.12
+[2.0.11]: https://github.com/battery-hub/battery-hub/compare/v2.0.10...v2.0.11
 [2.0.10]: https://github.com/battery-hub/battery-hub/compare/v2.0.9...v2.0.10
 [2.0.9]: https://github.com/battery-hub/battery-hub/compare/v2.0.8...v2.0.9
 [2.0.8]: https://github.com/battery-hub/battery-hub/compare/v2.0.7...v2.0.8
