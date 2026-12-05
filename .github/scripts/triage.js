@@ -76,7 +76,7 @@ function decide(report, others, latest) {
   const first = same.find((o) => o.state === 'open' && !o.duplicate) || same.find((o) => !o.duplicate) || same[0];
   const cant = same.find((o) => o.cantSupport);
   if (cant) {
-    return { labels: [LABELS.duplicate.name, LABELS.cant.name], close: true, comment: `Thanks! This device (${report.hardware}) was already looked at in #${cant.number}: it doesn't share its battery level, so Battery Hub can't read it. Sorry! If it also has Bluetooth, try connecting that way.` };
+    return { labels: [LABELS.duplicate.name, LABELS.cant.name], close: true, comment: `Thanks! This device (${report.hardware}) was already looked at in #${cant.number}: it doesn't share its battery level, so Battery Hub can't read it. Sorry!` };
   }
   const noLead = same.find((o) => o.noLead);
   if (noLead) {
@@ -99,7 +99,7 @@ function decide(report, others, latest) {
   if (report.bytes && report.hasLevel) labels.push(LABELS.good.name);
   else if (!report.captured) {
     labels.push(LABELS.noData.name, 'needs info');
-    return { labels, close: false, comment: "Thanks! The scan didn't catch anything from this device yet. Please make sure it's on and awake, turn it off and on while the scan runs, and post the new result. If it also has Bluetooth, try connecting that way: Battery Hub reads Bluetooth batteries. If you know an app that shows its battery, tell me which." };
+    return { labels, close: false, comment: "Thanks! The scan didn't catch anything from this device yet. Please make sure it's on and awake, turn it off and on while the scan runs, and post the new result. If you know an app that shows its battery, tell me which." };
   }
   return { labels, close: false, comment: null };
 }

@@ -29,6 +29,7 @@ All notable changes to this project are documented here. Versions follow
 
 ### Changed
 - The EPOS BTD 800 dongle (1395:0382, issue #324) is confirmed: its owner reports it works.
+- After an empty scan, the Set up tips and the issue bot no longer tell people to switch to Bluetooth.
 
 ### Fixed
 - Bluetooth keyboards and mice whose name doesn't say what they are (issue #378, a HATOR Rockfall 3 TKL listed as "Rockfall 3 WL") got the plug icon. Battery Hub now asks Windows what it made of the device: a keyboard or a mouse, and picks the icon from that. A card added earlier gets it on its next reading; an icon picked by hand still wins.
