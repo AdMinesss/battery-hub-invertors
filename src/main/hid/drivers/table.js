@@ -1600,6 +1600,19 @@ const DEVICES = [
     }],
   },
   {
+    // Logitech G321 LIGHTSPEED receiver (G321 Studio LightspeedConnection.cs, MIT; Wireless Device
+    // Battery Monitor logitech_g321.rs, PR #107 tried on hardware): feature 24 2B 00 (67 bytes) on
+    // FF00:0212, answered as input 27 2B 00 0B <address x6> <version x4> <level>. No charging flag;
+    // no answer = headset off. Nothing goes to its FF0B collection.
+    name: 'Logitech G321', kind: 'headset', vendorId: LOGITECH, productIds: [0x0b39],
+    channel: { usagePage: 0xff00, usage: 0x0212, interface: 3 },
+    steps: [{
+      via: 'feature-input', request: pad([0x24, 0x2b, 0x00], 67), timeoutMs: 800,
+      parse: (f) => (f.length < 15 || f[0] !== 0x27 || f[1] !== 0x2b || f[2] !== 0x00 || f[3] !== 0x0b ? null
+        : f[14] >= 1 && f[14] <= 100 ? { capacity: f[14] } : null),
+    }],
+  },
+  {
     // Plantronics / Poly BT600 dongle with a Voyager headset (HeadsetControl plantronics_bt600.hpp,
     // PR #536 checked live; HaloBattery #328 = Poly's app). Each read replays the attach first (it
     // changes nothing), then asks for the battery: level out of <count - 1> steps.

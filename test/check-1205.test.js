@@ -112,3 +112,20 @@ test('Redragon M602-KS on 258a:002f: only 05 90, as Redragon\'s own M602-KS soft
   assert.equal(status.parse([0x05, 0x90, 0x12, 60, 0, 0, 0, 0]), null);
   assert.equal(table.find({ vendorId: 0x258a, productId: 0x002f, product: 'M690-PRO', channels }).name, 'Redragon M690 PRO');
 });
+
+test('Logitech G321: 24 2B 00 on FF00:0212 interface 3, level at byte 14 of the 27 2B 00 0B answer (issue #84)', () => {
+  // The collections from the owner's scan.
+  const entry = table.find({ vendorId: 0x046d, productId: 0x0b39, product: 'G321 LIGHTSPEED', channels: [
+    ch(0x0c, 1), ch(0xff00, 0x0212), ch(0xff0b, 0x0101)] });
+  assert.equal(entry.name, 'Logitech G321');
+  assert.deepEqual(entry.channel, { usagePage: 0xff00, usage: 0x0212, interface: 3 });
+  const { via, request, parse } = entry.steps[0];
+  assert.equal(via, 'feature-input');
+  assert.equal(request.length, 67);
+  assert.deepEqual(request.slice(0, 4), [0x24, 0x2b, 0x00, 0x00]);
+  // The frame recorded at 77 % on hardware (address zeroed), padded to the 61-byte input report.
+  const answer = [0x27, 0x2b, 0x00, 0x0b, 0, 0, 0, 0, 0, 0, 0x01, 0x01, 0x01, 0x00, 0x4d, ...new Array(46).fill(0)];
+  assert.deepEqual(parse(answer), { capacity: 77 });
+  assert.equal(parse([0x27, 0x2b, 0x00, 0x0a, ...answer.slice(4)]), null);
+  assert.equal(parse([0x27, 0x2b, 0x00, 0x0b, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0xc8]), null);
+});
