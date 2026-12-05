@@ -37,3 +37,9 @@ test('a request closed as stale keeps its place in the ranking', () => {
   const top = body.split('<details>')[0];
   assert.match(top, /\| 3 \| Quiet Mouse \| `1234:5678` \| #300 \|/);
 });
+
+test('a comment from the reporter reopens an issue closed as "no lead yet"', () => {
+  const issue = { state: 'closed', state_reason: 'not_planned', labels: [{ name: 'no lead yet' }] };
+  assert.equal(shouldReopen(issue, { author_association: 'NONE', user: { type: 'User' } }), true);
+  assert.equal(shouldReopen(issue, { author_association: 'OWNER', user: { type: 'User' } }), false);
+});

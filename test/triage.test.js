@@ -146,3 +146,13 @@ test('device names are cleaned up for the list', () => {
   assert.equal(cleanName('ATK̄Љ礼p  Wireless mouse 8k dongle-L0'), 'ATK Wireless mouse 8k dongle-L0');
   assert.equal(cleanName(''), 'Unknown device');
 });
+
+test('a device already looked into without a lead: the copy closes and points to it', () => {
+  const report = parseReport({ title: '[Device] x', body: form({ ids: 'VID_3654 / PID_4255' }) });
+  const others = [{ hardware: '3654:4255', number: 385, state: 'closed', noLead: true }];
+  const action = decide(report, others, 'v2.0.3');
+  assert.equal(action.close, true);
+  assert.deepEqual(action.labels, ['duplicate']);
+  assert.match(action.comment, /#385/);
+  assert.match(action.comment, /haven't found a way/);
+});
