@@ -19,11 +19,17 @@ const CHERRY = 0x046a;
 const REQUEST_CHERRY = pad([0x04, 0x72, 0x00, 0x1a, 0x03, 0x00, 0x00, 0x55], 8);
 const channelOf = (d) => d.channels.find((c) => c.usagePage === 0xff1c && c.usage === 0x92);
 // Keyboards on this collection, e.g. the Wobkey Rainy75 on its 320f:5088 dongle ("Wireless Gaming
-// Keyboard", issues #65, #363). An owner found (hidapi, real hardware) that it answers the plain
-// request with the frame below, values tracking its battery, but only in short windows after a
-// keystroke; idle, the dongle says nothing at all. So it is asked once per read (the summed variant
-// isn't needed, and fewer writes go to a dongle that is also carrying the typing), and its silence
-// says "keyboard", not "mouse".
+// Keyboard", issues #65, #363, #407). It answers the plain request with the frame below, values
+// tracking its battery, but only in narrow windows: an owner timed them on real hardware with the
+// keyboard idle (#407): each window is ~0.2 s wide, they come ~1.2 s apart, about 3 in a row, then
+// ~2.7 s of silence (a ~5.2 s cycle). One request per read misses ~90 % of the time, and a 60 s poll
+// can stay locked on the silent part forever. So a keyboard read asks in short bursts: up to 12 times
+// ~150 ms apart (covers one 1.2 s period), and if all miss, waits out the silent stretch and tries one
+// more burst (two bursts cover a whole cycle). It stops at the first answer. Only the plain request
+// (the summed variant isn't needed), and its silence says "keyboard", not "mouse".
+const BURST = 12;
+const BURST_STEP_MS = 150;
+const timing = { gapMs: 2600 };
 const isKeyboard = (d) => /keyboard|kbd/i.test(d.product || '');
 
 function matches(logicalDevice) {
@@ -37,15 +43,32 @@ function parseReply(f) {
   return { capacity: f[8], charging: f[9] === 1 };
 }
 
+async function keyboardBursts(channel) {
+  for (let round = 0; round < 2; round++) {
+    if (round > 0) await new Promise((r) => setTimeout(r, timing.gapMs));
+    for (let i = 0; i < BURST; i++) {
+      try {
+        return await exchange(channel, REQUEST, parseReply, BURST_STEP_MS);
+      } catch (e) {
+        if (!/^timeout/.test(e.message)) throw e;
+      }
+    }
+  }
+  throw new Error('timeout waiting for battery response');
+}
+
 async function readBattery(logicalDevice) {
   const channel = channelOf(logicalDevice);
   if (!channel) throw new Error('no command channel');
   const kind = isKeyboard(logicalDevice) ? 'keyboard' : 'mouse';
   let reading;
   try {
-    const first = logicalDevice.vendorId === CHERRY ? REQUEST_CHERRY : REQUEST;
-    reading = await exchange(channel, first, parseReply, 2000)
-      .catch((e) => (/^timeout/.test(e.message) && kind === 'mouse' ? exchange(channel, REQUEST_SUMMED, parseReply, 2000) : Promise.reject(e)));
+    if (kind === 'keyboard') reading = await keyboardBursts(channel);
+    else {
+      const first = logicalDevice.vendorId === CHERRY ? REQUEST_CHERRY : REQUEST;
+      reading = await exchange(channel, first, parseReply, 2000)
+        .catch((e) => (/^timeout/.test(e.message) ? exchange(channel, REQUEST_SUMMED, parseReply, 2000) : Promise.reject(e)));
+    }
   } catch (e) {
     if (/^timeout/.test(e.message)) throw new Error(`${kind} is not answering`);
     throw e;
@@ -54,4 +77,4 @@ async function readBattery(logicalDevice) {
   return reading;
 }
 
-module.exports = { id: 'akko', matches, readBattery, parseReply, isKeyboard, REQUEST, REQUEST_SUMMED, REQUEST_CHERRY };
+module.exports = { id: 'akko', matches, readBattery, parseReply, isKeyboard, timing, BURST, REQUEST, REQUEST_SUMMED, REQUEST_CHERRY };

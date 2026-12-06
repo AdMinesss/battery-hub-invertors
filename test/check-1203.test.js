@@ -27,11 +27,22 @@ const rainy = { vendorId: 0x320f, productId: 0x5088, product: 'Wireless Gaming K
 const telinkMouse = { vendorId: 0x320f, productId: 0x226f, product: 'Telink 2.4G Wireless Receiver', channels: [{ path: 'm', usagePage: 0xff1c, usage: 0x92 }] };
 const silent = () => { throw new Error('timeout waiting for battery response'); };
 
-test('Rainy75 (#65, #363): an idle keyboard is "keyboard is not answering", asked once per read', async () => {
+test('Rainy75 (#65, #363, #407): a silent keyboard is "keyboard is not answering" after two bursts of the plain request', async () => {
   await withAkko(silent, async (akko, sent) => {
+    akko.timing.gapMs = 0;
     await assert.rejects(akko.readBattery(rainy), /^Error: keyboard is not answering$/);
-    assert.equal(sent.length, 1, 'only the plain request: fewer writes to a dongle carrying the typing');
-    assert.deepEqual(sent[0].slice(0, 5), [0x04, 0x00, 0x00, 0x1a, 0x06]);
+    assert.equal(sent.length, 2 * akko.BURST, 'two bursts of 12, then give up until the next poll');
+    for (const r of sent) assert.deepEqual(r.slice(0, 5), [0x04, 0x00, 0x00, 0x1a, 0x06]);
+  });
+});
+
+test('Rainy75 (#407): the burst stops at the first answer (the owner\'s 86 % frame, 5th try of the 2nd burst)', async () => {
+  const frame = [0x04, 0x00, 0x00, 0x1a, 0x06, 0x00, 0x00, 0x00, 0x56, 0x00];
+  let n = 0;
+  await withAkko(() => (++n === 17 ? frame : []), async (akko, sent) => {
+    akko.timing.gapMs = 0;
+    assert.deepEqual(await akko.readBattery(rainy), { capacity: 86, charging: false });
+    assert.equal(sent.length, 17);
   });
 });
 
