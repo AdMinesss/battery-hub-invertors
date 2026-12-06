@@ -285,3 +285,13 @@ test('Razer Nari Essential 1532:051e (#412): the level Synapse shows (byte 14), 
   const off = reply.slice(); off[12] = 0; off[13] = 0;
   assert.deepEqual(parse(off), { offline: true });
 });
+
+test('Rapoo MT760PRO NearLink 24ae:186a (#413): the pushed BB B0 frame from the owner\'s scan is 49 %', () => {
+  const rapoo = require('../src/main/hid/drivers/rapoo');
+  const { detectDriver } = require('../src/main/hid/drivers');
+  const channels = [{ usagePage: 0xff00, usage: 0x02 }, { usagePage: 0xff00, usage: 0x0e }];
+  assert.equal(detectDriver({ vendorId: 0x24ae, productId: 0x186a, product: 'Rapoo NearLink Mouse', channels }).id, 'rapoo');
+  assert.deepEqual(rapoo.parseStatus([0xbb, 0xb0, 0x02, 0x00, 0x00, 0x01, 0x31, 0x01]), { capacity: 49 });
+  assert.deepEqual(rapoo.parseStatus([0xbb, 0xb0, 0x01, 0x40, 0x06, 0x01, 0x58]), { capacity: 88 }); // MT760 1870, MyFinder
+  assert.equal(rapoo.parseStatus([0xbb, 0xb0, 0x02, 0x00, 0x00, 0x00, 0x31, 0x01]), null); // byte 5 = 0: not a level
+});
