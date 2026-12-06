@@ -63,6 +63,9 @@ winget install DORON177.BatteryHub
 > [!NOTE]
 > 安装程序没有代码签名，因此 Windows SmartScreen 可能会显示 **"Windows 已保护你的电脑"**。请选择 **更多信息 → 仍要运行**。签名证书需要每年付费，而这个免费项目无力承担。
 
+> [!WARNING]
+> Battery Hub 只在 [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub)、[battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) 和 winget（`DORON177.BatteryHub`）发布。其他使用这个名字的网站（例如 battery-hub.net）都不是本项目，请不要从那里下载。
+
 <details>
 <summary><strong>验证下载</strong></summary>
 <br>

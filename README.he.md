@@ -65,6 +65,9 @@ winget install DORON177.BatteryHub
 > [!NOTE]
 > ‏קובץ ההתקנה לא חתום דיגיטלית, ולכן Windows SmartScreen עשוי להציג **"Windows הגן על המחשב שלך"**. בחרו **מידע נוסף ← הפעל בכל זאת**. אישורי חתימה עולים תשלום שנתי שהפרויקט החינמי הזה לא יכול לממן.
 
+> [!WARNING]
+> ‏Battery Hub מתפרסם רק ב-[github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), ב-[battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) וב-winget (`DORON177.BatteryHub`). אתרים אחרים שמשתמשים בשם, כמו battery-hub.net, אינם הפרויקט הזה. אל תורידו מהם.
+
 <details>
 <summary><strong>אימות ההורדה</strong></summary>
 <br>
