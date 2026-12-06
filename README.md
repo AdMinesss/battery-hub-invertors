@@ -63,6 +63,9 @@ Download `Battery-Hub-Installer-x.y.z.exe` from the [latest release](https://git
 > [!NOTE]
 > The installer isn't code-signed, so Windows SmartScreen may show **"Windows protected your PC"**. Select **More info → Run anyway**. Signing certificates cost a yearly fee that this free project can't cover.
 
+> [!WARNING]
+> Battery Hub is only published at [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) and winget (`DORON177.BatteryHub`). Other sites using the name, such as battery-hub.net, are not this project. Don't download from them.
+
 <details>
 <summary><strong>Verifying a download</strong></summary>
 <br>
