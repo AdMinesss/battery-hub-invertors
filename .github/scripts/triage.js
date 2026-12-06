@@ -250,9 +250,12 @@ function isStale(issue, lastComment, now = Date.now()) {
 }
 
 // Whether a new comment should reopen a closed issue: closed by us as stale or done, and the comment
-// isn't from the team or a bot.
+// isn't from the team or a bot. "Close with comment" posts the comment a moment before it closes the
+// issue, so a comment within a minute of the closing came with it: the person meant to close it (#375).
 function shouldReopen(issue, comment) {
   if (!issue || issue.pull_request || issue.state !== 'closed' || isTeam(comment)) return false;
+  const closedAt = Date.parse(issue.closed_at), saidAt = Date.parse(comment.created_at);
+  if (closedAt && saidAt && Math.abs(closedAt - saidAt) <= 60000) return false;
   const names = (issue.labels || []).map((l) => l.name || l);
   return names.includes('stale') || names.includes('supported') || names.includes('no lead yet') || issue.state_reason === 'completed';
 }

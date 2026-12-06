@@ -30,6 +30,13 @@ test('a comment from the reporter reopens an issue we closed; ours and bots do n
   assert.equal(shouldReopen(issue(['stale']), reporter(0)), false); // already open
 });
 
+test('"Close with comment" by the reporter stays closed; a later comment still reopens (#375)', () => {
+  const closedAt = (iso) => ({ state: 'closed', state_reason: 'completed', closed_at: iso, labels: [] });
+  const said = (iso) => ({ user: { type: 'User' }, author_association: 'NONE', created_at: iso });
+  assert.equal(shouldReopen(closedAt('2026-12-06T10:33:11Z'), said('2026-12-06T10:33:10Z')), false);
+  assert.equal(shouldReopen(closedAt('2026-12-05T10:00:00Z'), said('2026-12-06T10:33:10Z')), true);
+});
+
 test('a request closed as stale keeps its place in the ranking', () => {
   const body = boardBody([
     { hardware: '1234:5678', name: 'Quiet Mouse', number: 300, state: 'closed', author: 'a', votes: 2, stale: true },
