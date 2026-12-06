@@ -11,6 +11,7 @@ All notable changes to this project are documented here. Versions follow
 - The issue bot no longer reopens an issue its reporter closed with "Close with comment" (issue #375): the comment comes a moment before the closing, and it was taken for a new reply.
 
 ### Fixed
+- The Ardor Gaming Renegade mouse on its 2.4G receiver (25a7:fa4a, issue #406) showed a tenth of its level (7 % for 70 %): its receiver counts in tens, as Ardor's own utility shows. Not confirmed on hardware yet.
 - The Wobkey Rainy75 on its 2.4 GHz dongle (320f:5088, issues #65, #407) now gets read: its dongle only answers in short windows (about 0.2 s, every 1.2 s, with a pause of almost 3 s every few windows), so one question per read nearly always missed. A keyboard read now asks up to 12 times in a quick burst, and once more after the pause, and stops at the first answer. Not confirmed on hardware yet.
 - A tray icon you set to show on the taskbar stays there when you switch the tray between one icon per device and a single list icon, when a device disconnects, and when you turn the tray off and on. Each tray icon now has a fixed identity that Windows remembers, and the list view uses the first per-device icon, so a pin carries over between the views. Per-device icons get the cards in the order they really sit on the taskbar, and the tray shows at once when it is turned on and stays hidden while it is off. After this update Windows sees the icons as new, so pin the one you want once more.
 

@@ -262,3 +262,15 @@ test('EWEADN receiver 056d:c077 (#350): getPoorNum 1F on report 6, level and sta
   assert.equal(e.steps[0].parse(reply(0, 0)), null);
   assert.equal(e.steps[0].parse([0x06, 0x12, 0x00, 0x00, 0, 0, 0, 0, 50, 0, 0]), null, 'another command\'s reply');
 });
+
+test('Ardor Gaming Renegade 25a7:fa4a (#406): the receiver counts in tens, 07 = 70 %', () => {
+  const kysona = require('../src/main/hid/drivers/kysona');
+  const renegade = { vendorId: 0x25a7, productId: 0xfa4a };
+  assert.equal(kysona.readsTenths(renegade), true);
+  // #406's scan, as BatteryTray #18's owner captured it with Ardor's utility at 70 %.
+  const frame = [0x09, 0x04, 0x00, 0x00, 0x00, 0x02, 0x07, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x3f];
+  assert.equal(kysona.parseFrame(frame, true).capacity, 70);
+  const { detectDriver } = require('../src/main/hid/drivers');
+  const d = { ...renegade, product: 'Compx 2.4G Wireless Receiver', channels: [{ usagePage: 0xff02, usage: 0x02 }, { usagePage: 0xff04, usage: 0x02 }, { usagePage: 0xff01 }] };
+  assert.equal(detectDriver(d)?.id ?? detectDriver(d), 'kysona');
+});
