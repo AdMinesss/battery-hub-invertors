@@ -1444,6 +1444,24 @@ const DEVICES = [
     }, { wait: 100 })],
   },
   {
+    // Razer Nari Essential dongle 1532:051e (issue #412; headset 051f). Synapse's device bundles register
+    // 051A, 051C and 051E as the same AudioAvneraDevice (A1mAssist/OpenSynapse, RazerAvnera65Protocol.cs,
+    // from Synapse 4's module): the Nari's request, reply FF 0F 05 FE 12 04 1F 08 05. Synapse shows byte 14
+    // (in steps 100/80/50/30/10; TaskbarVitals and ferloom razer_nari.rs read it too), not the millivolts,
+    // so that is the level here; millivolts are the fallback. Owner's scan has the Nari's collections.
+    // Not confirmed on hardware.
+    name: 'Razer Nari Essential', kind: 'headset', vendorId: 0x1532, productIds: [0x051e],
+    channel: { usagePage: 0xff00, usage: 0x01 },
+    steps: [avneraStep([0xff, 0x0a, 0x00, 0xfd, 0x04, 0x12, 0xf1, 0x02, 0x05], (f) => {
+      if (f.length < 15 || f[0] !== 0xff || f[1] !== 0x0f || f[3] !== 0xfe) return null;
+      const mv = (f[12] << 8) | f[13];
+      if (mv === 0) return OFFLINE;
+      if (f[11] === 0x06) return { capacity: 100, charging: false, voltageMv: mv };
+      const capacity = f[14] >= 1 && f[14] <= 100 ? f[14] : fromVoltage(mv, LI_ION);
+      return { capacity, charging: f[11] === 0x09, voltageMv: mv };
+    }, { wait: 100 })],
+  },
+  {
     // Razer BlackShark V3 X HyperSpeed, dongle and cable (HaloBattery blackshark_v3x.py, #280 on
     // hardware; everyoneexe/blackshark-linux PROTOCOL.md): feature report 7 on 0xFF82 only, XOR of
     // bytes 3-60 in byte 62. Command 0x80 is the level, 0x84 charging; byte 1 = 0x01 means busy.

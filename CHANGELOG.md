@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Added
+- Razer Nari Essential headset on its USB dongle (1532:051e, issue #412), read the way Razer Synapse reads the Nari, with the level Synapse shows. Not confirmed on hardware yet.
+
 ### Changed
 - The G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) is confirmed: its owner reports it works.
 - The issue bot no longer reopens an issue its reporter closed with "Close with comment" (issue #375): the comment comes a moment before the closing, and it was taken for a new reply.

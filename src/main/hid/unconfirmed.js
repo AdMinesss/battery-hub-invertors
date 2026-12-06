@@ -27,6 +27,7 @@ const IDS = new Set([
   '10f5:5004', // Turtle Beach Burst II Air receiver (README, CHANGELOG, turtle-beach.js)
   '1532:00a4', // Razer Mouse Dock Pro (README, CHANGELOG, razer-devices.js)
   '1532:052c', // Razer Kraken V3 Pro
+  '1532:051e', // Razer Nari Essential dongle (#412, table.js)
   '1532:0536', // Razer Barracuda X (2021) 2.4 GHz dongle (README, CHANGELOG, table.js)
   '1532:0550', // Razer Barracuda X (2022) dongles, own request (CHANGELOG 'not confirmed here yet', barracuda-x.js; unsure, README lists it plain)
   '1532:0552', // Razer Barracuda X (2022) dongles, own request (CHANGELOG 'not confirmed here yet', barracuda-x.js; unsure, README lists it plain)

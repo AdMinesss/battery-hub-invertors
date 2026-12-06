@@ -274,3 +274,14 @@ test('Ardor Gaming Renegade 25a7:fa4a (#406): the receiver counts in tens, 07 = 
   const d = { ...renegade, product: 'Compx 2.4G Wireless Receiver', channels: [{ usagePage: 0xff02, usage: 0x02 }, { usagePage: 0xff04, usage: 0x02 }, { usagePage: 0xff01 }] };
   assert.equal(detectDriver(d)?.id ?? detectDriver(d), 'kysona');
 });
+
+test('Razer Nari Essential 1532:051e (#412): the level Synapse shows (byte 14), millivolts as fallback', () => {
+  const e = find({ vendorId: 0x1532, productId: 0x051e, product: 'Razer Hid Interface', channels: [{ usagePage: 0xff00, usage: 0x01 }] });
+  assert.equal(e && e.name, 'Razer Nari Essential');
+  const parse = e.steps[0].parse;
+  // Modzeleczek/RazerNariBatteryLevel's Synapse capture (64 bytes, zero-padded): 3552 mV, byte 14 = 30.
+  const reply = [0xff, 0x0f, 0x05, 0xfe, 0x12, 0x04, 0x1f, 0x08, 0x05, 0x03, 0x05, 0x02, 0x0d, 0xe0, 0x1e].concat(new Array(49).fill(0));
+  assert.deepEqual(parse(reply), { capacity: 30, charging: false, voltageMv: 3552 });
+  const off = reply.slice(); off[12] = 0; off[13] = 0;
+  assert.deepEqual(parse(off), { offline: true });
+});
