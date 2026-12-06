@@ -57,6 +57,12 @@ const MC_HEADSET_BATTERY = {
   },
 };
 
+// AJ179 V2 receiver 249A:5C2F reply: 10 .. byte 12 bit 0 = charging, byte 13 = percent.
+function aj179Battery(f) {
+  return f.length < 15 || f[0] !== 0x10 || f[13] < 1 || f[13] > 100 ? null
+    : { capacity: f[13], charging: (f[12] & 1) === 1 };
+}
+
 // AJAZZ's newer web driver (ajazz.mkbms.cn, which AJAZZ's site links for the AF82): GET device info
 // 55 AA 80 as an output report with the collection's own report id, answered 55 <AA on USB, else
 // 2.4G> 80 20 <flags> <percent> <mode> ..: flags bit 7 plugged in, with bit 6 full (shown as 100),
@@ -1160,13 +1166,14 @@ const DEVICES = [
     //   10 00 01 0B 4E 36 32 34 84 01 11 01 00 5F 01 00 .. 00 E1
     // byte 13 = percent (seen 13 to 100), byte 12 bit 0 = charging. With the mouse off the receiver can
     // still answer from its cached frame. AJAZZ's own driver only writes settings and never reads it.
+    // The output report has no report id, so on Windows the request goes out as report 0 + 32 bytes
+    // (issues #405, #112: a VALKYRIE VK M3, model "M220" in bytes 4-7, answered only that way, 67 %
+    // six times in a row); the first byte as report 0x10 got no answer there. That old framing stays as
+    // the fallback.
     name: 'AJAZZ AJ179 V2', kind: 'mouse', vendorId: 0x249a, productIds: [0x5c2f],
     channel: { interface: 2 },
-    steps: [{
-      request: pad([0x10], 32),
-      parse: (f) => (f.length < 15 || f[0] !== 0x10 || f[13] < 1 || f[13] > 100 ? null
-        : { capacity: f[13], charging: (f[12] & 1) === 1 }),
-    }],
+    steps: [{ request: pad([0x00, 0x10], 33), parse: aj179Battery }],
+    fallbackSteps: [{ request: pad([0x10], 32), parse: aj179Battery }],
   },
   {
     // Keychron Nape Pro trackball (ZMK) on the Link-KM receiver 3434:d026 or its own cable 0440, from

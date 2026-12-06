@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Fixed
+- AJAZZ AJ179 V2 receiver (249a:5c2f, issues #405, #112): on some Windows PCs the mouse showed "not answering". The battery request now goes out the way Windows expects for this receiver, with the old way kept as a second try. The same receiver also serves other brands' mice, such as the VALKYRIE VK M3. Not confirmed on hardware yet.
+
 ## [2.0.12] - 2026-12-05
 
 ### Added
