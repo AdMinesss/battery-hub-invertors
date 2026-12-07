@@ -31,6 +31,12 @@ test('Lofree on its Compx receiver: the keyboard flag, and only by name', () => 
   assert.equal(entry(0x3554, 0xfa0a, 'VXE Mouse'), null);
   assert.equal(entry(0x05ac, 0x024f, '2.4G Wireless Receiver').name, 'Lofree Flow Lite84');
   assert.equal(entry(0x05ac, 0x024f, 'F108Pro Dongle').name, 'AULA F108 Pro (dongle)');
+  // AULA S75 Pro (#81): matched on its exact dongle name; 20 01 00 <percent>, 0 = no reading
+  const s75 = entry(0x05ac, 0x024f, '2.4G Dongle');
+  assert.equal(s75.name, 'AULA S75 Pro (dongle)');
+  assert.deepEqual(s75.steps[0].parse([0x20, 0x01, 0x00, 0x64]), { capacity: 100 });
+  assert.equal(s75.steps[0].parse([0x20, 0x01, 0x00, 0x00]), null);
+  assert.equal(s75.steps[0].parse([0x0f, 0x01, 0xfe, 0x0e]), null); // the scan's fixed answer
   assert.equal(detectDriver({ vendorId: 0x3554, productId: 0xfa0a, product: '2.4G Wireless Receiver', channels: [ch(0xff02, 2, 1), ch(0xff04, 2, 1)] }).id, 'tabled');
 });
 
