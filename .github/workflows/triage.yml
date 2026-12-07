@@ -9,7 +9,7 @@ on:
   issues:
     types: [opened, closed, reopened]
   issue_comment:
-    types: [created]
+    types: [created, edited]
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
