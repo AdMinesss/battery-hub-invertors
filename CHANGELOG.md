@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Versions follow
 
 ### Changed
 - The G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) is confirmed: its owner reports it works.
+- Logitech mice on a one-device LIGHTSPEED receiver (046d:c539, issue #243) joining their cable and receiver into one card is confirmed: the G903's owner reports one card, and charging shows on it.
 - The issue bot no longer reopens an issue its reporter closed with "Close with comment" (issue #375): the comment comes a moment before the closing, and it was taken for a new reply.
 
 ### Fixed
