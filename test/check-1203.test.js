@@ -27,11 +27,22 @@ const rainy = { vendorId: 0x320f, productId: 0x5088, product: 'Wireless Gaming K
 const telinkMouse = { vendorId: 0x320f, productId: 0x226f, product: 'Telink 2.4G Wireless Receiver', channels: [{ path: 'm', usagePage: 0xff1c, usage: 0x92 }] };
 const silent = () => { throw new Error('timeout waiting for battery response'); };
 
-test('Rainy75 (#65, #363): an idle keyboard is "keyboard is not answering", asked once per read', async () => {
+test('Rainy75 (#65, #363, #407): a silent keyboard is "keyboard is not answering" after two bursts of the plain request', async () => {
   await withAkko(silent, async (akko, sent) => {
+    akko.timing.gapMs = 0;
     await assert.rejects(akko.readBattery(rainy), /^Error: keyboard is not answering$/);
-    assert.equal(sent.length, 1, 'only the plain request: fewer writes to a dongle carrying the typing');
-    assert.deepEqual(sent[0].slice(0, 5), [0x04, 0x00, 0x00, 0x1a, 0x06]);
+    assert.equal(sent.length, 2 * akko.BURST, 'two bursts of 12, then give up until the next poll');
+    for (const r of sent) assert.deepEqual(r.slice(0, 5), [0x04, 0x00, 0x00, 0x1a, 0x06]);
+  });
+});
+
+test('Rainy75 (#407): the burst stops at the first answer (the owner\'s 86 % frame, 5th try of the 2nd burst)', async () => {
+  const frame = [0x04, 0x00, 0x00, 0x1a, 0x06, 0x00, 0x00, 0x00, 0x56, 0x00];
+  let n = 0;
+  await withAkko(() => (++n === 17 ? frame : []), async (akko, sent) => {
+    akko.timing.gapMs = 0;
+    assert.deepEqual(await akko.readBattery(rainy), { capacity: 86, charging: false });
+    assert.equal(sent.length, 17);
   });
 });
 
@@ -250,4 +261,37 @@ test('EWEADN receiver 056d:c077 (#350): getPoorNum 1F on report 6, level and sta
   assert.deepEqual(e.steps[0].parse(reply(0, 2)), { capacity: 100, charging: false });
   assert.equal(e.steps[0].parse(reply(0, 0)), null);
   assert.equal(e.steps[0].parse([0x06, 0x12, 0x00, 0x00, 0, 0, 0, 0, 50, 0, 0]), null, 'another command\'s reply');
+});
+
+test('Ardor Gaming Renegade 25a7:fa4a (#406): the receiver counts in tens, 07 = 70 %', () => {
+  const kysona = require('../src/main/hid/drivers/kysona');
+  const renegade = { vendorId: 0x25a7, productId: 0xfa4a };
+  assert.equal(kysona.readsTenths(renegade), true);
+  // #406's scan, as BatteryTray #18's owner captured it with Ardor's utility at 70 %.
+  const frame = [0x09, 0x04, 0x00, 0x00, 0x00, 0x02, 0x07, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0x3f];
+  assert.equal(kysona.parseFrame(frame, true).capacity, 70);
+  const { detectDriver } = require('../src/main/hid/drivers');
+  const d = { ...renegade, product: 'Compx 2.4G Wireless Receiver', channels: [{ usagePage: 0xff02, usage: 0x02 }, { usagePage: 0xff04, usage: 0x02 }, { usagePage: 0xff01 }] };
+  assert.equal(detectDriver(d)?.id ?? detectDriver(d), 'kysona');
+});
+
+test('Razer Nari Essential 1532:051e (#412): the level Synapse shows (byte 14), millivolts as fallback', () => {
+  const e = find({ vendorId: 0x1532, productId: 0x051e, product: 'Razer Hid Interface', channels: [{ usagePage: 0xff00, usage: 0x01 }] });
+  assert.equal(e && e.name, 'Razer Nari Essential');
+  const parse = e.steps[0].parse;
+  // Modzeleczek/RazerNariBatteryLevel's Synapse capture (64 bytes, zero-padded): 3552 mV, byte 14 = 30.
+  const reply = [0xff, 0x0f, 0x05, 0xfe, 0x12, 0x04, 0x1f, 0x08, 0x05, 0x03, 0x05, 0x02, 0x0d, 0xe0, 0x1e].concat(new Array(49).fill(0));
+  assert.deepEqual(parse(reply), { capacity: 30, charging: false, voltageMv: 3552 });
+  const off = reply.slice(); off[12] = 0; off[13] = 0;
+  assert.deepEqual(parse(off), { offline: true });
+});
+
+test('Rapoo MT760PRO NearLink 24ae:186a (#413): the pushed BB B0 frame from the owner\'s scan is 49 %', () => {
+  const rapoo = require('../src/main/hid/drivers/rapoo');
+  const { detectDriver } = require('../src/main/hid/drivers');
+  const channels = [{ usagePage: 0xff00, usage: 0x02 }, { usagePage: 0xff00, usage: 0x0e }];
+  assert.equal(detectDriver({ vendorId: 0x24ae, productId: 0x186a, product: 'Rapoo NearLink Mouse', channels }).id, 'rapoo');
+  assert.deepEqual(rapoo.parseStatus([0xbb, 0xb0, 0x02, 0x00, 0x00, 0x01, 0x31, 0x01]), { capacity: 49 });
+  assert.deepEqual(rapoo.parseStatus([0xbb, 0xb0, 0x01, 0x40, 0x06, 0x01, 0x58]), { capacity: 88 }); // MT760 1870, MyFinder
+  assert.equal(rapoo.parseStatus([0xbb, 0xb0, 0x02, 0x00, 0x00, 0x00, 0x31, 0x01]), null); // byte 5 = 0: not a level
 });

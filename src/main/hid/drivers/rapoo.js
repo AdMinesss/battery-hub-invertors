@@ -11,12 +11,19 @@ const VENDOR = 0x24ae;
 // #193 and #235 on a VT7). 14a1 is the VT0 Air MAX's dongle and 46a1 the mouse on its cable (issue #388):
 // Rapoo's own web driver (hub.rapoo.cn, driver "VT_nrf54L") reads its report 7 the same way, percent at
 // f[8], and pedro3z0/rapoo-software-linux saw it every ~3 s on a 14a1.
-const PRODUCTS = new Set([0x1413, 0x1417, 0x14a1, 0x14a9, 0x4613, 0x46a1]);
+// Rapoo's Telink mice (the MT760 family) push a different frame on the same channel, report 0xBB:
+//   BB B0 <mode> <cpi> <cpi> <valid> <percent> ...
+// Rapoo's AHUB web driver (Telink8273_Mouse, as X-Battery quotes it) only listens for it: byte 5 = 1 means
+// byte 6 is the level, 0 that it isn't. MyFinder captured BB B0 01 40 06 01 58 (88 %) from an MT760
+// receiver (1870); the MT760PRO NearLink receiver 186a (issue #413) sent BB B0 02 00 00 01 31 01 at 49 %
+// (owner: 50 %). Nothing is written to these. Charging isn't known for this frame. Not confirmed on hardware.
+const LISTEN_ONLY = new Set([0x186a]);
+const PRODUCTS = new Set([0x1413, 0x1417, 0x14a1, 0x14a9, 0x4613, 0x46a1, ...LISTEN_ONLY]);
 const UNLOCK = [0x06, 0xa5, 0xa3].concat(new Array(30).fill(0));
 const TIMEOUT_MS = 4000;
 // The VT3 MAX (1417, issue #285) sends report 7 only every 6-10 s while idle, as
 // Wireless-Device-Battery-Monitor measured on one (rapoo.rs, issue #424 there), so it is heard longer.
-const SLOW_PUSHERS = new Set([0x1417]);
+const SLOW_PUSHERS = new Set([0x1417, 0x186a]); // 186a: one frame in three ~10 s scan windows
 const SLOW_TIMEOUT_MS = 10500;
 const REPOKE_MS = 1000;
 
@@ -28,6 +35,7 @@ function matches(d) {
 }
 
 function parseStatus(f) {
+  if (f.length >= 7 && f[0] === 0xbb && f[1] === 0xb0) return f[5] === 1 && f[6] >= 1 && f[6] <= 100 ? { capacity: f[6] } : null;
   if (f.length < 9 || f[0] !== 0x07) return null;
   const link = f[1] & 0xf0;
   if (link !== 0x10 && link !== 0x20) return null;
@@ -42,7 +50,7 @@ async function readBattery(d) {
   // The mouse also reports on its own, so the newest report waiting is a reading too.
   const queued = (await session.readQueued(status.path, dev)).map(parseStatus).filter(Boolean);
   if (queued.length) return queued[queued.length - 1];
-  const command = commandChannel(d);
+  const command = LISTEN_ONLY.has(d.productId) ? null : commandChannel(d);
   const out = command ? await session.acquire(command.path) : null;
   const deadline = Date.now() + (SLOW_PUSHERS.has(d.productId) ? SLOW_TIMEOUT_MS : TIMEOUT_MS);
   let nextPoke = 0;

@@ -226,7 +226,9 @@ const split = new Set();
 // which dokutan/mouse_m908 reads as 0-10.
 // fa07 and fa08 are the Redragon M901P-KS's receiver and cable: Redragon's own software for it (OemDrv,
 // read 2026-12-01) takes only levels 0-10 there and shows them x10.
-const TENTHS_RECEIVERS = new Set([0xfa3f, 0xfa07, 0xfa08]);
+// 0xfa4a: Ardor Gaming Renegade (issue #406); its owner on BatteryTray (qu1ncky/BatteryTray #18) captured
+// 09 04 00 00 00 02 07 .. 3F while Ardor's own utility showed 70 %, the frame in #406's scan.
+const TENTHS_RECEIVERS = new Set([0xfa3f, 0xfa07, 0xfa08, 0xfa4a]);
 // On its cable the mouse shows up under its own wired id, which the poller reads for the receiver's
 // card and marks with savedAs (the card's id, "vendor:product:serial"). That read keeps the
 // receiver's scale: on 2.0.9 the VSG fell back to 0-10 on the cable (issue #224).

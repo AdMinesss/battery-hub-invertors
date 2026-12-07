@@ -26,6 +26,7 @@ const IDS = new Set([
   '10f5:5002', // Turtle Beach Burst II Air cable (README, CHANGELOG, turtle-beach.js)
   '10f5:5004', // Turtle Beach Burst II Air receiver (README, CHANGELOG, turtle-beach.js)
   '1532:052c', // Razer Kraken V3 Pro
+  '1532:051e', // Razer Nari Essential dongle (#412, table.js)
   '1532:0536', // Razer Barracuda X (2021) 2.4 GHz dongle (README, CHANGELOG, table.js)
   '1532:0550', // Razer Barracuda X (2022) dongles, own request (CHANGELOG 'not confirmed here yet', barracuda-x.js; unsure, README lists it plain)
   '1532:0552', // Razer Barracuda X (2022) dongles, own request (CHANGELOG 'not confirmed here yet', barracuda-x.js; unsure, README lists it plain)
@@ -45,9 +46,11 @@ const IDS = new Set([
   '19f5:8f01', // NuPhy WH80 dongle (README, CHANGELOG, table.js)
   '1b1c:1b50', // CORSAIR K63 Wireless receiver (README, CHANGELOG, corsair-nxp.js)
   '24ae:14a1', // Rapoo VT0 Air MAX dongle (#388, rapoo.js)
-  '24ae:46a1', // Rapoo VT0 Air MAX on its cable (#388, rapoo.js)
+  '24ae:46a1',
+  '24ae:186a', // Rapoo MT760PRO NearLink receiver (#413, rapoo.js BB frame) // Rapoo VT0 Air MAX on its cable (#388, rapoo.js)
   '260d:1174', // DAREU A950 Air (#392, kysona.js since 2.0.10)
   '260d:1175', // DAREU A950 Air receiver (#392, kysona.js)
+  '25a7:fa4a', // Ardor Gaming Renegade receiver (#406, kysona.js tenths)
   '25a7:fa07', // Redragon M901P-KS receiver/cable (CHANGELOG 2.0.11 'not confirmed yet', ledger; README no longer marks it; unsure)
   '25a7:fa08', // Redragon M901P-KS receiver/cable (CHANGELOG 2.0.11 'not confirmed yet', ledger; README no longer marks it; unsure)
   '33e4:3908', // G-Wolves VUK cable (README, CHANGELOG, table.js)
