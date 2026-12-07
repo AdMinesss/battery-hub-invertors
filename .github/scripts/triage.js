@@ -274,6 +274,26 @@ async function closeStale(github, owner, repo) {
   }
 }
 
+// ---- Comments that try to make people run malware ----
+// Bots post a "fix" on fresh issues: a PowerShell line that downloads a program and runs it (#418: one
+// fetched from syscache.sbs and dropped a trojan). A comment from outside the team that fetches something
+// from the internet and runs it, or runs an encoded PowerShell command, is hidden as spam at once, with a
+// warning under it. Hiding can be undone on GitHub if it ever catches an honest comment.
+const FETCH = /\b(irm|iwr|invoke-restmethod|invoke-webrequest|curl(\.exe)?|wget|downloadstring|downloadfile|start-bitstransfer|bitsadmin|certutil)\b[^\n]{0,300}?(https?:\/\/|\b[a-z0-9-]+\.[a-z]{2,}\/)/i;
+const RUN = /(\biex\b|\binvoke-expression\b|\bstart-process\b|\|\s*(sh|bash|cmd)\b|-urlcache|&\s*\(|\.(exe|ps1|bat|cmd|scr|msi)\b)/i;
+const ENCODED = /\bpowershell(\.exe)?\b[^\n]{0,120}\s-(e|ec|enc|encodedcommand)\s+[a-z0-9+\/=]{20,}/i;
+const MSHTA = /\bmshta(\.exe)?\s+["']?https?:/i;
+function isMalwareComment(body) {
+  const text = String(body || '');
+  return (FETCH.test(text) && RUN.test(text)) || ENCODED.test(text) || MSHTA.test(text);
+}
+const MALWARE_NOTE = "⚠️ A comment here was hidden: it asked you to run a command that downloads a program from the internet. That is malware, not a fix. Battery Hub never asks you to run commands. If you ran it, disconnect from the internet and run a full antivirus scan.";
+
+async function hideMalware(github, owner, repo, issue, comment) {
+  await github.graphql('mutation($id: ID!) { minimizeComment(input: { subjectId: $id, classifier: SPAM }) { minimizedComment { isMinimized } } }', { id: comment.node_id });
+  await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: MALWARE_NOTE });
+}
+
 async function run({ github, context }) {
   const { owner, repo } = context.repo;
   await ensureLabels(github, owner, repo);
@@ -281,7 +301,13 @@ async function run({ github, context }) {
   const issue = context.payload.issue;
 
   if (context.eventName === 'issue_comment') {
-    if (shouldReopen(issue, context.payload.comment)) {
+    const comment = context.payload.comment;
+    if (comment && !isTeam(comment) && isMalwareComment(comment.body)) {
+      await hideMalware(github, owner, repo, issue, comment);
+      return;
+    }
+    if (context.payload.action !== 'created') return;
+    if (shouldReopen(issue, comment)) {
       const n = { owner, repo, issue_number: issue.number };
       await github.rest.issues.update({ ...n, state: 'open' });
       await github.rest.issues.removeLabel({ ...n, name: LABELS.stale.name }).catch(() => {});
@@ -314,4 +340,4 @@ async function run({ github, context }) {
   await updateBoard(github, owner, repo, issues);
 }
 
-module.exports = { run, isStale, shouldReopen, parseReport, hardwareOf, decide, boardBody, cleanName, isOlder, isDeviceReport, isWorksReport };
+module.exports = { run, isStale, shouldReopen, isMalwareComment, parseReport, hardwareOf, decide, boardBody, cleanName, isOlder, isDeviceReport, isWorksReport };

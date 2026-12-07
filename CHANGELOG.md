@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Versions follow
 - The G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) is confirmed: its owner reports it works.
 - The AJAZZ AF82 on its 2.4G dongle (05ac:024f, issue #81) is confirmed: its owner reports it works.
 - The issue bot no longer reopens an issue its reporter closed with "Close with comment" (issue #375): the comment comes a moment before the closing, and it was taken for a new reply.
+- The issue bot hides a comment that tells people to download and run a program (issue #418: a fake "Bluetooth cache fix" that installed a trojan), and warns readers under it.
 - The Razer Mouse Dock Pro (1532:00a4, issue #336) is confirmed: its owner reports it works (level and charging of a Basilisk V3 Pro on the dock). The card still says "Unknown device" for the docked mouse.
 
 ### Fixed
