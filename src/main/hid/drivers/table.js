@@ -938,15 +938,10 @@ const DEVICES = [
   },
   {
     // ASUS ROG mice (see asusMouse): the Gladius III AimPoint (issue #118) takes 12 07 unnumbered,
-    // the ROG OMNI receiver (issue #86) as report 3.
+    // the ROG OMNI receiver (issues #86, #424) has its own driver, rog-omni.js.
     name: 'ASUS ROG Gladius III AimPoint', kind: 'mouse', vendorId: 0x0b05, productIds: [0x1a72],
     channel: { usagePage: 0xff01 },
     steps: [{ request: pad([0x00, 0x12, 0x07], 65), parse: asusMouse }],
-  },
-  {
-    name: 'ASUS ROG OMNI receiver', kind: 'mouse', vendorId: 0x0b05, productIds: [0x1ace],
-    channel: { usagePage: 0xff01 },
-    steps: [{ request: pad([0x03, 0x12, 0x07], 64), parse: asusMouse }],
   },
   {
     // MSI VERSA 300 Elite Wireless (issue #154): the battery query MSI's GM31 answers (0F 20) on

@@ -896,13 +896,9 @@ test('ASUS ROG mice, MSI VERSA 300, Waizowl OGM 8K and the Void v2 on its cable'
   assert.deepEqual(gladius.parse(frame([0x12, 0x07, 0, 0, 66, 0, 0, 0, 0, 1])), { capacity: 66, charging: true });
   assert.equal(gladius.parse(frame([0xff, 0xaa, 0, 0, 0, 0, 0, 0, 0, 0])).offline, true);
   assert.equal(gladius.parse(frame([0x12, 0x07, 0, 0, 0, 0, 0, 0, 0, 0])).offline, true);
-  assert.equal(entry(0x0b05, 0x1ace).steps[0].parse(frame([0x03, 0xff, 0xaa, 0, 0, 0, 0, 0, 0, 0, 0])).offline, true);
   assert.equal(entry(0x0b05, 0x196b).steps[0].parse(frame([0xff, 0xaa, 0, 0, 0, 0, 0, 0, 0])).offline, true);
   const asleep = new Array(16).fill(0); asleep[0] = 0x0f; asleep[1] = 0x20;
   assert.equal(entry(0x0db0, 0x9e22).steps[0].parse(asleep).offline, true);
-  const omni = entry(0x0b05, 0x1ace).steps[0];
-  assert.deepEqual(omni.request.slice(0, 3), [0x03, 0x12, 0x07]);
-  assert.deepEqual(omni.parse(frame([0x03, 0x12, 0x07, 0, 0, 40, 0, 0, 0, 0, 0])), { capacity: 40, charging: false });
   const versa = entry(0x0db0, 0x9e22).steps[0];
   const v = new Array(16).fill(0); v[0] = 0x0f; v[1] = 0x20; v[14] = 0x80 | 58;
   assert.deepEqual(versa.parse(v), { capacity: 58, charging: true });
@@ -915,4 +911,20 @@ test('ASUS ROG mice, MSI VERSA 300, Waizowl OGM 8K and the Void v2 on its cable'
   reply[63] = (reply[63] + 1) & 0xff;
   assert.equal(ogm.parse(reply), null);
   assert.equal(entry(0x1b1c, 0x2a09).steps.length, 1);
+});
+
+test('ASUS ROG OMNI receiver reads the mouse (report 3) and the keyboard (report 2), as G-Helper does', async () => {
+  const omni = require('../src/main/hid/drivers/rog-omni');
+  assert.equal(omni.parseMouse([0x03, 0xff, 0xaa, 0, 0, 0, 0, 0, 0, 0, 0]), omni.ASLEEP);
+  assert.deepEqual(omni.parseMouse([0x03, 0x12, 0x07, 0, 0, 40, 0, 0, 0, 0, 0]), { capacity: 40, charging: false });
+  assert.deepEqual(omni.parseMouse([0x03, 0x12, 0x07, 0, 0, 77, 0, 0, 0, 0, 1]), { capacity: 77, charging: true });
+  assert.equal(omni.parseMouse([0x02, 0x12, 0x01, 0, 0, 0, 96, 0, 0, 0]), null);
+  assert.deepEqual(omni.parseKeyboard([0x02, 0x12, 0x01, 0, 0, 0, 96, 0, 0, 0]), { capacity: 96, charging: false });
+  assert.deepEqual(omni.parseKeyboard([0x02, 0x12, 0x01, 0, 0, 0, 51, 0, 0, 1]), { capacity: 51, charging: true });
+  assert.equal(omni.parseKeyboard([0x02, 0x12, 0x01, 0, 0, 0, 0, 0, 0, 0]), omni.ASLEEP);
+  const device = (path, usagePage) => ({ vendorId: 0x0b05, productId: 0x1ace, channels: [{ path, usagePage }] });
+  assert.equal(omni.matches(device('\?\hid#vid_0b05&pid_1ace&mi_02&col02#x', 0xff02)), true);
+  assert.equal(omni.matches(device('\?\hid#vid_0b05&pid_1ace&mi_00#x', 0x0001)), false);
+  const { familyOf } = require('../src/main/hid/cable');
+  assert.deepEqual(familyOf({ vendorId: 0x0b05, productId: 0x1ace }, 'rog-omni'), { key: 'family:ASUS ROG OMNI receiver', cable: false });
 });

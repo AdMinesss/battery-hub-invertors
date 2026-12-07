@@ -39,6 +39,8 @@ const EXPLICIT = new Map([
   ['373b:1203', { key: 'family:ATK N9 Ultra', cable: true }],
   // IO Nova SE on its cable (beken.js); its receiver is one of the Xenta ones below
   ['1d57:2015', { key: 'beken:1d57', cable: true }],
+  // ASUS ROG OMNI receiver (rog-omni.js); the ASUS mice on their cable name it as their family in table.js
+  ['0b05:1ace', { key: 'family:ASUS ROG OMNI receiver', cable: false }],
 ]);
 
 // Drivers that read one maker's mice or keyboards both on the receiver and on the cable.
