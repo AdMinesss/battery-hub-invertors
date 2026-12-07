@@ -45,8 +45,8 @@ const IDS = new Set([
   '19f5:8f01', // NuPhy WH80 dongle (README, CHANGELOG, table.js)
   '1b1c:1b50', // CORSAIR K63 Wireless receiver (README, CHANGELOG, corsair-nxp.js)
   '24ae:14a1', // Rapoo VT0 Air MAX dongle (#388, rapoo.js)
-  '24ae:46a1',
-  '24ae:186a', // Rapoo MT760PRO NearLink receiver (#413, rapoo.js BB frame) // Rapoo VT0 Air MAX on its cable (#388, rapoo.js)
+  '24ae:46a1', // Rapoo VT0 Air MAX on its cable (#388, rapoo.js)
+  '24ae:186a', // Rapoo MT760PRO NearLink receiver (#413, rapoo.js BB frame)
   '260d:1174', // DAREU A950 Air (#392, kysona.js since 2.0.10)
   '260d:1175', // DAREU A950 Air receiver (#392, kysona.js)
   '25a7:fa4a', // Ardor Gaming Renegade receiver (#406, kysona.js tenths)
