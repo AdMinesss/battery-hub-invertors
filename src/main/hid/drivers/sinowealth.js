@@ -15,7 +15,13 @@
 const session = require('../session');
 
 const GLORIOUS = 0x258a;
-const GLORIOUS_MODELS = [[0x2011, 0x2022], [0x2013, 0x2024], [0x2012, 0x2023], [0x2014, 0x2025]]; // [wired, wireless]
+// Model O 2 PRO and D 2 PRO (1K and 4K/8K) and Series 2 PRO (issue #423): Glorious CORE's MouseV2Pro
+// handler sends the same 02 02 00 83 read on the 0xFFFF collection of interface 2, the reply the same
+// (A1 ok, A4 mouse not found, byte 7 charging, byte 8 level), as three projects decoded it from CORE
+// (OpenMouse mouse-protocol with a USBPcap of CORE on a wired 201B: A1 00 02 02 00 83 00 64; wheelguard;
+// glorious-web-launcher's copy of CORE's device table). CORE itself not read. Not confirmed on hardware.
+const GLORIOUS_MODELS = [[0x2011, 0x2022], [0x2013, 0x2024], [0x2012, 0x2023], [0x2014, 0x2025],
+  [0x201b, 0x2035], [0x201c, 0x2036], [0x2019, 0x2033], [0x201a, 0x2034], [0x201d, 0x2039]]; // [wired, wireless]
 // LAMZU's second vendor id 0x37B0 (TACHI, INCA, Maya, PARO, THORN, Atlantis OG and Mini) is read the
 // same way in LAMZU's web driver (lamzu.net/Config/env-models.json).
 const LAYOUT_VENDORS = new Set([0x373e /* LAMZU */, 0x37b0 /* LAMZU */, 0x2023 /* MCHOSE A5 2.4G */]);

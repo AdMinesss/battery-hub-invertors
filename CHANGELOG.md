@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Added
+- Glorious Model O 2 PRO and Model D 2 PRO, 1K and 4K/8K, on their receivers and cables (258a:2035 and siblings, issue #423): level and charging, asked the way Glorious CORE asks them (read out of CORE by other projects; the same read as the first Model O Wireless). Not confirmed on hardware yet.
+
 ### Changed
 - The G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) is confirmed: its owner reports it works.
 - Logitech mice on a one-device LIGHTSPEED receiver (046d:c539, issue #243) joining their cable and receiver into one card is confirmed: the G903's owner reports one card, and charging shows on it.

@@ -588,6 +588,12 @@ test('Glorious and LAMZU mice answer in feature report 0, and know when the mous
   assert.equal(g.parseReply(reply(0xa0, 0), false), null);
   const device = { vendorId: 0x258a, productId: 0x2023, channels: [{ usagePage: 0xffa0, usage: 1, interface: 1, path: 'a' }, { usagePage: 0xffff, usage: 1, interface: 2, path: 'b' }] };
   assert.equal(detectDriver(device).id, 'sinowealth');
+  // Model O 2 PRO 4K/8K receiver (#423): its scan's collections; the read goes to ffff on interface 2
+  const o2 = { vendorId: 0x258a, productId: 0x2035, channels: [{ usagePage: 1, usage: 2, interface: 0, path: 'm' }, { usagePage: 0xffff, usage: 0, interface: 2, path: 'f' }, { usagePage: 0xffa0, usage: 1, interface: 1, path: 'a' }, { usagePage: 0xffff, usage: 1, interface: 3, path: 'g' }] };
+  assert.equal(detectDriver(o2).id, 'sinowealth');
+  assert.equal(g.channelsOf(o2)[0].path, 'f');
+  // CORE's answer on a wired 201B (OpenMouse capture): A1 00 02 02 00 83 00 64
+  assert.deepEqual(g.parseReply([0, 0xa1, 0, 2, 2, 0, 0x83, 0, 0x64], true), { capacity: 100, charging: false });
   const layout = [{ usagePage: 1, usage: 2, path: 'm' }, { usagePage: 0xffa0, usage: 1, path: 'a' }, { usagePage: 0xffff, usage: 1, path: 'b' }, { usagePage: 0xffff, path: 'c' }];
   assert.equal(detectDriver({ vendorId: 0x373e, productId: 0x001e, channels: layout }).id, 'sinowealth'); // LAMZU Maya X 8K
   assert.equal(detectDriver({ vendorId: 0x2023, productId: 0xf013, channels: layout }).id, 'sinowealth'); // MCHOSE A5 2.4G
