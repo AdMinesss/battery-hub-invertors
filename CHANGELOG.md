@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Versions follow
 
 ### Added
 - Glorious Model O 2 PRO and Model D 2 PRO, 1K and 4K/8K, on their receivers and cables (258a:2035 and siblings, issue #423): level and charging, asked the way Glorious CORE asks them (read out of CORE by other projects; the same read as the first Model O Wireless). Not confirmed on hardware yet.
+- AULA S75 Pro on its 2.4G dongle (05ac:024f, "2.4G Dongle", issue #81): level, asked the way AULA's own S75 Pro driver asks it (the same as the F108 Pro; read out of that driver by other projects, one of them on a real S75 Pro). No charging state. Not confirmed on hardware yet.
 
 ### Changed
 - The G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) is confirmed: its owner reports it works.
