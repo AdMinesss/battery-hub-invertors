@@ -7,7 +7,6 @@ const IDS = new Set([
   '04a5:800a', // BenQ ZOWIE DW mice 4K receiver (README, CHANGELOG, zowie.js)
   '04a5:800d', // BenQ ZOWIE EC-DW cable (README, CHANGELOG, zowie.js)
   '056d:c077', // EWEADN DK87/DK68/DK75/T75 receiver (README, CHANGELOG, table.js)
-  '05ac:024f', // AJAZZ AF82 2.4G dongle (CHANGELOG, table.js)
   '03f0:0ac1', // HyperX Cloud Flight 2 Wireless (#150, table.js)
   '046d:0b39', // Logitech G321 LIGHTSPEED receiver (#84, table.js)
   '0b05:1949', // ASUS ROG Strix Impact II Wireless (README, CHANGELOG, table.js)
