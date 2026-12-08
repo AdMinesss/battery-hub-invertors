@@ -20,7 +20,7 @@ All notable changes to this project are documented here. Versions follow
 - The AJAZZ AF82 on its 2.4G dongle (05ac:024f, issue #81) is confirmed: its owner reports it works.
 - Logitech mice on a one-device LIGHTSPEED receiver (046d:c539, issue #243) joining their cable and receiver into one card is confirmed: the G903's owner reports one card, and charging shows on it.
 - The issue bot no longer reopens an issue its reporter closed with "Close with comment" (issue #375): the comment comes a moment before the closing, and it was taken for a new reply.
-- The issue bot hides a comment that tells people to download and run a program (issue #418: a fake "Bluetooth cache fix" that installed a trojan), and warns readers under it.
+- The issue bot hides a comment that tells people to download and run a program (issue #418: a fake "Bluetooth cache fix" that installed a trojan), and warns readers under it. It also catches such a command when the web address is hidden inside it (issue #438).
 - The Razer Mouse Dock Pro (1532:00a4, issue #336) is confirmed: its owner reports it works (level and charging of a Basilisk V3 Pro on the dock). The card still says "Unknown device" for the docked mouse.
 
 ### Fixed
