@@ -10,6 +10,8 @@ const IDS = new Set([
   '05ac:024f', // AULA S75 Pro on its 2.4G dongle (#81, table.js); the AJAZZ AF82 on this id is confirmed
   '03f0:0ac1', // HyperX Cloud Flight 2 Wireless (#150, table.js)
   '046d:0b39', // Logitech G321 LIGHTSPEED receiver (#84, table.js)
+  '0b05:18e5', // ASUS ROG Chakram receiver (#437, table.js, quarters)
+  '0b05:18e3', // ASUS ROG Chakram cable (#437)
   '0b05:1949', // ASUS ROG Strix Impact II Wireless (README, CHANGELOG, table.js)
   '0b05:1ad3', // ASUS ROG Cetra SpeedNova (README, CHANGELOG, ledger)
   '0b05:1afa', // ASUS ROG Delta II

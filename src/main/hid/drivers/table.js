@@ -462,6 +462,8 @@ function deluxRequest() {
 // the interface's collection. Some take a 64-byte report (+ in G-Helper). [wireless, cable, name, iface, 64-byte cable]
 const ASUS_MICE = [
   [0x1a1a, 0x1a18, 'ROG Chakram X', 0],
+  // The first ROG Chakram (G-Helper Chakram.cs, #437): receiver 18e5, cable 18e3; level in quarters.
+  [0x18e5, 0x18e3, 'ROG Chakram', 0, false, true],
   [0x197f, 0x197d, 'ROG Gladius III Wireless', 0],
   [null, 0x1a70, 'ROG Gladius III AimPoint', 0],
   [0x1b0c, 0x1b0a, 'ROG Gladius III AimPoint EVA-02', 0],
@@ -483,13 +485,14 @@ const ASUS_MICE = [
 ];
 function asusMice() {
   const entries = [];
-  for (const [wireless, cable, name, iface, short] of ASUS_MICE) {
+  for (const [wireless, cable, name, iface, short, quarters] of ASUS_MICE) {
     const channel = [{ usagePage: 0xff01, interface: iface }, { interface: iface }];
-    if (wireless) entries.push({ name: `ASUS ${name}`, kind: 'mouse', vendorId: 0x0b05, productIds: [wireless], channel, steps: [{ request: pad([0x00, 0x12, 0x07], 65), parse: asusMouse }] });
+    const parse = quarters ? asusMouseQuarters : asusMouse;
+    if (wireless) entries.push({ name: `ASUS ${name}`, kind: 'mouse', vendorId: 0x0b05, productIds: [wireless], channel, steps: [{ request: pad([0x00, 0x12, 0x07], 65), parse }] });
     // On their cable, the mice without a receiver of their own here belong with the ROG OMNI receiver,
     // the Harpe II Ace with its SPEEDNOVA receiver (cable.js pairs them by family).
     const family = wireless || name === 'ROG Gladius III AimPoint' ? undefined : name === 'ROG Harpe II Ace' ? 'ASUS ROG Harpe II Ace' : 'ASUS ROG OMNI receiver';
-    if (cable) entries.push({ name: `ASUS ${name} (cable)`, family, kind: 'mouse', wired: true, vendorId: 0x0b05, productIds: [cable], channel, steps: [{ request: pad([0x00, 0x12, 0x07], short ? 64 : 65), parse: asusMouse }] });
+    if (cable) entries.push({ name: `ASUS ${name} (cable)`, family, kind: 'mouse', wired: true, vendorId: 0x0b05, productIds: [cable], channel, steps: [{ request: pad([0x00, 0x12, 0x07], short ? 64 : 65), parse }] });
   }
   // The Harpe II Ace's SPEEDNOVA 8K receiver takes it as report 3, like the OMNI receiver (HaloBattery:
   // 03 12 07 00 00 35 02 14 fd 0e = 53 %).
