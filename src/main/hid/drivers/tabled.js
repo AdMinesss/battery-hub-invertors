@@ -44,13 +44,30 @@ function matches(logicalDevice) {
 }
 
 async function featureRead(channel, step, request, accept) {
-  const dev = await session.acquire(channel.path);
+  let dev = await session.acquire(channel.path);
   if (request) await session.sendFeatureReport(channel.path, dev, request);
+  // hidapi hands the buffer size to Windows unpadded, and Windows wants at least the collection's
+  // feature report length: a bigger buffer is fine for most devices and only the report's own bytes
+  // come back. Some receivers refuse any buffer but their own length (the Redragon M602-KS receiver
+  // 258a:002f answers a scan only at 8 bytes, issue #271), so a refused padded read is asked again
+  // at the step's own length.
+  let length = Math.max(step.length || 0, 65);
   for (let i = 0; i < (step.tries || 4); i++) {
     await sleep(step.wait ?? 50);
-    // hidapi hands the buffer size to Windows unpadded, and Windows wants at least the collection's
-    // feature report length: a bigger buffer is fine and only the report's own bytes come back.
-    const result = accept(await session.getFeatureReport(channel.path, dev, step.reportId, Math.max(step.length || 0, 65)));
+    let frame;
+    try {
+      frame = await session.getFeatureReport(channel.path, dev, step.reportId, length);
+    } catch (e) {
+      if (!step.length || length === step.length) throw e;
+      length = step.length;
+      dev = await session.acquire(channel.path);
+      if (request) {
+        await session.sendFeatureReport(channel.path, dev, request);
+        await sleep(step.wait ?? 50);
+      }
+      frame = await session.getFeatureReport(channel.path, dev, step.reportId, length);
+    }
+    const result = accept(frame);
     if (result !== null && result !== undefined) return result;
   }
   throw new Error('timeout waiting for battery response');

@@ -44,6 +44,20 @@ test('a short feature read asks with a buffer of at least 65 bytes', async () =>
   assert.deepEqual(dev.lastGet, [0x49, 65]);
 });
 
+test('a receiver that refuses the padded buffer is asked again at its own length (Redragon M602-KS, #271)', async () => {
+  const { path, dev } = device();
+  dev.getFeatureReport = async function (id, length) {
+    this.lastGet = [id, length];
+    if (length !== 8) throw new Error('could not get feature report from device');
+    return Buffer.from([0x05, 0x90, 0x11, 70, 0, 0, 0, 0]);
+  };
+  const entry = table.DEVICES.find((e) => e.name === 'Redragon M602-KS');
+  const reading = await tabled.runSteps({ path }, entry, entry.steps, 1);
+  assert.equal(reading.capacity, 70);
+  assert.deepEqual(dev.lastGet, [0x05, 8]);
+  assert.deepEqual(dev.featuresSent, [[0x05, 0x90, 0, 0, 0, 0, 0, 0], [0x05, 0x90, 0, 0, 0, 0, 0, 0]]);
+});
+
 test('a feature-input step sends a feature report and reads the answer as input', async () => {
   const { path, dev } = device();
   dev.reads = [[], [0x27, 0x01, 0x00, 0, 0, 0, 0, 77]];
