@@ -67,6 +67,7 @@ const IDS = new Set([
   '3554:fc0a', // Zebronics receiver: level only ever seen at 100 % (table.js, TaskbarVitals)
   '3537:100f', // GameSir Nova 2 Lite / Nova 2 / Nova Lite receiver and cable (README, CHANGELOG, table.js)
   '3537:1040', // GameSir Nova Lite 2 (said by other projects; README, table.js)
+  '3537:103e', // GameSir Super Nova receiver (#430, table.js)
   '3537:1098', // GameSir Nova 2 Lite / Nova 2 / Nova Lite receiver and cable (README, CHANGELOG, table.js)
   '35bb:d3fb', // HECATE G3M PRO receiver (#391, kysona.js)
   '35bb:a00b', // HECATE G5 Max receiver
