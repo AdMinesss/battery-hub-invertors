@@ -62,7 +62,9 @@ async function featureRead(channel, step, request, accept) {
       length = step.length;
       dev = await session.acquire(channel.path);
       if (request) {
-        await session.sendFeatureReport(channel.path, dev, request);
+        // a request made fresh each time (the Delux M800's sequence number must change) is made again
+        const again = typeof step.request === 'function' ? step.request() || request : request;
+        await session.sendFeatureReport(channel.path, dev, again);
         await sleep(step.wait ?? 50);
       }
       frame = await session.getFeatureReport(channel.path, dev, step.reportId, length);

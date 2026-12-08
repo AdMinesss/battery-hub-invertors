@@ -1207,9 +1207,10 @@ const DEVICES = [
     // Connect 1.17.7, model T4N2, sapjoyuniapis.dll SAPJoyUniDevice_GetDeviceInfo; read 2026-12-01): 01 01 on
     // the 0xFF7A collection (64-byte reports, no report id); the first answer that isn't an F4 frame (the
     // controller's state) is the device info: bytes 0-5 the receiver's address, byte 18 the level, FF while
-    // charging (no level then). 1040 (from other projects, said to be the Nova Lite 2's) isn't in GameSir's
-    // app. Issue #284.
-    name: 'GameSir Nova 2 Lite', kind: 'controller', vendorId: 0x3537, productIds: [0x1098, 0x100f, 0x1040],
+    // charging (no level then). Issue #284. 1040 ("XBOX 360 For Windows", the GameSir Nova Lite) was taken
+    // from other projects, isn't in GameSir's app, and didn't answer this on two owners' Nova Lite (issues
+    // #428, #438), so it is left out.
+    name: 'GameSir Nova 2 Lite', kind: 'controller', vendorId: 0x3537, productIds: [0x1098, 0x100f],
     channel: { usagePage: 0xff7a },
     steps: [{
       request: [0x00, 0x01, 0x01],

@@ -58,6 +58,21 @@ test('a receiver that refuses the padded buffer is asked again at its own length
   assert.deepEqual(dev.featuresSent, [[0x05, 0x90, 0, 0, 0, 0, 0, 0], [0x05, 0x90, 0, 0, 0, 0, 0, 0]]);
 });
 
+test('the Delux M800 retry at its own length sends a new sequence number (#428)', async () => {
+  const { path, dev } = device();
+  dev.getFeatureReport = async function (id, length) {
+    this.lastGet = [id, length];
+    if (length !== 33) throw new Error('could not get feature report from device');
+    const f = new Array(33).fill(0); f[0] = 0x0c; f[2] = 0x20; f[18] = 64; f[19] = 1;
+    return Buffer.from(f);
+  };
+  const entry = table.DEVICES.find((e) => e.name === 'Delux M800 Pro');
+  const reading = await tabled.runSteps({ path }, entry, entry.steps, 1);
+  assert.deepEqual([reading.capacity, reading.charging], [64, true]);
+  assert.equal(dev.featuresSent.length, 2);
+  assert.notEqual(dev.featuresSent[0][4], dev.featuresSent[1][4]);
+});
+
 test('a feature-input step sends a feature report and reads the answer as input', async () => {
   const { path, dev } = device();
   dev.reads = [[], [0x27, 0x01, 0x00, 0, 0, 0, 0, 77]];
