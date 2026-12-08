@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Versions follow
 ## [Unreleased]
 
 ### Added
+- ASUS ROG Chakram (the first one) on its receiver and cable (0b05:18e5 / 18e3, issue #437): level and charging, read as G-Helper reads it. This mouse gives its level in quarters, so it shows 25, 50, 75 or 100 %. Not confirmed on hardware yet.
 - Rapoo MT760PRO on its NearLink receiver (24ae:186a, issue #413): Battery Hub listens for the level the mouse sends by itself, as Rapoo's own driver does, and writes nothing to it. Not confirmed on hardware yet.
 - Razer Nari Essential headset on its USB dongle (1532:051e, issue #412), read the way Razer Synapse reads the Nari, with the level Synapse shows. Not confirmed on hardware yet.
 - Glorious Model O 2 PRO and Model D 2 PRO, 1K and 4K/8K, on their receivers and cables (258a:2035 and siblings, issue #423): level and charging, asked the way Glorious CORE asks them (read out of CORE by other projects; the same read as the first Model O Wireless). Not confirmed on hardware yet.
