@@ -1214,6 +1214,22 @@ const DEVICES = [
     }],
   },
   {
+    // GameSir Super Nova on its receiver 3537:103E ("Controller (GameSir-Dongle)", issue #430). Its vendor
+    // collection 0xFFA0/0x0001 takes output report 07 (32 bytes) and answers on input report 06 (64 bytes):
+    //   request 07 03 0A 01      reply 06 <len> 0A 01 .. byte 13 = percent, FF = charging (no level then)
+    // From Wireless-Device-Battery-Monitor gamesir_sapjoy.rs (taken from GameSir's own client, confirmed on a
+    // NovaPro there) and myfinder-device-battery gamesir.py (same bytes, 103E named "GameSir Super Nova").
+    // GameSir Connect itself was only read for the Nova 2 Lite (T4N2). The report 06 frames that come by
+    // themselves (the controller's state, as in the owner's scan) don't echo 0A 01 and are not taken.
+    name: 'GameSir Super Nova', kind: 'controller', vendorId: 0x3537, productIds: [0x103e],
+    channel: { usagePage: 0xffa0, usage: 0x01 },
+    steps: [{
+      request: pad([0x07, 0x03, 0x0a, 0x01], 32),
+      parse: (f) => (f.length < 15 || f[0] !== 0x06 || f[2] !== 0x0a || f[3] !== 0x01 ? null
+        : f[13] === 0xff ? { charging: true } : f[13] >= 1 ? { capacity: Math.min(f[13], 100), charging: false } : null),
+    }],
+  },
+  {
     // MCHOSE K87 V3 / G87 V3 on the 2.4G receiver 3837:1015 (issue #305), as MCHOSE's own M HUB reads it
     // (CZ SDK QhwSDK.getBattery, command 2308 = 0x0904, filter 0xFF80/0x0001; re-checked 2026-12-01; also
     // Wireless-Device-Battery-Monitor mchose_qhw.rs): 4D 01 03 00 04 09 00 <seq> <xor of bytes 2-7>; the
