@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+## [2.0.13] - 2026-12-08
+
 ### Added
 - ASUS ROG Chakram (the first one) on its receiver and cable (0b05:18e5 / 18e3, issue #437): level and charging, read as G-Helper reads it. This mouse gives its level in quarters, so it shows 25, 50, 75 or 100 %. Not confirmed on hardware yet.
 - Rapoo MT760PRO on its NearLink receiver (24ae:186a, issue #413): Battery Hub listens for the level the mouse sends by itself, as Rapoo's own driver does, and writes nothing to it. Not confirmed on hardware yet.
@@ -636,7 +638,8 @@ First stable release, consolidating the 1.0.x and 1.1.x series.
 Initial public release: live battery monitoring for wireless HID devices, per-device tray
 icons, low-battery notifications, history sparklines and the guided calibration wizard.
 
-[Unreleased]: https://github.com/battery-hub/battery-hub/compare/v2.0.12...HEAD
+[Unreleased]: https://github.com/battery-hub/battery-hub/compare/v2.0.13...HEAD
+[2.0.13]: https://github.com/battery-hub/battery-hub/compare/v2.0.12...v2.0.13
 [2.0.12]: https://github.com/battery-hub/battery-hub/compare/v2.0.11...v2.0.12
 [2.0.11]: https://github.com/battery-hub/battery-hub/compare/v2.0.10...v2.0.11
 [2.0.10]: https://github.com/battery-hub/battery-hub/compare/v2.0.9...v2.0.10
