@@ -2,18 +2,20 @@
 // Used by store.config.js (the package) and scripts/build-store.js (the test certificate).
 //
 // =====================================================================================
-//  STORE IDENTITY: paste the three values from Partner Center here.
-//  Partner Center > Apps and games > Battery Hub > Product management > Product identity
-//  (docs-internal/STORE.md walks through it). Until then these placeholders build a
-//  package for testing on this PC only; the Store refuses it.
+//  STORE IDENTITY, from Partner Center > Apps and games > Battery Hub for Windows >
+//  Product management > Product identity (docs-internal/STORE.md walks through it).
 // =====================================================================================
 const IDENTITY = {
-  // "Package/Identity/Name", for example 12345YourName.BatteryHub
-  identityName: 'PLACEHOLDER.BatteryHub',
-  // "Package/Identity/Publisher", for example CN=1A2B3C4D-1234-5678-9ABC-1A2B3C4D5E6F
-  publisher: 'CN=00000000-0000-0000-0000-000000000000',
+  // "Package/Identity/Name"
+  identityName: 'BatteryHub.BatteryHubforWindows',
+  // "Package/Identity/Publisher"
+  publisher: 'CN=6FA51291-ECA5-4825-BF4A-4CAA12D5D534',
   // "Package/Properties/PublisherDisplayName": the publisher name shown in the Store
   publisherDisplayName: 'Battery Hub',
+  // The product name reserved in Partner Center ("BatteryHub" was taken). The package's name
+  // must be exactly a reserved name, so the Start menu shows this too; the app itself still
+  // calls itself Battery Hub.
+  displayName: 'Battery Hub for Windows',
 };
 // =====================================================================================
 

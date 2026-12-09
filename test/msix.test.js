@@ -42,6 +42,7 @@ test('store package: appx only, no update feed, identity from identity.js, and i
   assert.equal(config.appx.identityName, IDENTITY.identityName);
   assert.equal(config.appx.publisher, IDENTITY.publisher);
   assert.equal(config.appx.publisherDisplayName, 'Battery Hub');
+  assert.equal(config.appx.displayName, IDENTITY.displayName, 'the package name must be the name reserved in Partner Center');
   assert.equal(config.afterPack, require('../package.json').build.afterPack, 'the same files go in as in the installer');
   // The normal installer is untouched.
   assert.equal(require('../package.json').build.win.target, 'nsis');

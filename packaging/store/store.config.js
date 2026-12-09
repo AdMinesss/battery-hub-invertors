@@ -20,7 +20,6 @@ module.exports = {
   },
   appx: {
     ...IDENTITY,
-    displayName: 'Battery Hub',
     applicationId: 'BatteryHub',
     backgroundColor: 'transparent',
     showNameOnTiles: false,
