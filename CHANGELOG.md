@@ -11,12 +11,15 @@ All notable changes to this project are documented here. Versions follow
 - Rapoo V700DIY-98 keyboard on its 2.4G receiver (24ae:1905, issue #439): Battery Hub listens for the level and charging the keyboard sends by itself (the same byte its owner's Set up profile reads), and writes nothing to it. No Set up needed. Not confirmed on hardware yet.
 - Rapoo V700-DIY 87 keyboard on its 2.4G receiver (24ae:1906, issue #446): read the same way as the V700DIY-98, from the level byte its owner's Set up profile reads. No Set up needed. Not confirmed on hardware yet.
 - MCHOSE G3 V2 and G3 V2 Pro mice on their receiver and cable (3837:4245 / 418c, issue #443): level and charging, asked the way MCHOSE's gmouse web driver asks its G-series mice (the same read as the G3 A; another project checked it on a real G3 V2). Not confirmed on hardware yet.
+- ATK YOGO 75 PRO keyboard on its 2.4G dongle (373b:11ff, issue #444): level and charging, asked the way ATK's own ATK HUB asks it. Not confirmed on hardware yet.
+- DAREU keyboards on the 2.4G receiver 260d:0042 (issue #434): level and charging, asked the way DAREU's own web driver asks the keyboard behind this receiver. Not confirmed on hardware yet.
 - Ninjutso TEN / TEN AIR on its receiver (093a:eb01, issue #445): level and charging, read the same way as the Sora V3 (from Ninjutso's NinjaForce web panel, as another project read it). Not confirmed on hardware yet.
 
 ### Changed
 - The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.
 
 ### Fixed
+- Rapoo MT760PRO on its NearLink receiver (24ae:186a, issue #413): the card said "mouse is not answering". This mouse sends its level only now and then, and nothing can ask it for one (Rapoo's own web driver only listens too), so the card now waits for it and keeps the last level. Not confirmed on hardware yet.
 - NuPhy Air75 V3 on its U1 dongle (19f5:2620, issue #448): the card said the keyboard wasn't answering. The dongle does answer, but it refuses NuPhy IO's battery read (an error and no data, seen on a real Air75 V3), and NuPhy IO itself shows no battery for this keyboard. The card now says the keyboard gives no battery level over its dongle. Thanks @fanatic789 (PR #450), who found it on a real keyboard.
 - NuPhy keyboards: when a keyboard didn't answer the mode question, the second try checked its answer against the wrong place (the product id was taken as the battery's offset), so it could never read a level. It now checks offset 0x20, as intended (found by fanatic789 in PR #450). Not confirmed on hardware yet.
 
