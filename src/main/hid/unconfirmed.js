@@ -49,6 +49,7 @@ const IDS = new Set([
   '24ae:14a1', // Rapoo VT0 Air MAX dongle (#388, rapoo.js)
   '24ae:46a1', // Rapoo VT0 Air MAX on its cable (#388, rapoo.js)
   '24ae:186a', // Rapoo MT760PRO NearLink receiver (#413, rapoo.js BB frame)
+  '24ae:1905', // Rapoo V700DIY-98 receiver (#439, rapoo.js BD frame)
   '258a:2033', // Glorious Model O 2 PRO 1K receiver (#423, sinowealth.js)
   '258a:2034', // Glorious Model D 2 PRO 1K receiver (#423, sinowealth.js)
   '258a:2035', // Glorious Model O 2 PRO 4K/8K receiver (#423, sinowealth.js)

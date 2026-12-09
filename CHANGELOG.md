@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Versions follow
 
 ### Added
 - MCHOSE V9 Turbo headset on its dongle (3837:600d, issue #442): level and charging, asked the way MCHOSE's M HUB asks the V9 Turbo+ (the owner's scan shows the same answer, 50 %). Not confirmed on hardware yet.
+- Rapoo V700DIY-98 keyboard on its 2.4G receiver (24ae:1905, issue #439): Battery Hub listens for the level and charging the keyboard sends by itself (the same byte its owner's Set up profile reads), and writes nothing to it. No Set up needed. Not confirmed on hardware yet.
 
 ### Changed
 - The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.
