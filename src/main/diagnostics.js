@@ -78,9 +78,15 @@ async function checkPackage(root, packaged) {
   });
 }
 
-async function checkVersion(current, fetchLatest) {
+async function checkVersion(current, fetchLatest, fromStore = false) {
   try {
     const latest = await fetchLatest();
+    // The Store hands a new version out a few days after GitHub, once Microsoft has checked it.
+    if (fromStore && isNewer(latest, current)) {
+      return check('version', 'Version', 'warn', `You have ${current}. The latest is ${latest}.`, {
+        side: PC, fix: 'Updates come from the Microsoft Store. Open it and check for updates.',
+      });
+    }
     if (isNewer(latest, current)) {
       return check('version', 'Version', 'fail', `You have ${current}. The latest is ${latest}.`, {
         side: PC, fix: 'Update first: this problem may already be fixed.',
@@ -248,7 +254,7 @@ function verdictOf(checks) {
 function formatReport({ checks, verdict, facts, errors }) {
   const lines = [
     `Verdict: ${verdict.title}`, '',
-    `Battery Hub ${facts.version}${facts.packaged ? '' : ' (from source)'}`,
+    `Battery Hub ${facts.version}${facts.packaged ? '' : ' (from source)'}${facts.store ? ' (Microsoft Store)' : ''}`,
     `Windows ${facts.windows} ${facts.arch}, Electron ${facts.electron}`,
   ];
   const pack = checks.find((c) => c.id === 'package');
@@ -472,7 +478,7 @@ async function runChecks(deps) {
   const errors = readLog(deps.logFile);
   const checks = [
     await checkPackage(deps.root, deps.packaged),
-    await checkVersion(deps.version, () => fetchLatestVersion(deps.fetcher)),
+    await checkVersion(deps.version, () => fetchLatestVersion(deps.fetcher), deps.store),
     checkStorage(deps.userData),
     await checkDeviceReader(deps.enumerate),
     await checkWindowsAccess(deps.windowsSelfTest),
@@ -481,10 +487,10 @@ async function runChecks(deps) {
     ...devices.map((d) => checkDevice(d)),
   ].filter(Boolean);
   const verdict = verdictOf(checks);
-  const facts = { version: deps.version, packaged: deps.packaged, windows: os.release(), arch: os.arch(), electron: process.versions.electron };
+  const facts = { version: deps.version, packaged: deps.packaged, ...(deps.store ? { store: true } : {}), windows: os.release(), arch: os.arch(), electron: process.versions.electron };
   const report = formatReport({ checks, verdict, facts, errors: splitForcedCloses(errors).crashes });
   const shown = checks.map(({ device, files, error, fingerprint, ...rest }) => rest);
   return { checks: shown, verdict, report, ...requestUrl(report) };
 }
 
-module.exports = { fetchLatestVersion, runChecks, deviceReport, worksReport, isExpectedFailure, verdictOf, formatReport, requestUrl, sanitize, isNewer, checkDevice, checkPython, readLog, checkPackage, splitForcedCloses, checkCrashes };
+module.exports = { fetchLatestVersion, checkVersion, runChecks, deviceReport, worksReport, isExpectedFailure, verdictOf, formatReport, requestUrl, sanitize, isNewer, checkDevice, checkPython, readLog, checkPackage, splitForcedCloses, checkCrashes };

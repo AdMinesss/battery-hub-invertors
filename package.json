@@ -11,7 +11,9 @@
     "test": "node --test \"test/*.test.js\"",
     "predist": "node scripts/build-batteries.js",
     "dist": "electron-builder",
-    "installer": "node scripts/build-installer.js"
+    "installer": "node scripts/build-installer.js",
+    "store": "node scripts/build-store.js",
+    "store:test": "node scripts/build-store.js --test"
   },
   "dependencies": {
     "electron-store": "^8.2.0",

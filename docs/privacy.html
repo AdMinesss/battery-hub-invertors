@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Battery Hub privacy policy</title>
+<meta name="description" content="What Battery Hub sends over the network, and what it keeps on your PC." />
+<link rel="icon" type="image/png" href="favicon.png" />
+<style>
+  :root { --bg: #17191c; --panel: #202226; --line: #2e3136; --text: #f3f4f6; --muted: #a9aeb6; --accent: #2fd5a0; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f4f6f7; --panel: #ffffff; --line: #e1e5e8; --text: #15181b; --muted: #59616b; --accent: #129b72; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  a { color: var(--accent); }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font: 650 34px/1.15 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); }
+  code { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="muted">Battery Hub, for every copy: the installer, winget and the Microsoft Store. Last changed 9 December 2026.</p>
+
+  <p>Battery Hub collects no personal data. It has no account, no analytics, no ads and no tracking. It reads the battery level of your devices on your PC and keeps it there.</p>
+
+  <h2>What stays on your PC</h2>
+  <p>Your devices, their battery history, your settings and a log file, in <code>%APPDATA%\battery-hub</code>. Nothing of this is sent anywhere. Uninstalling Battery Hub from the Microsoft Store removes it.</p>
+
+  <h2>When Battery Hub goes online</h2>
+  <p>Only to GitHub, where Battery Hub is published, and only for these:</p>
+  <ul>
+    <li><strong>Updates.</strong> The installer copy asks GitHub a few times a day whether there is a new version, and downloads it. The Microsoft Store copy doesn't: the Store updates it.</li>
+    <li><strong>Settings → Help → Run check.</strong> Asks GitHub for the latest version number, to tell you whether yours is current. Only when you run the check.</li>
+    <li><strong>Device reports.</strong> When you choose to report a device, Battery Hub asks GitHub whether that device (its USB vendor and product number) was reported already, then opens a filled-in GitHub form in your browser. You can read everything in it, and nothing is posted until you submit it yourself on GitHub.</li>
+  </ul>
+  <p>These requests carry no personal data. Like any web request, they reach GitHub from your internet address; GitHub's own privacy statement covers that.</p>
+
+  <h2>Contact</h2>
+  <p>Questions: open an issue at <a href="https://github.com/battery-hub/battery-hub/issues">github.com/battery-hub/battery-hub</a>.</p>
+</main>
+</body>
+</html>
