@@ -1164,7 +1164,8 @@ const DEVICES = [
       },
       { request: (reading) => nuphyFuncRequest(nuphyOffset(reading)), parse: (f, _p, reading) => nuphyBattery(f, nuphyOffset(reading)) },
     ],
-    fallbackSteps: [{ request: nuphyFuncRequest(0x20), parse: nuphyBattery }],
+    // The runner calls parse(frame, productId, reading): the offset is fixed here, not taken from it (PR #450).
+    fallbackSteps: [{ request: nuphyFuncRequest(0x20), parse: (f) => nuphyBattery(f, 0x20) }],
   },
   {
     // AJAZZ AJ200 / AJ200P "NL AI" mice on their receivers (vendor 0x363c, issue #293), from OpenMouse

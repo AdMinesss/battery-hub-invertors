@@ -14,6 +14,9 @@ All notable changes to this project are documented here. Versions follow
 ### Changed
 - The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.
 
+### Fixed
+- NuPhy keyboards: when a keyboard didn't answer the mode question, the second try checked its answer against the wrong place (the product id was taken as the battery's offset), so it could never read a level. It now checks offset 0x20, as intended (found by fanatic789 in PR #450). Not confirmed on hardware yet.
+
 ## [2.0.13] - 2026-12-08
 
 ### Added

@@ -37,3 +37,10 @@ test('Rapoo V700-DIY 87 24ae:1906 (#446): same BD frame, listen only', () => {
   const bd = (state, level) => [0xbd, 0x01, 0x00, 0x6e, 0x64, 0x64, 0x00, state, level, ...new Array(15).fill(0x5a)];
   assert.deepEqual(rapoo.parseStatus(bd(1, 69)), { capacity: 69, charging: false }); // owner's profile: byte 8 of 24 = 69 %
 });
+
+test('NuPhy fallback read checks offset 0x20, not the product id the runner passes (PR #450)', () => {
+  const nuphy = table.find({ vendorId: 0x19f5, productId: 0xa011, channels: [{ path: 'a', usagePage: 1, usage: null }] });
+  const f = [0xaa, 0x05, 0x00, 0x00, 0x01, 0x20, 0x00, 0x00, 0x80 | 42].concat(new Array(55).fill(0));
+  f[3] = f.slice(4).reduce((a, b) => a + b, 0) & 0xff;
+  assert.deepEqual(nuphy.fallbackSteps[0].parse(f, 0xa011, {}), { capacity: 42, charging: true });
+});
