@@ -70,6 +70,8 @@ const IDS = new Set([
   '33e4:3908', // G-Wolves VUK cable (README, CHANGELOG, table.js)
   '3554:fc0a', // Zebronics receiver: level only ever seen at 100 % (table.js, TaskbarVitals)
   '3537:100f', // GameSir Nova 2 Lite / Nova 2 / Nova Lite receiver and cable (README, CHANGELOG, table.js)
+  '260d:0042', // DAREU 2.4G receiver, TG firmware (#434, table.js, dr.dareu.com)
+  '373b:11ff', // ATK YOGO 75 PRO 2.4G dongle (#444, table.js, ATK HUB)
   '3537:103e', // GameSir Super Nova receiver (#430, table.js)
   '3537:1098', // GameSir Nova 2 Lite / Nova 2 / Nova Lite receiver and cable (README, CHANGELOG, table.js)
   '35bb:d3fb', // HECATE G3M PRO receiver (#391, kysona.js)

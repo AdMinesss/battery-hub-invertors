@@ -28,6 +28,8 @@ function isG3a(logicalDevice) {
 
 // VGN's YJX mice and receivers (its web driver lists them on 0xFF01/0x0010, type "yongjiaxin"): the
 // Dragonfly Y2 and F1 V2 families, cable and receiver, and the Dragonfly3 SE under MCHOSE's 3837:4042.
+// MCHOSE's own M HUB lists 3837:4042 as the G3 V2 Pro on its cable (read 2026-12-09); the read is the same
+// 55 30, and on a cable MCHOSE's gmouse skips the 55 ED online check, as this path does.
 // VGN's own driver asks 55 30 00 ..., tried when the MCHOSE form gets no answer.
 const VGN_YJX = new Set([0x1001, 0x1a01, 0x1003, 0x1a03, 0x100a, 0x1a09, 0x100b, 0x1a0a, 0x1017, 0x1a14, 0x1019, 0x1a16]);
 const isVgnYjx = (d) => (d.vendorId === 0x391d && VGN_YJX.has(d.productId)) || (d.vendorId === 0x3837 && d.productId === 0x4042);

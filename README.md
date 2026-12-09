@@ -155,6 +155,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | AJAZZ | AJ200 and AJ200P (NL AI) mice, AJ179 V2 (2.4G receiver); not confirmed yet: AJ159 NL, AJ159 NL P and AJ179 NL P (NearLink dongle and cable) |
 | HECATE | G5 Max headset (receiver and cable); not confirmed yet: the dock edition (base and cable), the G5 MAX v2, and the G3M PRO mouse on its receiver (35bb:d3fb) |
 | ATK headsets | N9 PRO, N9 Ultra (first generation) |
+| ATK keyboards | not confirmed yet: YOGO 75 PRO on its 2.4G dongle (373b:11ff) |
 | GameSir | not confirmed yet: Nova 2 Lite and Nova 2 (receiver 3537:1098), Super Nova (receiver 3537:103e). The Nova Lite on its receiver 3537:1040 can't be read yet |
 | Redragon | M690 PRO (receiver), M901P-KS; M913 and other mice on Compx receivers; not confirmed yet: M602-KS (receiver) |
 | Darmoshark | M3, N5 and other Darmoshark mice and receivers |
@@ -166,7 +167,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | CHERRY | MX 3.0S Wireless, XTRFY K63W Pro and other EVision wireless keyboards |
 | 1EA7 2.4G receiver | Generic 2.4G mice on 1ea7:0064 and 0066 |
 | Rapoo | VT7 and VT9 Pro / VT3 MAX mice (24ae:1413, 1417), VT9 Pro V2, VT7 on its cable (not confirmed yet: VT0 Air MAX, MT760PRO on its NearLink receiver 24ae:186a, V700DIY-98 keyboard 24ae:1905, V700-DIY 87 keyboard 24ae:1906) |
-| DAREU | not confirmed yet: A950 Air mouse (260d:1174, its receiver 1175) |
+| DAREU | not confirmed yet: A950 Air mouse (260d:1174, its receiver 1175), keyboards on the 2.4G receiver 260d:0042 |
 | I-CHIP | not confirmed yet: Icefall PRO G375 (379a:0921) |
 | YICHIP 2.4G receiver | AJAZZ AJ159 APEX, AJ179 PRO, Lingbao M5 Pro, Attack Shark R2 and other mice and keyboards on YICHIP and Rongyuan receivers (also MonsGeek, Epomaker, MSI, Trust and VGN ones) |
 | BY Tech | PIAO 8K, EWEADN S9 and other BY Tech mice |

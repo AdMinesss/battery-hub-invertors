@@ -69,3 +69,38 @@ test('Ninjutso TEN 093a:eb01 (#445): feature 6, 06 12 level / 06 11 charging, va
   assert.equal(level.parse(new Array(16).fill(0)), null); // the scan's all-zero report 6
   assert.deepEqual(charge.parse(r(0x11, 1)), { charging: true });
 });
+
+test('ATK YOGO 75 PRO dongle 373b:11ff: AA 10 then AA 30, level at byte 8 (ATK HUB, #444)', () => {
+  const table = require('../src/main/hid/drivers/table');
+  const yogo = table.find({ vendorId: 0x373b, productId: 0x11ff, channels: [] });
+  assert.equal(yogo.name, 'ATK YOGO 75 PRO (dongle)');
+  assert.deepEqual(yogo.steps[0].request.slice(0, 8), [0x00, 0xaa, 0x10, 0, 0, 0, 0x01, 0x00]);
+  assert.equal(yogo.steps[0].request.length, 33);
+  assert.deepEqual(yogo.steps[1].request.slice(0, 8), [0x00, 0xaa, 0x30, 0, 0, 0, 0x02, 0x00]);
+  const reply = (code, b2, level, state) => { const f = new Array(32).fill(0); f[0] = 0xaa; f[1] = 0x30; f[2] = b2; f[5] = code; f[8] = level; f[9] = state; return f; };
+  assert.deepEqual(yogo.steps[0].parse(reply(0x01, 0, 0, 0)), {});
+  assert.deepEqual(yogo.steps[1].parse(reply(0x02, 0, 51, 1)), { capacity: 51, charging: false });
+  assert.deepEqual(yogo.steps[1].parse(reply(0x02, 0, 80, 2)), { capacity: 80, charging: true });
+  assert.equal(yogo.steps[1].parse(reply(0x02, 0xff, 0, 0)).offline, true);
+  assert.equal(yogo.steps[1].parse(reply(0x01, 0, 51, 1)), null); // the start's reply is not the level
+});
+
+test('Rapoo MT760PRO 186a: no frame yet means waiting, not a failure (#413)', () => {
+  const { isExpectedFailure } = require('../src/main/diagnostics');
+  assert.equal(isExpectedFailure('waiting for the mouse to send its level', false), true);
+  assert.match(require('fs').readFileSync(require.resolve('../src/main/hid/drivers/rapoo'), 'utf8'), /RARE_PUSHERS = new Set\(\[0x186a\]\)/);
+});
+
+test('DAREU 2.4G receiver 260d:0042: TG battery read on feature report 0 (dr.dareu.com, #434)', () => {
+  const t = require('../src/main/hid/drivers/table');
+  const dareu = t.find({ vendorId: 0x260d, productId: 0x0042, channels: [] });
+  const step = dareu.steps[0];
+  assert.equal(step.via, 'feature');
+  assert.deepEqual(step.request.slice(0, 5), [0x00, 0x10, 0x03, 0x07, 0x80]);
+  const reply = (status, level) => { const f = new Array(65).fill(0); f[1] = 0x12; f[2] = 3; f[3] = 7; f[4] = 0x80; f[7] = status; f[8] = level; return f; };
+  assert.deepEqual(step.parse(reply(0, 87)), { capacity: 87, charging: false });
+  assert.deepEqual(step.parse(reply(1, 60)), { capacity: 60, charging: true });
+  assert.equal(step.parse(reply(0, 0)).offline, true);
+  const bad = reply(0, 87); bad[1] = 0x11;
+  assert.equal(step.parse(bad), null);
+});

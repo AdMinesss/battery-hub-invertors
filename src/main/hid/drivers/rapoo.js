@@ -32,6 +32,7 @@ const TIMEOUT_MS = 4000;
 // Wireless-Device-Battery-Monitor measured on one (rapoo.rs, issue #424 there), so it is heard longer.
 const SLOW_PUSHERS = new Set([0x1417, 0x186a, 0x1905, 0x1906]); // 186a: one frame in three ~10 s scan windows; 1905/1906: ~5 s
 const SLOW_TIMEOUT_MS = 10500;
+const RARE_PUSHERS = new Set([0x186a]);
 const REPOKE_MS = 1000;
 
 const statusChannel = (d) => d.channels.find((c) => c.usagePage === 0xff00 && c.usage === 0x02);
@@ -70,6 +71,10 @@ async function readBattery(d) {
     const reading = parseStatus(await session.read(status.path, dev, 100));
     if (reading) return reading;
   }
+  // The MT760PRO (186a) sends its level only now and then (issue #413: one frame while it was switched off
+  // and on during a scan, nothing for minutes on the card), and nothing asks it for one: Rapoo's own web
+  // driver only listens too (read 2026-12-09). Until it sends one, the card waits instead of failing.
+  if (RARE_PUSHERS.has(d.productId)) throw new Error('waiting for the mouse to send its level');
   throw new Error('mouse is not answering');
 }
 

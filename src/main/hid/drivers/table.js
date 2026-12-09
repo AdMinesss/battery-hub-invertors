@@ -292,6 +292,28 @@ const nuphyFuncRequest = (off) => [0x00, 0x55, 0x05, 0x00, (1 + (off & 0xff) + (
 // The battery byte of the keyboard's current mode (NuPhy IO getBatteryState: mode x 64 + 32).
 const nuphyOffset = (reading) => ((reading && reading._nuphyMode) || 0) * 64 + 32;
 
+// DAREU's TG firmware reply (tgdevice.js): a 65-byte read or one whose first byte has no low nibble starts
+// with the report id, which is dropped; then byte 0's low nibble 2 = ok, [6] status, [7] level.
+function dareuTgBattery(f) {
+  const g = f.length === 65 || (f.length > 0 && (f[0] & 0x0f) === 0) ? f.slice(1) : f;
+  if (g.length < 8 || (g[0] & 0x0f) !== 2) return null;
+  const charging = g[6] === 1 || g[6] === 2;
+  if (g[7] === 0) return charging ? { charging } : OFFLINE;
+  return { capacity: Math.min(g[7], 100), charging };
+}
+
+// ATK HUB's EVISION_V2 keyboard replies (the YOGO 75 PRO entry): AA, byte 2 = FF an error, the request code
+// echoed at bytes 5-6, data from byte 8.
+const atkEvisionReply = (f, code) => f.length >= 10 && f[0] === 0xaa && f[5] === code && f[6] === 0;
+const atkEvisionStart = (f) => (!atkEvisionReply(f, 0x01) ? null : f[2] === 0xff ? OFFLINE : {});
+function atkEvisionPower(f) {
+  if (!atkEvisionReply(f, 0x02)) return null;
+  if (f[2] === 0xff) return OFFLINE;
+  const charging = f[9] === 2;
+  if (f[8] === 0 && !charging) return OFFLINE;
+  return f[8] === 0 ? { charging } : { capacity: Math.min(f[8], 100), charging };
+}
+
 // The U1 dongle 19f5:2620 refuses NuPhy IO's reads: on a real Air75 V3 ISO Dongle it answered GetBase and
 // GetFunc (offsets 20, 60, A0) with AA <cmd> FF <the request's bytes 3-7> and no data, and pushed nothing
 // (found by fanatic789, PR #450).
@@ -1760,6 +1782,35 @@ const DEVICES = [
     steps: [
       { request: pad([0x0b, 0x14], 64), parse: (f) => (f.length < 5 || f[0] !== 0x0b || f[1] !== 0x14 ? null : f[4] === 0 ? OFFLINE : {}) },
       { request: pad([0x0b, 0x13], 64), parse: (f) => (f.length < 19 || f[0] !== 0x0b || f[1] !== 0x13 || f[18] < 1 ? null : { capacity: Math.min(f[18], 100), charging: f[17] === 1 }) },
+    ],
+  },
+  {
+    // DAREU's "USB 2.4G Receiver" 260D:0042 (issue #434, thought to be an EK75 Pro's), as DAREU's own web
+    // driver reads the keyboard behind it (dr.dareu.com, read 2026-12-09: products/0042 = Type 2 dongle,
+    // FwType 0 -> TgDongleHidDevice; tgdevice.js GetBatteryStatus). FwType 0 uses feature report 0 (64 bytes)
+    // on the 0x000C/0x0001 collection: <target> 03 07 80, the target 0x10 for the first slot (DAREU's
+    // default). A reply is valid when its first byte's low nibble is 2; then [6] status (1 or 2 charging),
+    // [7] the level in percent. DAREU strips a leading report-id byte first. Not confirmed on hardware.
+    name: 'DAREU 2.4G receiver (TG)', kind: 'keyboard', vendorId: 0x260d, productIds: [0x0042],
+    channel: { usagePage: 0x000c, usage: 0x01 },
+    steps: [{ via: 'feature', request: pad([0x00, 0x10, 0x03, 0x07, 0x80], 65), reportId: 0x00, length: 65, wait: 50, tries: 6, parse: dareuTgBattery }],
+  },
+  {
+    // ATK YOGO 75 PRO keyboard on its 2.4G dongle 373B:11FF (issue #444), as ATK's own ATK HUB reads it (v3.2.35,
+    // read 2026-12-09: device table "0x11ff":"yogo_75pro", EVISION_V2 keyboard controller). On 0xFF60/0x61 it
+    // writes 32-byte frames AA <cmd> <offset lo> <offset hi> <length> <request code lo> <hi> 00..: first
+    // AA 10 (start), then AA 30 (power_info). A reply echoes the request code at bytes 5-6, byte 2 = FF is an
+    // error, and its data starts at byte 8: the level (capped at 100), then 2 = charging. ATK HUB tries a
+    // 64-byte frame when 32 gets no answer. Not confirmed on hardware.
+    name: 'ATK YOGO 75 PRO (dongle)', kind: 'keyboard', vendorId: 0x373b, productIds: [0x11ff],
+    channel: { usagePage: 0xff60, usage: 0x61 },
+    steps: [
+      { request: pad([0x00, 0xaa, 0x10, 0, 0, 0, 0x01, 0x00], 33), parse: atkEvisionStart },
+      { request: pad([0x00, 0xaa, 0x30, 0, 0, 0, 0x02, 0x00], 33), parse: atkEvisionPower },
+    ],
+    fallbackSteps: [
+      { request: pad([0x00, 0xaa, 0x10, 0, 0, 0, 0x01, 0x00], 65), parse: atkEvisionStart },
+      { request: pad([0x00, 0xaa, 0x30, 0, 0, 0, 0x02, 0x00], 65), parse: atkEvisionPower },
     ],
   },
   {
