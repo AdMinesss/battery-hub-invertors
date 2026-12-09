@@ -147,7 +147,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | G-Wolves | VUK on its 8K Receiver-N; not confirmed yet: VUK on its cable |
 | Turtle Beach | not confirmed yet: Burst II Air (receiver and cable) |
 | BenQ ZOWIE | not confirmed yet: DW mice (EC-DW, FK-DW, S-DW, U2-DW, ZA-DW) on the 4K receiver, EC-DW on its cable |
-| Ninjutso | Sora V3 |
+| Ninjutso | Sora V3; not confirmed yet: TEN / TEN AIR receiver (093a:eb01) |
 | CROCIRIS | X7 |
 | DARKRIM | SHADOW |
 | Delux | M800 Pro |

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. Versions follow
 - Rapoo V700DIY-98 keyboard on its 2.4G receiver (24ae:1905, issue #439): Battery Hub listens for the level and charging the keyboard sends by itself (the same byte its owner's Set up profile reads), and writes nothing to it. No Set up needed. Not confirmed on hardware yet.
 - Rapoo V700-DIY 87 keyboard on its 2.4G receiver (24ae:1906, issue #446): read the same way as the V700DIY-98, from the level byte its owner's Set up profile reads. No Set up needed. Not confirmed on hardware yet.
 - MCHOSE G3 V2 and G3 V2 Pro mice on their receiver and cable (3837:4245 / 418c, issue #443): level and charging, asked the way MCHOSE's gmouse web driver asks its G-series mice (the same read as the G3 A; another project checked it on a real G3 V2). Not confirmed on hardware yet.
+- Ninjutso TEN / TEN AIR on its receiver (093a:eb01, issue #445): level and charging, read the same way as the Sora V3 (from Ninjutso's NinjaForce web panel, as another project read it). Not confirmed on hardware yet.
 
 ### Changed
 - The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.

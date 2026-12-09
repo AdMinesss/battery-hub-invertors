@@ -56,3 +56,16 @@ test('MCHOSE G3 V2 Pro 3837:4245 (#443): yjx gmouse read on FF01/0x0010', () => 
   assert.deepEqual(yjx.parseReply(frame([0xaa, 0x30, 0, 0, 0, 0, 0, 0, 80, 0])), { capacity: 80, charging: false });
   assert.deepEqual(yjx.parseReply(frame([0xaa, 0x30, 0, 0, 0, 0, 0, 0, 89, 1])), { capacity: 89, charging: true });
 });
+
+test('Ninjutso TEN 093a:eb01 (#445): feature 6, 06 12 level / 06 11 charging, value at byte 8', () => {
+  const channels = [[0x000c, 1], [0x0001, 0x80], [0xff00, 1], [0xff01, 1], [0xff02, 1], [0x0001, 2], [0x0001, 6]]
+    .map(([usagePage, usage], i) => ({ path: `p${i}`, usagePage, usage }));
+  const entry = table.find({ vendorId: 0x093a, productId: 0xeb01, product: 'Ninjutso Ten Air', channels });
+  assert.equal(entry.name, 'Ninjutso TEN');
+  const [level, charge] = entry.steps;
+  assert.deepEqual(level.request.slice(0, 5), [0x06, 0x12, 0x00, 0x00, 0x01]);
+  const r = (cmd, v) => [0x06, cmd, 0, 0, 1, 0, 0, 0, v, 0, 0, 0, 0, 0, 0, 0];
+  assert.deepEqual(level.parse(r(0x12, 15)), { capacity: 15 }); // owner: 15 %
+  assert.equal(level.parse(new Array(16).fill(0)), null); // the scan's all-zero report 6
+  assert.deepEqual(charge.parse(r(0x11, 1)), { charging: true });
+});

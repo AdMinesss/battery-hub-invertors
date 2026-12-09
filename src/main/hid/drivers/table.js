@@ -1941,6 +1941,15 @@ const DEVICES = [
     channel: { usagePage: 0xff01 },
     steps: [ninjutsoStep(0x12, (v) => (v >= 1 && v <= 100 ? { capacity: v } : null)), ninjutsoStep(0x11, (v) => ({ charging: v === 1 }))],
   },
+  {
+    // Ninjutso TEN / TEN AIR receiver 093a:eb01 (issue #445): OpenMouse's mouse-protocol (from the JavaScript
+    // of Ninjutso's NinjaForce web panel; not checked on hardware there) puts it in the Sora V3's protocol
+    // group, read the same way. The owner's scan saw feature 6 all zeros, which is what it returns before
+    // a request is set. NinjaForce itself was not reachable to re-read. Not confirmed on hardware.
+    name: 'Ninjutso TEN', kind: 'mouse', vendorId: 0x093a, productIds: [0xeb01],
+    channel: { usagePage: 0xff01 },
+    steps: [ninjutsoStep(0x12, (v) => (v >= 1 && v <= 100 ? { capacity: v } : null)), ninjutsoStep(0x11, (v) => ({ charging: v === 1 }))],
+  },
   // G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) and its cable (3908). G-Wolves' web driver
   // (mouse.xyz) marks the VUK "old protocol"; its getOldBattery (read in a copy of that driver's code):
   // feature report 0 of 64 bytes, 00 02 8F <1 on the receiver, 0 on the cable>, then the reply
