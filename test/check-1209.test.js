@@ -44,3 +44,15 @@ test('NuPhy fallback read checks offset 0x20, not the product id the runner pass
   f[3] = f.slice(4).reduce((a, b) => a + b, 0) & 0xff;
   assert.deepEqual(nuphy.fallbackSteps[0].parse(f, 0xa011, {}), { capacity: 42, charging: true });
 });
+
+test('MCHOSE G3 V2 Pro 3837:4245 (#443): yjx gmouse read on FF01/0x0010', () => {
+  const yjx = require('../src/main/hid/drivers/yjx');
+  // the reporter's channels
+  const channels = [[0x0001, 0x06], [0x0001, 0x02], [0xff01, 0x10], [0x000c, 0x01], [0x0001, 0x80], [0xffa5, 0x88], [0xff05, 0x02], [0xff06, 0x02]]
+    .map(([usagePage, usage], i) => ({ path: `p${i}`, usagePage, usage }));
+  for (const productId of [0x4245, 0x418c]) {
+    assert.equal(detectDriver({ vendorId: 0x3837, productId, product: 'YJX-CHIP MCHOSE G3 V2 Pro', manufacturer: 'YJX-CHIP', channels }).id, 'yjx');
+  }
+  assert.deepEqual(yjx.parseReply(frame([0xaa, 0x30, 0, 0, 0, 0, 0, 0, 80, 0])), { capacity: 80, charging: false });
+  assert.deepEqual(yjx.parseReply(frame([0xaa, 0x30, 0, 0, 0, 0, 0, 0, 89, 1])), { capacity: 89, charging: true });
+});

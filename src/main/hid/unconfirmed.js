@@ -86,6 +86,8 @@ const IDS = new Set([
   '379a:0921', // Icefall PRO G375, I-CHIP (#297, table.js)
   '379a:a006', // HATOR HELLYBERRY HK75WL dongle (README, CHANGELOG, compx.js)
   '3837:3033', // MCHOSE G75 V2/G87 V2/K87S/K99 V3 2.4G receiver, command 5 (CHANGELOG, table.js; unsure, README lists it plain)
+  '3837:4245', // MCHOSE G3 V2 / G3 V2 Pro receiver (#443, yjx.js)
+  '3837:418c', // MCHOSE G3 V2 / G3 V2 Pro on its cable (#443, yjx.js)
   '3837:6013', // MCHOSE R9 headset (README, CHANGELOG, table.js)
   '3837:600d', // MCHOSE V9 Turbo headset dongle (#442, table.js)
   '391d:2a03', // VGN V98Pro V4 2.4G dongles (README, CHANGELOG, table.js)

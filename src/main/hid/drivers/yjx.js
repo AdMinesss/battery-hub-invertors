@@ -12,6 +12,12 @@ const REQUEST = pad([0x00, 0x55, 0x30, 0xa5, 0x0b, 0x2e, 0x01, 0x01, 0x01], 65);
 
 const channelOf = (d) => d.channels.find((c) => c.usagePage === 0xff01 && c.usage === 0x10);
 
+// MCHOSE G3 V2 / G3 V2 Pro (issue #443): receiver 3837:4245, cable 418c. Its FF01/0x0010 collection is the
+// gmouse one above (vigil-watt read 89 % on a real G3 V2 receiver; MCHOSE-Monitor, WDBM mchose_g3.rs and
+// MyFinder mchose_g3v2.py send the same 55 30 and 55 ED). M HUB itself was not reachable to re-read.
+const MCHOSE_G3V2 = new Set([0x4245, 0x418c]);
+const isG3v2 = (d) => d.vendorId === 0x3837 && MCHOSE_G3V2.has(d.productId);
+
 function isG3a(logicalDevice) {
   const { vendorId, product, manufacturer } = logicalDevice;
   const mchose = vendorId === 0x3837 || vendorId === 0xa8a4 || vendorId === 0xa8a5
@@ -28,7 +34,7 @@ const isVgnYjx = (d) => (d.vendorId === 0x391d && VGN_YJX.has(d.productId)) || (
 const VGN_REQUEST = pad([0x00, 0x55, 0x30], 65);
 
 function matches(logicalDevice) {
-  return (VENDORS.has(logicalDevice.vendorId) || isG3a(logicalDevice) || isVgnYjx(logicalDevice)) && !!channelOf(logicalDevice);
+  return (VENDORS.has(logicalDevice.vendorId) || isG3a(logicalDevice) || isG3v2(logicalDevice) || isVgnYjx(logicalDevice)) && !!channelOf(logicalDevice);
 }
 
 // The receiver keeps returning its last battery reading after the mouse switches off.
@@ -78,7 +84,7 @@ async function readBattery(logicalDevice) {
   if (!channel) throw new Error('no command channel');
   let reading;
   try {
-    if (isG3a(logicalDevice)) {
+    if (isG3a(logicalDevice) || isG3v2(logicalDevice)) {
       // Receivers that only answer the battery command can still provide a reading.
       const online = await exchange(channel, pad([0x00, 0x55, 0xed], 65), parseStatus).catch((e) => {
         if (/^timeout/.test(e.message)) return null;
