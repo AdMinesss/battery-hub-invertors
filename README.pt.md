@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-pt.svg" height="44" alt="Baixar para Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-pt.svg" height="44" alt="Pague um café" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-pt.svg" height="44" alt="Pague um café" /></a>
 </p>
 
 <p>
@@ -150,7 +150,7 @@ Os protocolos dos dispositivos se baseiam no trabalho destes projetos de código
 
 ## Apoie o projeto
 
-O Battery Hub é gratuito e vai continuar sendo. Se ele te salvou de um mouse descarregado no meio da partida, você pode [pagar um café](https://buymeacoffee.com/batteryhub). Isso ajuda a manter o projeto e a adicionar mais dispositivos.
+O Battery Hub é gratuito e vai continuar sendo. Se ele te salvou de um mouse descarregado no meio da partida, você pode [pagar um café](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). Isso ajuda a manter o projeto e a adicionar mais dispositivos.
 
 ## Licença
 

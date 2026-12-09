@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-en.svg" height="44" alt="Download for Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-en.svg" height="44" alt="Buy me a coffee" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-en.svg" height="44" alt="Buy me a coffee" /></a>
 </p>
 
 <p>
@@ -229,7 +229,7 @@ The device protocols build on the work of these open-source projects, and each d
 
 ## Support the project
 
-Battery Hub is free and will stay free. If it saved you from a dead mouse mid-game, you can [buy it a coffee](https://buymeacoffee.com/batteryhub). It helps keep the project going and add support for more devices.
+Battery Hub is free and will stay free. If it saved you from a dead mouse mid-game, you can [buy it a coffee](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). It helps keep the project going and add support for more devices.
 
 ## License
 

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Buy Battery Hub a coffee</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<noscript><meta http-equiv="refresh" content="0; url=https://buymeacoffee.com/batteryhub" /></noscript>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #17191c; color: #f3f4f6; font: 16px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  a { color: #2fd5a0; }
+</style>
+</head>
+<body>
+<p>Opening <a id="go" href="https://buymeacoffee.com/batteryhub">Buy Me a Coffee</a>…</p>
+<script>
+  // Counts one visit with GoatCounter (no cookies, no personal data), then forwards.
+  // ?from=readme / ?from=site says where the click came from.
+  (function () {
+    var target = 'https://buymeacoffee.com/batteryhub';
+    var from = (new URLSearchParams(location.search).get('from') || 'direct').replace(/[^a-z-]/g, '');
+    var done = false;
+    function go() { if (!done) { done = true; location.replace(target); } }
+    var img = new Image();
+    img.onload = img.onerror = go;
+    img.src = 'https://batteryhub.goatcounter.com/count?p=' + encodeURIComponent('/coffee-from-' + from) +
+      '&t=' + encodeURIComponent('Coffee click (' + from + ')') + '&r=' + encodeURIComponent(document.referrer) +
+      '&rnd=' + Math.random().toString(36).slice(2);
+    setTimeout(go, 1500);
+  })();
+</script>
+</body>
+</html>

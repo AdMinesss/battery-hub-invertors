@@ -10,6 +10,8 @@ const path = require('path');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 const REPO = 'https://github.com/battery-hub/battery-hub';
 const SITE = 'https://battery-hub.github.io/battery-hub/';
+// Coffee links go through the site's coffee page, which counts the click and forwards to Buy Me a Coffee.
+const COFFEE = SITE + 'coffee.html?from=readme';
 
 const LANGS = [
   ['en', 'English', 'README.md'],
@@ -87,7 +89,7 @@ const T = {
     contrib: 'Device requests, translations and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, [CHANGELOG.md](CHANGELOG.md) for the release history and [SECURITY.md](SECURITY.md) to report a security issue.',
     thanks: 'The device protocols build on the work of these open-source projects, and each driver names its sources:',
     linux: 'the Linux kernel\'s HID drivers',
-    support: 'Battery Hub is free and will stay free. If it saved you from a dead mouse mid-game, you can [buy it a coffee](https://buymeacoffee.com/batteryhub). It helps keep the project going and add support for more devices.',
+    support: 'Battery Hub is free and will stay free. If it saved you from a dead mouse mid-game, you can [buy it a coffee](' + COFFEE + '). It helps keep the project going and add support for more devices.',
   },
 
   es: {
@@ -143,7 +145,7 @@ const T = {
     contrib: 'Se agradecen las solicitudes de dispositivos, las traducciones y los pull requests. Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para empezar, [CHANGELOG.md](CHANGELOG.md) para el historial de versiones y [SECURITY.md](SECURITY.md) para informar de un problema de seguridad.',
     thanks: 'Los protocolos de los dispositivos se basan en el trabajo de estos proyectos de código abierto, y cada controlador cita sus fuentes:',
     linux: 'los controladores HID del kernel de Linux',
-    support: 'Battery Hub es gratuito y lo seguirá siendo. Si te salvó de quedarte sin ratón en plena partida, puedes [invitarle a un café](https://buymeacoffee.com/batteryhub). Ayuda a mantener el proyecto y a añadir más dispositivos.',
+    support: 'Battery Hub es gratuito y lo seguirá siendo. Si te salvó de quedarte sin ratón en plena partida, puedes [invitarle a un café](' + COFFEE + '). Ayuda a mantener el proyecto y a añadir más dispositivos.',
   },
 
   zh: {
@@ -199,7 +201,7 @@ const T = {
     contrib: '欢迎提交设备请求、翻译和拉取请求。请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 了解如何开始，[CHANGELOG.md](CHANGELOG.md) 查看版本历史，[SECURITY.md](SECURITY.md) 报告安全问题。',
     thanks: '设备协议建立在以下开源项目的成果之上，每个驱动都注明了其来源：',
     linux: 'Linux 内核的 HID 驱动',
-    support: 'Battery Hub 是免费的，并将一直免费。如果它让你免于在游戏中途鼠标没电，可以[请它喝杯咖啡](https://buymeacoffee.com/batteryhub)。这有助于项目持续发展并支持更多设备。',
+    support: 'Battery Hub 是免费的，并将一直免费。如果它让你免于在游戏中途鼠标没电，可以[请它喝杯咖啡](' + COFFEE + ')。这有助于项目持续发展并支持更多设备。',
   },
 
   he: {
@@ -256,7 +258,7 @@ const T = {
     contrib: 'בקשות למכשירים, תרגומים ו-pull requests יתקבלו בברכה. ראו [CONTRIBUTING.md](CONTRIBUTING.md) כדי להתחיל, [CHANGELOG.md](CHANGELOG.md) להיסטוריית הגרסאות ו-[SECURITY.md](SECURITY.md) לדיווח על בעיית אבטחה.',
     thanks: 'פרוטוקולי המכשירים מבוססים על העבודה של פרויקטי הקוד הפתוח האלה, וכל דרייבר מציין את המקורות שלו:',
     linux: 'דרייברי ה-HID של ליבת Linux',
-    support: 'Battery Hub חינמי ויישאר חינמי. אם הוא הציל אתכם מעכבר שנכבה באמצע משחק, אפשר [לקנות לו קפה](https://buymeacoffee.com/batteryhub). זה עוזר להמשיך את הפרויקט ולהוסיף תמיכה במכשירים נוספים.',
+    support: 'Battery Hub חינמי ויישאר חינמי. אם הוא הציל אתכם מעכבר שנכבה באמצע משחק, אפשר [לקנות לו קפה](' + COFFEE + '). זה עוזר להמשיך את הפרויקט ולהוסיף תמיכה במכשירים נוספים.',
   },
 
   pt: {
@@ -312,7 +314,7 @@ const T = {
     contrib: 'Pedidos de dispositivos, traduções e pull requests são bem-vindos. Veja [CONTRIBUTING.md](CONTRIBUTING.md) para começar, [CHANGELOG.md](CHANGELOG.md) para o histórico de versões e [SECURITY.md](SECURITY.md) para relatar um problema de segurança.',
     thanks: 'Os protocolos dos dispositivos se baseiam no trabalho destes projetos de código aberto, e cada driver cita suas fontes:',
     linux: 'os drivers HID do kernel Linux',
-    support: 'O Battery Hub é gratuito e vai continuar sendo. Se ele te salvou de um mouse descarregado no meio da partida, você pode [pagar um café](https://buymeacoffee.com/batteryhub). Isso ajuda a manter o projeto e a adicionar mais dispositivos.',
+    support: 'O Battery Hub é gratuito e vai continuar sendo. Se ele te salvou de um mouse descarregado no meio da partida, você pode [pagar um café](' + COFFEE + '). Isso ajuda a manter o projeto e a adicionar mais dispositivos.',
   },
 
   ru: {
@@ -368,7 +370,7 @@ const T = {
     contrib: 'Запросы на поддержку устройств, переводы и pull request-ы приветствуются. Смотрите [CONTRIBUTING.md](CONTRIBUTING.md), чтобы начать, [CHANGELOG.md](CHANGELOG.md) с историей релизов и [SECURITY.md](SECURITY.md), чтобы сообщить о проблеме безопасности.',
     thanks: 'Протоколы устройств основаны на работе этих проектов с открытым исходным кодом, и каждый драйвер указывает свои источники:',
     linux: 'HID-драйверы ядра Linux',
-    support: 'Battery Hub бесплатен и останется бесплатным. Если он спас вас от разряженной мыши посреди игры, можно [угостить его кофе](https://buymeacoffee.com/batteryhub). Это помогает развивать проект и добавлять поддержку новых устройств.',
+    support: 'Battery Hub бесплатен и останется бесплатным. Если он спас вас от разряженной мыши посреди игры, можно [угостить его кофе](' + COFFEE + '). Это помогает развивать проект и добавлять поддержку новых устройств.',
   },
 };
 
@@ -439,7 +441,7 @@ ${langButtons}
 
 <p>
   <a href="${REPO}/releases/latest"><img src="${ART}/download-${code}.svg" height="44" alt="${t.download}" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src="${ART}/coffee-${code}.svg" height="44" alt="${t.alt.coffee}" /></a>
+  <a href="${COFFEE}"><img src="${ART}/coffee-${code}.svg" height="44" alt="${t.alt.coffee}" /></a>
 </p>
 
 <p>

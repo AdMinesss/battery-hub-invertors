@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-zh.svg" height="44" alt="下载 Windows 版" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-zh.svg" height="44" alt="请我喝杯咖啡" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-zh.svg" height="44" alt="请我喝杯咖啡" /></a>
 </p>
 
 <p>
@@ -150,7 +150,7 @@ npm run installer  # 封装为带品牌界面的安装程序
 
 ## 支持本项目
 
-Battery Hub 是免费的，并将一直免费。如果它让你免于在游戏中途鼠标没电，可以[请它喝杯咖啡](https://buymeacoffee.com/batteryhub)。这有助于项目持续发展并支持更多设备。
+Battery Hub 是免费的，并将一直免费。如果它让你免于在游戏中途鼠标没电，可以[请它喝杯咖啡](https://battery-hub.github.io/battery-hub/coffee.html?from=readme)。这有助于项目持续发展并支持更多设备。
 
 ## 许可证
 

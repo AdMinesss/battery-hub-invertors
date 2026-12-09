@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-ru.svg" height="44" alt="Скачать для Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-ru.svg" height="44" alt="Угостить кофе" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-ru.svg" height="44" alt="Угостить кофе" /></a>
 </p>
 
 <p>
@@ -150,7 +150,7 @@ npm run installer  # упаковка в фирменное окно устан�
 
 ## Поддержать проект
 
-Battery Hub бесплатен и останется бесплатным. Если он спас вас от разряженной мыши посреди игры, можно [угостить его кофе](https://buymeacoffee.com/batteryhub). Это помогает развивать проект и добавлять поддержку новых устройств.
+Battery Hub бесплатен и останется бесплатным. Если он спас вас от разряженной мыши посреди игры, можно [угостить его кофе](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). Это помогает развивать проект и добавлять поддержку новых устройств.
 
 ## Лицензия
 

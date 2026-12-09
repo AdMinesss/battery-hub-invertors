@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-he.svg" height="44" alt="הורדה ל-Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-he.svg" height="44" alt="קנו לי קפה" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-he.svg" height="44" alt="קנו לי קפה" /></a>
 </p>
 
 <p>
@@ -152,7 +152,7 @@ npm run installer  # wrap it in the branded installer window
 
 ## ‏תמיכה בפרויקט
 
-‏Battery Hub חינמי ויישאר חינמי. אם הוא הציל אתכם מעכבר שנכבה באמצע משחק, אפשר [לקנות לו קפה](https://buymeacoffee.com/batteryhub). זה עוזר להמשיך את הפרויקט ולהוסיף תמיכה במכשירים נוספים.
+‏Battery Hub חינמי ויישאר חינמי. אם הוא הציל אתכם מעכבר שנכבה באמצע משחק, אפשר [לקנות לו קפה](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). זה עוזר להמשיך את הפרויקט ולהוסיף תמיכה במכשירים נוספים.
 
 ## ‏רישיון
 
