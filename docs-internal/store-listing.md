@@ -50,6 +50,16 @@ tray
 
 © Battery Hub contributors. MIT License.
 
-## Restricted capabilities (Submission options → "Why do you need runFullTrust?")
+## Restricted capabilities (Submission options → "Why do you need runFullTrust?", max 500 characters)
 
-Battery Hub is a desktop (Win32) app. It reads the battery level of USB and Bluetooth mice, keyboards and headsets through Windows' HID and Bluetooth APIs, which needs a full-trust desktop process.
+Battery Hub is a desktop (Win32) Electron app packaged as MSIX. It reads the battery level of USB and Bluetooth mice, keyboards, headsets and controllers: it opens their HID interfaces, runs small helper programs that read Windows' Bluetooth battery data and watch for USB devices, and starts a Python reader for some headsets. These run as desktop processes, which needs runFullTrust. It collects no personal data; readings stay on the PC.
+
+## What the first submission used (2026-12-10)
+
+- Pricing: free, all markets, public. Publishing hold: "Don't publish until I select Publish now".
+- Properties: Utilities + tools / Backup + manage. Partner Center requires a privacy policy because of
+  the package's capabilities; it was given as **privacy policy text** (the same content as
+  `docs/privacy.html`), so no web page is needed.
+- Store listing: English (United States) only; the other five package languages were removed from
+  the listing (the app still runs in all six). One screenshot: `dist/store/store-screenshot.png`.
+- Age rating: IARC questionnaire, all "No" → Everyone / 3+.
