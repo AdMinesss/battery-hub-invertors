@@ -74,22 +74,32 @@ It only talks to GitHub:
 
 ## What changes for people who install from the Store
 
-Points marked *(expected)* follow from how Windows runs Store apps but were not yet seen on a
-real install here; the local install test confirms or corrects them.
+Tested on this PC on 2026-12-10 with the test build (`npm run store:test`), unless marked
+*(not tested)*.
 
-- **No SmartScreen warning**: Microsoft signs the package.
+- **No SmartScreen warning**: Microsoft signs the package. *(not tested: only the real Store
+  signature does this)*
 - **Updates come from the Store**, a few days after a GitHub release (after Microsoft's check). The
-  app's own updater is off, and **Check for updates** is hidden in Settings.
-- **Launch at login** uses Windows' startup list. People can also switch it in Task Manager →
-  Startup apps. If they turned it off there, the app asks them to turn it back on there.
-- **Settings and battery history** are kept by Windows inside the package's own storage. Removing the
-  app removes them too. Someone who had the installer copy first keeps their devices: the Store copy
-  reads the old `%APPDATA%\battery-hub` folder.
-- **Don't run both copies.** If the installer copy is also installed, only one should run at a time
-  (the second one just opens the first one's window). *(expected)*
-- **Tray pins** (which battery icons show on the taskbar): Windows may forget them after a Store
-  update, because each update installs into a new folder. The icons still show; people may need to
-  pin them again. *(expected)*
+  app's own updater is off (no update check in the log), and **Check for updates** is gone from
+  Settings → About.
+- **Launch at login** uses Windows' startup list. Switching it on and off in the app turned
+  Windows' startup task on and off. People can also switch it in Task Manager → Startup apps. If
+  they turned it off there, the app asks them to turn it back on there.
+- **Devices, readings and helpers work the same**: USB devices, the MCHOSE headset through Python,
+  the Windows battery helper and the USB watcher all ran from inside the package, and Settings →
+  Help → Run check passed (all 1390 installed files matched).
+- **Settings and battery history**: someone who had the installer copy first keeps everything. The
+  Store copy used the existing `%APPDATA%\battery-hub` folder directly. That folder then stays
+  when the Store app is removed. For someone who only ever had the Store copy, Windows keeps the
+  data in the package's own storage and removes it with the app. *(the Store-only case is not
+  tested)*
+- **One copy at a time**: opening the Store copy again only brought up its window. *(installer copy
+  and Store copy side by side: not tested, but they share the same settings folder, so the second
+  one should just open the first)*
+- **Tray icon**: Windows registered the Store copy's icon and lists it under Settings →
+  Personalization → Taskbar → Other system tray icons. Windows files it under the versioned install
+  folder (`..._2.0.13.0_x64__...`), so **after each Store update people may need to show the icon
+  on the taskbar again**. *(The icon itself couldn't be seen on this PC's customised taskbar.)*
 - **Headsets that need Python** work the same: Python must be installed, as with the installer.
 
 ## Every new version after that
