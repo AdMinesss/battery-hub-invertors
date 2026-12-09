@@ -17,6 +17,7 @@ All notable changes to this project are documented here. Versions follow
 - The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.
 
 ### Fixed
+- NuPhy Air75 V3 on its U1 dongle (19f5:2620, issue #448): the card said the keyboard wasn't answering. The dongle does answer, but it refuses NuPhy IO's battery read (an error and no data, seen on a real Air75 V3), and NuPhy IO itself shows no battery for this keyboard. The card now says the keyboard gives no battery level over its dongle. Thanks @fanatic789 (PR #450), who found it on a real keyboard.
 - NuPhy keyboards: when a keyboard didn't answer the mode question, the second try checked its answer against the wrong place (the product id was taken as the battery's offset), so it could never read a level. It now checks offset 0x20, as intended (found by fanatic789 in PR #450). Not confirmed on hardware yet.
 
 ## [2.0.13] - 2026-12-08
