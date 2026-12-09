@@ -792,6 +792,15 @@ const DEVICES = [
     }],
   },
   {
+    // MCHOSE V9 Turbo (3837:600d, issue #442): the V9 Turbo+'s M HUB read (55 65 01 on FF90). The
+    // owner's scan has 55 65 32 02 at 50 % and 55 65 00 1a asleep; Wireless-Device-Battery-Monitor
+    // (mchose_x9.rs, via HaloBattery #193/#215) reads 600D the same way, 60 % as M HUB showed. M HUB
+    // itself was not reachable to re-read. Not confirmed on hardware here.
+    name: 'MCHOSE V9 Turbo', kind: 'headset', vendorId: 0x3837, productIds: [0x600d],
+    channel: { usagePage: 0xff90, usage: 0x01 },
+    steps: [{ request: pad([0x55, 0x65, 0x01], 64), parse: mchoseStatus }],
+  },
+  {
     // MCHOSE's "MC" headset protocol (MC_HEADSET_BATTERY above; issue #229).
     name: 'MCHOSE V9 Pro 2', kind: 'headset', vendorId: 0x3837, productIds: [0x6011],
     channel: { usagePage: 0xff07, usage: 0x0222 },
