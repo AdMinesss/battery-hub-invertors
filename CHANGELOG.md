@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+### Changed
+- The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.
+
 ## [2.0.13] - 2026-12-08
 
 ### Added
