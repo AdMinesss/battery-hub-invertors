@@ -30,3 +30,10 @@ test('Rapoo V700DIY-98 24ae:1905 (#439): listens for report BD, level byte 8, st
   assert.equal(rapoo.parseStatus(bd(1, 0)), null);
   assert.equal(rapoo.parseStatus(bd(1, 101)), null);
 });
+
+test('Rapoo V700-DIY 87 24ae:1906 (#446): same BD frame, listen only', () => {
+  const channels = [{ path: 's', usagePage: 0xff00, usage: 0x02 }, { path: 'k', usagePage: 0x0001, usage: 0x06 }];
+  assert.equal(detectDriver({ vendorId: 0x24ae, productId: 0x1906, product: 'Rapoo 2.4G Wireless Device', channels }).id, 'rapoo');
+  const bd = (state, level) => [0xbd, 0x01, 0x00, 0x6e, 0x64, 0x64, 0x00, state, level, ...new Array(15).fill(0x5a)];
+  assert.deepEqual(rapoo.parseStatus(bd(1, 69)), { capacity: 69, charging: false }); // owner's profile: byte 8 of 24 = 69 %
+});

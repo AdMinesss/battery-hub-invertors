@@ -20,16 +20,17 @@ const VENDOR = 0x24ae;
 // Rapoo's V700DIY keyboards push a third frame on the same channel, report 0xBD, about every 5 s:
 //   BD 01 00 6E 64 64 00 <state: 01 battery, 02 charging> <percent> <15 changing bytes>
 // The V700DIY-98's receiver 1905 (issue #439): its owner's Set up profile reads byte 8 of this 24-byte
-// report and shows the right level (86 %). The layout and the charging byte are from
+// report and shows the right level (86 %); so does the V700-DIY 87's owner for receiver 1906 (issue #446,
+// 69 %). The layout and the charging byte are from
 // Wireless-Device-Battery-Monitor (rapoo_v700.rs, captured live on a V700DIY-75, receiver 1907).
 // Rapoo's web driver was not reachable here. Nothing is written. The built-in read is not confirmed on hardware.
-const LISTEN_ONLY = new Set([0x186a, 0x1905]);
+const LISTEN_ONLY = new Set([0x186a, 0x1905, 0x1906]);
 const PRODUCTS = new Set([0x1413, 0x1417, 0x14a1, 0x14a9, 0x4613, 0x46a1, ...LISTEN_ONLY]);
 const UNLOCK = [0x06, 0xa5, 0xa3].concat(new Array(30).fill(0));
 const TIMEOUT_MS = 4000;
 // The VT3 MAX (1417, issue #285) sends report 7 only every 6-10 s while idle, as
 // Wireless-Device-Battery-Monitor measured on one (rapoo.rs, issue #424 there), so it is heard longer.
-const SLOW_PUSHERS = new Set([0x1417, 0x186a, 0x1905]); // 186a: one frame in three ~10 s scan windows; 1905: ~5 s
+const SLOW_PUSHERS = new Set([0x1417, 0x186a, 0x1905, 0x1906]); // 186a: one frame in three ~10 s scan windows; 1905/1906: ~5 s
 const SLOW_TIMEOUT_MS = 10500;
 const REPOKE_MS = 1000;
 
