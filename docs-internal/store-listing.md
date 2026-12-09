@@ -1,0 +1,55 @@
+# Microsoft Store listing text (English)
+
+Copy each block into the field of the same name in Partner Center → Store listings → English.
+Screenshot: `npx electron scripts/screenshot.js --store` writes `dist/store/store-screenshot.png`
+(1366×768, demo devices).
+
+## Description
+
+Battery Hub shows the battery level of your wireless mice, keyboards, headsets and game controllers in one place. It reads them straight from their receivers, cables and Bluetooth, and warns you before anything runs flat.
+
+• Every device in one window, each with a colour-coded charge ring
+• A live battery icon for each device in the system tray, next to the clock
+• Low-battery notifications at the level you choose, for all devices or one at a time
+• 24-hour and 7-day history, drain rate, time left and when it was last charged
+• Knows when a device is asleep or off, instead of showing an old reading
+• A 30-second scan to find the battery level of devices it doesn't know yet
+• Works with many brands, including Logitech, Razer, SteelSeries, HyperX, Corsair, PlayStation, Xbox and Bluetooth devices
+• Light and dark themes, in English, Español, 简体中文, עברית, Português and Русский
+
+Battery Hub is free and open source. It has no account, no ads and no tracking, and your battery history stays on your PC.
+
+## Short description
+
+See the battery level of every wireless mouse, keyboard, headset and controller on your PC, in one place and in the tray.
+
+## What's new in this version
+
+First version in the Microsoft Store.
+
+## Product features (one per line)
+
+Battery level of wireless mice, keyboards, headsets and controllers
+Live battery icons in the system tray
+Low-battery notifications
+Battery history, drain rate and time left
+Finds the battery of devices it doesn't know yet
+Six languages, light and dark themes
+
+## Search terms (up to 7)
+
+battery
+mouse battery
+headset battery
+keyboard battery
+controller battery
+wireless
+tray
+
+## Copyright and trademark info
+
+© Battery Hub contributors. MIT License.
+
+## Restricted capabilities (Submission options → "Why do you need runFullTrust?")
+
+Battery Hub is a desktop (Win32) app. It reads the battery level of USB and Bluetooth mice, keyboards and headsets through Windows' HID and Bluetooth APIs, which needs a full-trust desktop process.
