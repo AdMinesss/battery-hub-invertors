@@ -119,7 +119,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Valve | Steam Controller (2015, on its receiver) and Steam Controller (2026) |
 | Other controllers | NVIDIA SHIELD controller, Amazon Luna (Bluetooth), SInput pads such as the ProGCC |
 | Logitech | Mice and keyboards using HID++ 2.0 (Bolt, Unifying, Lightspeed, including the newest receiver of the PRO X3 SUPERSTRIKE); G PRO, G PRO X 2, G325, G533, G535, G633, G733, G735, G933, G935 headsets; not confirmed yet: G321 LIGHTSPEED headset (046d:0b39) |
-| Razer | 90 wireless mice and keyboards (including the Basilisk V4 Pro and HyperSpeed, Naga V3 Pro, Orochi V2 and BlackWidow V4 Low Profile TKL); BlackShark V3, V3 Pro, V3 X HyperSpeed, V2 HyperSpeed, V2 Pro (2020), Kraken V3 Pro, Kraken V4, Kraken V4 Pro (cable), Nari, Barracuda X (2022, 2.4 GHz) and Barracuda X Chroma headsets, mice on the Mouse Dock Pro; not confirmed yet: Barracuda X (2021, 2.4 GHz), Nari Essential |
+| Razer | 90 wireless mice and keyboards (including the Basilisk V4 Pro and HyperSpeed, Naga V3 Pro, Orochi V2 and BlackWidow V4 Low Profile TKL); BlackShark V3, V3 Pro, V3 X HyperSpeed, V2 HyperSpeed, V2 Pro (2020), Kraken V3 Pro, Kraken V4, Kraken V4 Pro (cable), Nari, Barracuda X (2022, 2.4 GHz) and Barracuda X Chroma headsets, Nari Essential, mice on the Mouse Dock Pro; not confirmed yet: Barracuda X (2021, 2.4 GHz) |
 | SteelSeries | Arctis 1, 7, 7+, 9, Nova 3P, Nova 5, Nova 7, Nova Pro Wireless, Nova Pro Omni, Nova Elite headsets, Arctis GameBuds; Aerox, Aerox 3 Wireless Gen 2, Prime, Rival 3 Wireless, Rival 650 Wireless and Rival Pro mice; Apex Pro TKL Wireless and Apex Pro Mini Wireless keyboards |
 | HyperX | Cloud Alpha Wireless, Cloud Alpha 2 Wireless, Cloud Core Wireless, Cloud Flight (also for PlayStation), Cloud Flight S, Cloud II Wireless, Cloud II Core Wireless, Cloud III Wireless, Cloud III S Wireless, Cloud Stinger 2 Wireless headsets (not confirmed yet: the HP-era Cloud II Wireless dongle 03f0:018b, Cloud Flight 2 Wireless); Pulsefire Haste 2 Wireless, Haste 2 Core and Dart mice |
 | Corsair | Void, Void Wireless v2 (also on its cable), HS80 MAX, HS80 RGB, Virtuoso, Virtuoso SE, XT and MAX headsets; SABRE v3 PRO; Slipstream receivers and the Dark Core RGB Pro, Ironclaw, Harpoon and Katar Pro dongles; M65, M75, Dark Core, Scimitar, Nightsabre, NIGHTSWORD v2, Sabre and other wireless mice on their cable; K65 PLUS (and its dongle), K70 CORE TKL, K100 AIR, K70 PRO MINI and MAKR 75 keyboards on their cable; not confirmed yet: K63 Wireless (on its receiver, in 4 steps) |
@@ -133,7 +133,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | EPOS | headsets on the BTD 800 Bluetooth dongle |
 | Lenovo | Wireless VoIP Headset |
 | FIFINE | HT6 |
-| MCHOSE | V9 Turbo+, V9 PRO, V9 Pro 2, X9 headsets; A7 V2 Ultra, A7 V2 Pro, A5 Ultra, K7 Ultra, A7 Ultra, G3 A mice; G75 V2, G87 V2, K87S, K99 V3, K87, K87 V3, G87 V3, G98 Pro keyboards; A5 V3, A7 V3, A7X Ultra, K7 V2, R7 Ultra, V7 Pro, G3 V3, G3 Ultra and A5 V2 Ultra mice; not confirmed yet: R9 headset |
+| MCHOSE | V9 Turbo+, V9 PRO, V9 Pro 2, X9 headsets; A7 V2 Ultra, A7 V2 Pro, A5 Ultra, K7 Ultra, A7 Ultra, G3 A mice; G75 V2, G87 V2, K87S, K99 V3, K87, K87 V3, G87 V3, G98 Pro keyboards; A5 V3, A7 V3, A7X Ultra, K7 V2, R7 Ultra, V7 Pro, G3 V3, G3 Ultra and A5 V2 Ultra mice; not confirmed yet: R9 and V9 Turbo headsets |
 | VXE, ATK, MADLIONS | Dragonfly R1 Pro, NordicMouse and other mice on Compx receivers; ATK NearLink and BitMouse receivers, X1 NearLink; ATK 8K Nano and 1K/8K dongles; Pulsar 8K Dongle Gen.2 and CrazyLight mice, Pulsar Xlite V4, X3 and Feinmann (Fusion2), G-Wolves 8K receiver, Endgame Gear XM2we, ATK A9 PRO MAX and Duckbill ELITE, ATK NearLink 8K dongle, A9 Ultimate and F1 NearLink, iRocks M31R, Zebronics receiver, HATOR Quasar 3 PRO Wireless, Pulsar 3 PRO Wireless and Pulsar 3 Wireless |
 | Glorious, LAMZU | Model O, O-, D, D- Wireless; Model O 2 PRO and D 2 PRO, 1K and 4K/8K (not confirmed yet); Maya X, Atlantis OG and Mini, TACHI, INCA, PARO, THORN and other LAMZU mice; WLmouse mice (Beast X Max and others), Attack Shark R5 Ultra |
 | Beken/Xenta 2.4G receiver | Attack Shark (X1, X3 Max, X6, X11, R1, V3 Pro, V6), IO Nova SE, ARDOR GAMING Fury V2 and other mice on 1d57:fa60, fa61 and fa55; Delux M900 Pro and Inphic IN10 on fa65 |
@@ -165,7 +165,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | Red Square | Alumix TKL |
 | CHERRY | MX 3.0S Wireless, XTRFY K63W Pro and other EVision wireless keyboards |
 | 1EA7 2.4G receiver | Generic 2.4G mice on 1ea7:0064 and 0066 |
-| Rapoo | VT7 and VT9 Pro / VT3 MAX mice (24ae:1413, 1417), VT9 Pro V2, VT7 on its cable (not confirmed yet: VT0 Air MAX, MT760PRO on its NearLink receiver 24ae:186a) |
+| Rapoo | VT7 and VT9 Pro / VT3 MAX mice (24ae:1413, 1417), VT9 Pro V2, VT7 on its cable (not confirmed yet: VT0 Air MAX, MT760PRO on its NearLink receiver 24ae:186a, V700DIY-98 keyboard 24ae:1905) |
 | DAREU | not confirmed yet: A950 Air mouse (260d:1174, its receiver 1175) |
 | I-CHIP | not confirmed yet: Icefall PRO G375 (379a:0921) |
 | YICHIP 2.4G receiver | AJAZZ AJ159 APEX, AJ179 PRO, Lingbao M5 Pro, Attack Shark R2 and other mice and keyboards on YICHIP and Rongyuan receivers (also MonsGeek, Epomaker, MSI, Trust and VGN ones) |

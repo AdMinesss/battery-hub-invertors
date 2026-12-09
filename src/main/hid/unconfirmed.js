@@ -28,7 +28,6 @@ const IDS = new Set([
   '10f5:5002', // Turtle Beach Burst II Air cable (README, CHANGELOG, turtle-beach.js)
   '10f5:5004', // Turtle Beach Burst II Air receiver (README, CHANGELOG, turtle-beach.js)
   '1532:052c', // Razer Kraken V3 Pro
-  '1532:051e', // Razer Nari Essential dongle (#412, table.js)
   '1532:0536', // Razer Barracuda X (2021) 2.4 GHz dongle (README, CHANGELOG, table.js)
   '1532:0550', // Razer Barracuda X (2022) dongles, own request (CHANGELOG 'not confirmed here yet', barracuda-x.js; unsure, README lists it plain)
   '1532:0552', // Razer Barracuda X (2022) dongles, own request (CHANGELOG 'not confirmed here yet', barracuda-x.js; unsure, README lists it plain)
@@ -50,6 +49,7 @@ const IDS = new Set([
   '24ae:14a1', // Rapoo VT0 Air MAX dongle (#388, rapoo.js)
   '24ae:46a1', // Rapoo VT0 Air MAX on its cable (#388, rapoo.js)
   '24ae:186a', // Rapoo MT760PRO NearLink receiver (#413, rapoo.js BB frame)
+  '24ae:1905', // Rapoo V700DIY-98 receiver (#439, rapoo.js BD frame)
   '258a:2033', // Glorious Model O 2 PRO 1K receiver (#423, sinowealth.js)
   '258a:2034', // Glorious Model D 2 PRO 1K receiver (#423, sinowealth.js)
   '258a:2035', // Glorious Model O 2 PRO 4K/8K receiver (#423, sinowealth.js)
@@ -86,6 +86,7 @@ const IDS = new Set([
   '379a:a006', // HATOR HELLYBERRY HK75WL dongle (README, CHANGELOG, compx.js)
   '3837:3033', // MCHOSE G75 V2/G87 V2/K87S/K99 V3 2.4G receiver, command 5 (CHANGELOG, table.js; unsure, README lists it plain)
   '3837:6013', // MCHOSE R9 headset (README, CHANGELOG, table.js)
+  '3837:600d', // MCHOSE V9 Turbo headset dongle (#442, table.js)
   '391d:2a03', // VGN V98Pro V4 2.4G dongles (README, CHANGELOG, table.js)
   '391d:2a04', // VGN V98Pro V4 2.4G dongles (README, CHANGELOG, table.js)
   '391d:2a0a', // VGN V98Pro V4 2.4G dongles (README, CHANGELOG, table.js)

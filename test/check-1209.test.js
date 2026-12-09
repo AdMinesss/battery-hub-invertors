@@ -1,0 +1,32 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const table = require('../src/main/hid/drivers/table');
+const { detectDriver } = require('../src/main/hid/drivers');
+const rapoo = require('../src/main/hid/drivers/rapoo');
+
+const frame = (bytes) => [...bytes, ...new Array(64 - bytes.length).fill(0)];
+
+test('MCHOSE V9 Turbo 3837:600d (#442): asked 55 65 01 on ff90, the owner\'s scan frames', () => {
+  const dev = { vendorId: 0x3837, productId: 0x600d, product: 'MCHOSE V9 Turbo', channels: [
+    { path: 'a', usagePage: 0xff21, usage: 1 }, { path: 'b', usagePage: 0xff90, usage: 1 }, { path: 'c', usagePage: 0x000c, usage: 1 },
+  ] };
+  const entry = table.find(dev);
+  assert.equal(entry.name, 'MCHOSE V9 Turbo');
+  assert.equal(detectDriver(dev).id, 'tabled');
+  const { request, parse } = entry.steps[0];
+  assert.deepEqual(request.slice(0, 3), [0x55, 0x65, 0x01]);
+  assert.deepEqual(parse(frame([0x55, 0x65, 0x32, 0x02])), { capacity: 50, charging: false }); // owner: 50 %
+  assert.equal(parse(frame([0x55, 0x65, 0x00, 0x1a])).offline, true);
+  for (const other of [[0x55, 0x22, 0x02, 0x04], [0x55, 0x22, 0x04, 0x05], [0x55, 0x11, 0x01, 0x00]]) assert.equal(parse(frame(other)), null);
+});
+
+test('Rapoo V700DIY-98 24ae:1905 (#439): listens for report BD, level byte 8, state byte 7', () => {
+  const channels = [{ path: 's', usagePage: 0xff00, usage: 0x02 }, { path: 'k', usagePage: 0x0001, usage: 0x06 }];
+  assert.equal(detectDriver({ vendorId: 0x24ae, productId: 0x1905, product: 'Rapoo 2.4G Wireless Device', channels }).id, 'rapoo');
+  const bd = (state, level) => [0xbd, 0x01, 0x00, 0x6e, 0x64, 0x64, 0x00, state, level, ...new Array(15).fill(0x5a)];
+  assert.deepEqual(rapoo.parseStatus(bd(1, 86)), { capacity: 86, charging: false }); // owner's profile: byte 8 of 24 = 86 %
+  assert.deepEqual(rapoo.parseStatus(bd(2, 0x4a)), { capacity: 74, charging: true }); // V700DIY-75 capture (WDBM)
+  assert.equal(rapoo.parseStatus(bd(0, 50)), null);
+  assert.equal(rapoo.parseStatus(bd(1, 0)), null);
+  assert.equal(rapoo.parseStatus(bd(1, 101)), null);
+});
