@@ -117,6 +117,12 @@ async function checkDeviceReader(enumerate) {
     const devices = await enumerate();
     return check('hid', 'Device reader', 'ok', `Working: found ${count(devices.length, 'device')} in ${Date.now() - started} ms.`);
   } catch (e) {
+    // It did start, but Windows took too long to list the USB devices (issue #355): reinstalling won't help.
+    if (/timed out|timeout/i.test(e.message)) {
+      return check('hid', 'Device reader', 'fail', 'Windows took too long to list your USB devices.', {
+        side: PC, fix: 'Restart Battery Hub and press Run check again. If it keeps happening, unplug USB hubs or receivers you don\'t use.', error: e.message,
+      });
+    }
     return check('hid', 'Device reader', 'fail', "The part that talks to your devices didn't start.", {
       side: PC, fix: 'Reinstall Battery Hub. If that doesn\'t help, antivirus software may be blocking it.', error: e.message,
     });
@@ -495,4 +501,4 @@ async function runChecks(deps) {
   return { checks: shown, verdict, report, ...requestUrl(report) };
 }
 
-module.exports = { fetchLatestVersion, checkVersion, runChecks, deviceReport, worksReport, isExpectedFailure, verdictOf, formatReport, requestUrl, sanitize, isNewer, checkDevice, checkPython, readLog, checkPackage, splitForcedCloses, checkCrashes };
+module.exports = { fetchLatestVersion, checkVersion, runChecks, deviceReport, worksReport, isExpectedFailure, verdictOf, formatReport, requestUrl, sanitize, isNewer, checkDevice, checkDeviceReader, checkPython, readLog, checkPackage, splitForcedCloses, checkCrashes };

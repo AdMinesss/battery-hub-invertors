@@ -33,6 +33,7 @@ All notable changes to this project are documented here. Versions follow
 - Razer devices that give Windows no name (the Mouse Dock Pro, the DeathAdder V3 Pro dongle; issues #336, #259) are named from Battery Hub's Razer list instead of "Unknown device"; saved cards take the name too.
 
 ### Fixed
+- Settings → Run check: when Windows took too long to list the USB devices, the check said the device reader didn't start and suggested reinstalling Battery Hub (issue #355). It now says Windows was slow, and suggests restarting Battery Hub and unplugging unused USB hubs or receivers.
 - Generic 2.4G mice on the 1EA7 receiver (1ea7:0064 / 0066, issues #447, #457, #395, #48): the card showed a level that never changed. The byte it came from only says whether the mouse is on (seen in dumps of a real Fantech Raigor III), and this receiver gives no battery level. The card now says so, and shows when the mouse is off.
 - Razer wireless mice (issue #411, also #336): when Razer Synapse or Chroma answered first, or the dongle said "failed", Battery Hub gave up with "device did not accept the request". It now asks again, the way Razer's own software does, and if it still fails, the card says what the dongle answered.
 - Ninjutso Sora V3 on its 2.4G receiver (093a:eb02, issue #379): the card said it could not send to the device. Battery Hub asked the receiver on one collection only; it now tries the others too, as Ninjutso's NinjaForce panel does, and first asks the receiver whether the mouse is on. Not confirmed on hardware yet.

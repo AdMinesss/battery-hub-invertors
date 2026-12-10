@@ -160,3 +160,10 @@ test('XP-Pen over Bluetooth: XP-Pen\'s FFE0 service and its F2 frame (#329)', ()
   assert.match(ble, /0000ffe0-0000-1000-8000-00805f9b34fb/);
   assert.match(ble, /0x02, 0xB8, 0x04/);
 });
+
+test('Run check: a device list that timed out says so, not "reinstall" (#355)', async () => {
+  const d = require('../src/main/diagnostics');
+  const result = await d.checkDeviceReader(async () => { throw new Error('enumerate timed out'); });
+  assert.match(JSON.stringify(result), /took too long to list your USB devices/);
+  assert.doesNotMatch(JSON.stringify(result), /Reinstall/);
+});
