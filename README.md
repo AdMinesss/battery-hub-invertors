@@ -142,6 +142,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | MSI | VERSA 300 Elite Wireless, VERSA PRO Wireless; not confirmed yet: GM41 Lightweight Wireless (receiver 0db0:0d4c and cable) |
 | HUAWEI | not confirmed yet: CD28-S mouse on its NearLink receiver (12d1:10db) |
 | ENDORFY | not confirmed yet: Viro Wireless headset on its 2.4G receiver (3738:00ee) |
+| XP-Pen | not confirmed yet: pen tablets over Bluetooth, such as the Deco mini7W V2 (read the way XP-Pen's own driver reads them) |
 | Bloody | R73 Pro and other Bloody wireless mice |
 | Waizowl | OGM 8K |
 | NZXT | Lift Elite Wireless |

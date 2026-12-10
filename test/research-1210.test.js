@@ -154,3 +154,9 @@ test('Apple and Misiom readers: the decoding lives in the C# helpers (#452 #286 
   assert.match(sys, /"3206", "7015", "Misiom Scorpio"/);
   assert.equal(require('../src/main/hid/unconfirmed').isUnconfirmed('audio:3206:7015'), true);
 });
+
+test('XP-Pen over Bluetooth: XP-Pen\'s FFE0 service and its F2 frame (#329)', () => {
+  const ble = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/main/batteries/BleBatteries.cs'), 'utf8');
+  assert.match(ble, /0000ffe0-0000-1000-8000-00805f9b34fb/);
+  assert.match(ble, /0x02, 0xB8, 0x04/);
+});

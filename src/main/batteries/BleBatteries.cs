@@ -104,6 +104,107 @@ static class Program
         return -1;
     }
 
+    // ---- XP-Pen tablets over Bluetooth LE (issue #329) ----
+    // XP-Pen's own driver (XPPenWin 4.0.22: HuBleLib.dll, XPPenTablet.exe CBleTabletV2; read 2026-12-10) doesn't
+    // use the Battery Service: it writes 02 B8 04 to characteristic ..0001 of service FFE0 and takes the
+    // F2 frame from its notify characteristics ..0002 / ..0003 (..0003 sends two frames in one value):
+    // <x> F2 <x> <percent> <1 = charging>. Linux reads the same F2 frame from XP-Pen's USB dongles.
+    // Not confirmed on hardware.
+    static readonly Guid XPPEN_SERVICE = new Guid("0000ffe0-0000-1000-8000-00805f9b34fb");
+
+    static HashSet<string> XpPenMacs()
+    {
+        var macs = new HashSet<string>();
+        int length;
+        uint flags = FILTER_ENUMERATOR | FILTER_PRESENT;
+        if (CM_Get_Device_ID_List_SizeW(out length, "HID", flags) != 0) return macs;
+        char[] buffer = new char[length];
+        if (CM_Get_Device_ID_ListW("HID", buffer, length, flags) != 0) return macs;
+        foreach (string id in new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(id, @"VID&0228BD_PID&[0-9A-F]{4}_REV&[0-9A-F]{4}_([0-9A-F]{12})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success) macs.Add(m.Groups[1].Value.ToUpperInvariant());
+        }
+        return macs;
+    }
+
+    // <x> F2 <x> <percent> <charging>: the level and whether it charges, or null.
+    public static int[] XpPenFrame(byte[] f)
+    {
+        if (f == null || f.Length < 5 || f[1] != 0xF2 || f[3] < 1 || f[3] > 100) return null;
+        return new[] { (int)f[3], f[4] == 1 ? 1 : 0 };
+    }
+
+    static int ShortUuid(Guid g) { byte[] b = g.ToByteArray(); return b[0] | (b[1] << 8); }
+
+    static int[] XpPenLevel(ulong address)
+    {
+        using (var device = Wait(BluetoothLEDevice.FromBluetoothAddressAsync(address), 3000))
+        {
+            if (device == null) return null;
+            var services = Wait(device.GetGattServicesForUuidAsync(XPPEN_SERVICE, BluetoothCacheMode.Uncached), 5000);
+            if (services.Status != GattCommunicationStatus.Success) return null;
+            foreach (var service in services.Services)
+            {
+                using (service)
+                {
+                    var chars = Wait(service.GetCharacteristicsAsync(BluetoothCacheMode.Uncached), 3000);
+                    if (chars.Status != GattCommunicationStatus.Success) continue;
+                    GattCharacteristic write = null;
+                    var notify = new List<GattCharacteristic>();
+                    foreach (var c in chars.Characteristics)
+                    {
+                        int id = ShortUuid(c.Uuid);
+                        if (id == 1) write = c;
+                        else if (id == 2 || id == 3) notify.Add(c);
+                    }
+                    if (write == null || notify.Count == 0) continue;
+                    object gate = new object();
+                    int[] result = null;
+                    foreach (var c in notify)
+                    {
+                        bool split = ShortUuid(c.Uuid) == 3;
+                        c.ValueChanged += (sender, e) =>
+                        {
+                            byte[] v = new byte[e.CharacteristicValue.Length];
+                            DataReader.FromBuffer(e.CharacteristicValue).ReadBytes(v);
+                            var frames = new List<byte[]>();
+                            if (split && v.Length >= 16)
+                            {
+                                byte[] a = new byte[v.Length / 2], b = new byte[v.Length / 2];
+                                Array.Copy(v, 0, a, 0, a.Length);
+                                Array.Copy(v, a.Length, b, 0, b.Length);
+                                frames.Add(a); frames.Add(b);
+                            }
+                            else frames.Add(v);
+                            foreach (var f in frames)
+                            {
+                                int[] r = XpPenFrame(f);
+                                if (r != null) lock (gate) result = r;
+                            }
+                        };
+                        // Shared: XP-Pen's driver keeps its own subscription. Left on afterwards for the same reason.
+                        Wait(c.WriteClientCharacteristicConfigurationDescriptorAsync(GattClientCharacteristicConfigurationDescriptorValue.Notify), 3000);
+                    }
+                    var writer = new DataWriter();
+                    writer.WriteBytes(new byte[] { 0x02, 0xB8, 0x04, 0, 0, 0, 0, 0, 0, 0 });
+                    var request = writer.DetachBuffer();
+                    for (int attempt = 0; attempt < 2; attempt++)
+                    {
+                        Wait(write.WriteValueAsync(request), 3000);
+                        var end = DateTime.UtcNow.AddMilliseconds(attempt == 0 ? 3000 : 2000);
+                        while (DateTime.UtcNow < end)
+                        {
+                            lock (gate) { if (result != null) return result; }
+                            Thread.Sleep(50);
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     // ---- Apple proximity pairing ----
     class AppleTarget { public string Mac; public int Model; public string Name; public byte[] Best; public int Rssi = -999; }
 
@@ -228,6 +329,9 @@ static class Program
         // The app stops this after 60 s; stop at 45 s so what was read still gets printed. Devices that
         // are paired but away take seconds each.
         var stopAt = DateTime.UtcNow.AddSeconds(45);
+        HashSet<string> xppen;
+        try { xppen = XpPenMacs(); }
+        catch (Exception) { xppen = new HashSet<string>(); }
         foreach (string id in Ids())
         {
             if (DateTime.UtcNow > stopAt) break;
@@ -242,10 +346,18 @@ static class Program
             int level;
             try { level = Level(Convert.ToUInt64(mac, 16)); }
             catch (Exception) { level = -1; }
+            string charging = "";
+            if (level < 0 && xppen.Contains(mac))
+            {
+                int[] pen = null;
+                try { pen = XpPenLevel(Convert.ToUInt64(mac, 16)); }
+                catch (Exception) { }
+                if (pen != null) { level = pen[0]; charging = ",\"charging\":" + (pen[1] == 1 ? "true" : "false"); }
+            }
             if (level < 0) continue;
             byte[] name = Read(node, NAME);
             string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
-            found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + level + ",\"connected\":true}");
+            found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + level + ",\"connected\":true" + charging + "}");
         }
         try
         {
