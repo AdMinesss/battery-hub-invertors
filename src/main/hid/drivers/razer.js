@@ -44,18 +44,57 @@ function parseReply(report, commandId) {
   return report.slice(8, 88);
 }
 
+// How Razer's own software handles a reply (Synapse Web's 90-byte HID layer, synapse.razer.com, read
+// 2026-12-10, #411 #336): a reply to another command (Synapse or Chroma talking to the device at the same
+// time) or a "failure" makes it send the request again; "new" and "busy" are read again; "not supported"
+// and the statuses after it are final. Before this, the first such reply ended the read.
+const MAX_SENDS = 5;
+const READS_PER_SEND = 10;
+const NEW_READS_BEFORE_RESEND = 3;
+const STATUS_FAILURE = 0x03;
+const STATUS_NOT_SUPPORTED = 0x05;
+const FINAL_STATUS = {
+  0x06: 'profile not supported', 0x07: 'target id not supported', 0x08: 'another app (Razer Synapse) has control',
+  0x09: 'not supported in this device mode', 0x0a: 'broadcast', 0x0b: 'unknown command',
+};
+const hex2 = (n) => n.toString(16).padStart(2, '0');
+
 async function ask(path, dev, transactionId, commandId) {
-  await session.sendFeatureReport(path, dev, [REPORT_ID, ...buildRequest(transactionId, commandId)]);
-  for (let i = 0; i < ANSWER_ATTEMPTS; i++) {
-    await sleep(ANSWER_WAIT_MS);
-    const raw = await session.getFeatureReport(path, dev, REPORT_ID, REPORT_SIZE + 1);
-    const report = raw.slice(1); // hidapi puts the report id first
-    if (report[0] === STATUS_BUSY || report[0] === STATUS_NEW) continue;
-    if (report[0] === STATUS_TIMEOUT && report[6] === CLASS_MISC && report[7] === commandId) throw new Error('device is not answering');
-    const args = parseReply(report, commandId);
-    if (args) return args;
-    throw new Error('device did not accept the request');
+  let foreign = 0;
+  let ours = false;
+  let refused = false;
+  let timeouts = 0;
+  for (let send = 0; send < MAX_SENDS; send++) {
+    await session.sendFeatureReport(path, dev, [REPORT_ID, ...buildRequest(transactionId, commandId)]);
+    let fresh = 0;
+    for (let i = 0; i < READS_PER_SEND; i++) {
+      await sleep(ANSWER_WAIT_MS);
+      const raw = await session.getFeatureReport(path, dev, REPORT_ID, REPORT_SIZE + 1);
+      const report = raw.slice(1); // hidapi puts the report id first
+      const status = report[0];
+      if (status === STATUS_BUSY) continue;
+      if (status === STATUS_NEW) {
+        if (++fresh >= NEW_READS_BEFORE_RESEND) break;
+        continue;
+      }
+      if (report.length < REPORT_SIZE || report[6] !== CLASS_MISC || report[7] !== commandId) {
+        foreign++;
+        break; // another program's answer: ask again
+      }
+      ours = true;
+      const args = parseReply(report, commandId);
+      if (args) return args;
+      if (status === STATUS_TIMEOUT) {
+        if (++timeouts >= 2) throw new Error('device is not answering');
+        break;
+      }
+      if (status === STATUS_FAILURE) { refused = true; break; }
+      if (status === STATUS_NOT_SUPPORTED) throw new Error('device does not support the battery request (status 05)');
+      throw new Error(`device did not accept the request (status ${hex2(status)}${FINAL_STATUS[status] ? `, ${FINAL_STATUS[status]}` : ''})`);
+    }
   }
+  if (refused) throw new Error('device refused the request (status 03)');
+  if (foreign && !ours) throw new Error('another app is using the device (Razer Synapse or Chroma)');
   throw new Error('timeout waiting for battery response');
 }
 
@@ -73,7 +112,7 @@ async function readFrom(channel, transactionId) {
 // How much an error says about the device: a channel that took the request and answered (or that
 // says the device is away) says more than one that couldn't take a feature report at all. Several
 // collections can't, so the last error alone hid what the mouse's own channel answered (#340 #359 #361).
-const weight = (e) => (NO_DEVICE.test(e.message) ? 3 : /^(device did not accept|timeout waiting)/.test(e.message) ? 2 : 1);
+const weight = (e) => (NO_DEVICE.test(e.message) ? 3 : /^(device (did not accept|refused|does not support)|another app|timeout waiting)/.test(e.message) ? 2 : 1);
 const isMouse = (c) => c.usagePage === 0x01 && c.usage === 0x02;
 
 // The feature report lives on one collection, and which one differs by model: by interface, the

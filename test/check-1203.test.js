@@ -148,7 +148,7 @@ test('Razer: the error of the channel that answered wins over one that took no f
     { path: 'kbd', usagePage: 0x01, usage: 0x06, interface: 1 },
   ] };
   await withRazer({ mouse: [0x05], kbd: ['nosend'] }, async (razer) => {
-    await assert.rejects(razer.readBattery(dev), /^Error: device did not accept the request$/);
+    await assert.rejects(razer.readBattery(dev), /^Error: device does not support the battery request \(status 05\)$/);
   });
 });
 

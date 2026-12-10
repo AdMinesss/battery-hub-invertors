@@ -102,7 +102,9 @@ test('VAXEE, CROCIRIS, DARKRIM, Ninjutso, Delux and Redragon M690 PRO', () => {
   assert.deepEqual(cro.parse(frame([0x55, 0x12, 6, 0, 0, 97, 0, 0x01])), { capacity: 97, charging: false });
   assert.equal(cro.parse(frame([0x55, 0x12, 6, 0, 0, 97, 0, 0x00])).offline, true);
   assert.deepEqual(entry(0x3654, 0x6901).steps[0].parse(frame([0xfe, 0x03, 0x10, 0x00, 0x02, 0, 0, 0x03, 0, 0x01, 0x01, 0x80 | 60])), { capacity: 60, charging: true });
-  const [ninLevel] = entry(0x093a, 0xeb02).steps;
+  const [ninOnline, ninLevel] = entry(0x093a, 0xeb02).steps;
+  assert.equal(ninOnline.parse([0x06, 0x13, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).offline, true);
+  assert.deepEqual(ninOnline.parse([0x06, 0x13, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]), {});
   assert.deepEqual(ninLevel.parse([0x06, 0x12, 0, 0, 0, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 0]), { capacity: 90 });
   const delux = entry(0x248a, 0x5b2f).steps[0];
   const a = delux.request(); const b = delux.request();

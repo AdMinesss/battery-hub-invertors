@@ -14,11 +14,19 @@ All notable changes to this project are documented here. Versions follow
 - ATK YOGO 75 PRO keyboard on its 2.4G dongle (373b:11ff, issue #444): level and charging, asked the way ATK's own ATK HUB asks it. Not confirmed on hardware yet.
 - DAREU keyboards on the 2.4G receiver 260d:0042 (issue #434): level and charging, asked the way DAREU's own web driver asks the keyboard behind this receiver. Not confirmed on hardware yet.
 - Ninjutso TEN / TEN AIR on its receiver (093a:eb01, issue #445): level and charging, read the same way as the Sora V3 (from Ninjutso's NinjaForce web panel, as another project read it). Not confirmed on hardware yet.
+- AULA keyboards on BY Tech's 8K Wireless Receiver (372e:106c, such as the AULA HERO 68 XS, issues #273, #337): level and charging, asked the way AULA's own web driver (AULA HUB) asks them. The battery message in one owner's scan decodes to the level they saw. Not confirmed on hardware yet.
+- BASIKE BA-KEY391 and Royal Kludge keyboards on the 2.4G receiver 258a:0150 (issue #89): level and charging, asked the way Royal Kludge's own RK software asks this receiver. Not confirmed on hardware yet.
+- KRUX Drox keyboard on its 2.4G dongle (3299:2736, issue #332): level, asked in the commands of Krux's own web driver, read the way PMO's hub (the same software) reads it. Not confirmed on hardware yet.
 
 ### Changed
 - The Razer Nari Essential on its USB dongle (1532:051e, issue #412) is confirmed: its owner reports it works.
+- Logitech G733 (046d:0ab5, 0afe, 0b1f, issue #402): the level now follows Logitech's own battery curve for each G733 model, from G HUB. On one owner's headset the same voltage showed 54 % and now shows 83 %, close to what G HUB shows.
+- Razer devices that give Windows no name (the Mouse Dock Pro, the DeathAdder V3 Pro dongle; issues #336, #259) are named from Battery Hub's Razer list instead of "Unknown device"; saved cards take the name too.
 
 ### Fixed
+- Generic 2.4G mice on the 1EA7 receiver (1ea7:0064 / 0066, issues #447, #457, #395, #48): the card showed a level that never changed. The byte it came from only says whether the mouse is on (seen in dumps of a real Fantech Raigor III), and this receiver gives no battery level. The card now says so, and shows when the mouse is off.
+- Razer wireless mice (issue #411, also #336): when Razer Synapse or Chroma answered first, or the dongle said "failed", Battery Hub gave up with "device did not accept the request". It now asks again, the way Razer's own software does, and if it still fails, the card says what the dongle answered.
+- Ninjutso Sora V3 on its 2.4G receiver (093a:eb02, issue #379): the card said it could not send to the device. Battery Hub asked the receiver on one collection only; it now tries the others too, as Ninjutso's NinjaForce panel does, and first asks the receiver whether the mouse is on. Not confirmed on hardware yet.
 - Rapoo MT760PRO on its NearLink receiver (24ae:186a, issue #413): the card said "mouse is not answering". This mouse sends its level only now and then, and nothing can ask it for one (Rapoo's own web driver only listens too), so the card now waits for it and keeps the last level. Not confirmed on hardware yet.
 - NuPhy Air75 V3 on its U1 dongle (19f5:2620, issue #448): the card said the keyboard wasn't answering. The dongle does answer, but it refuses NuPhy IO's battery read (an error and no data, seen on a real Air75 V3), and NuPhy IO itself shows no battery for this keyboard. The card now says the keyboard gives no battery level over its dongle. Thanks @fanatic789 (PR #450), who found it on a real keyboard.
 - NuPhy keyboards: when a keyboard didn't answer the mode question, the second try checked its answer against the wrong place (the product id was taken as the battery's offset), so it could never read a level. It now checks offset 0x20, as intended (found by fanatic789 in PR #450). Not confirmed on hardware yet.

@@ -62,7 +62,8 @@ test('Ninjutso TEN 093a:eb01 (#445): feature 6, 06 12 level / 06 11 charging, va
     .map(([usagePage, usage], i) => ({ path: `p${i}`, usagePage, usage }));
   const entry = table.find({ vendorId: 0x093a, productId: 0xeb01, product: 'Ninjutso Ten Air', channels });
   assert.equal(entry.name, 'Ninjutso TEN');
-  const [level, charge] = entry.steps;
+  const [online, level, charge] = entry.steps;
+  assert.deepEqual(online.request.slice(0, 5), [0x06, 0x13, 0x00, 0x00, 0x01]);
   assert.deepEqual(level.request.slice(0, 5), [0x06, 0x12, 0x00, 0x00, 0x01]);
   const r = (cmd, v) => [0x06, cmd, 0, 0, 1, 0, 0, 0, v, 0, 0, 0, 0, 0, 0, 0];
   assert.deepEqual(level.parse(r(0x12, 15)), { capacity: 15 }); // owner: 15 %

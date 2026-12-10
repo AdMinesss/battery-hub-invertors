@@ -123,6 +123,15 @@ const curve = (mv, pct) => mv.map((v, i) => [v, pct[i]]);
 const G533_CURVE = curve([4200, 3850, 3790, 3750, 3680, 3330], [100, 50, 30, 20, 5, 0]);
 const G535_CURVE = curve([4175, 3817, 3766, 3730, 3664, 3310], [100, 50, 30, 20, 5, 0]);
 const G633_CURVE = curve([4100, 3950, 3850, 3750, 3650, 3500, 3450, 3300], [100, 80, 60, 40, 20, 10, 5, 0]);
+// The G733's own curves, one per model, from G HUB's battery models (battery_0afe.xml, battery.xml in the
+// g733_0ab5 and g733_0b1f depots, read 2026-12-10, issue #402): state of charge = 1 - the energy used down
+// to that voltage / the total, sampled at 5 % steps (within 3 points of the full tables). G HUB also
+// averages samples and learns an offset, so it can differ by a few percent.
+const G733_CURVES = {
+  0x0afe: [[3871, 100], [3850, 95], [3836, 90], [3825, 85], [3814, 80], [3805, 75], [3797, 70], [3790, 65], [3783, 60], [3777, 55], [3768, 50], [3755, 45], [3745, 40], [3736, 35], [3725, 30], [3709, 25], [3688, 20], [3683, 15], [3678, 10], [3626, 5], [3460, 0]],
+  0x0ab5: [[4175, 100], [4127, 95], [4086, 90], [4054, 85], [4001, 80], [3968, 75], [3944, 70], [3914, 65], [3875, 60], [3840, 55], [3818, 50], [3800, 45], [3783, 40], [3771, 35], [3759, 30], [3744, 25], [3725, 20], [3695, 15], [3675, 10], [3630, 5], [3341, 0]],
+  0x0b1f: [[4107, 100], [4063, 95], [4024, 90], [3978, 85], [3961, 80], [3934, 75], [3902, 70], [3860, 65], [3837, 60], [3819, 55], [3804, 50], [3791, 45], [3780, 40], [3769, 35], [3752, 30], [3734, 25], [3719, 20], [3693, 15], [3681, 10], [3640, 5], [3309, 0]],
+};
 const GPRO_CURVE = curve([4150, 3830, 3780, 3740, 3670, 3320], [100, 50, 30, 20, 5, 0]);
 
 function hidppVoltageStep(command, points) {
@@ -314,6 +323,9 @@ function atkEvisionPower(f) {
   return f[8] === 0 ? { charging } : { capacity: Math.min(f[8], 100), charging };
 }
 
+// PMO's SDK replies (KRUX Drox): AA <cmd> echoed, 55 at byte 7 when done.
+const pmoReply = (f, cmd) => f.length >= 9 && f[0] === 0xaa && f[1] === cmd && f[7] === 0x55;
+
 // The U1 dongle 19f5:2620 refuses NuPhy IO's reads: on a real Air75 V3 ISO Dongle it answered GetBase and
 // GetFunc (offsets 20, 60, A0) with AA <cmd> FF <the request's bytes 3-7> and no data, and pushed nothing
 // (found by fanatic789, PR #450).
@@ -479,6 +491,12 @@ function ninjutsoStep(command, parse) {
     parse: (f) => (f.length < 9 || f[0] !== 0x06 || f[1] !== command ? null : parse(f[8])),
   };
 }
+const NINJUTSO_CHANNELS = [{ usagePage: 0xff01 }, { usagePage: 0xff00 }, { usagePage: 0xff02 }];
+const NINJUTSO_STEPS = [
+  ninjutsoStep(0x12, (v) => (v >= 1 && v <= 100 ? { capacity: v } : null)),
+  ninjutsoStep(0x11, (v) => ({ charging: v !== 0 })), // NinjaForce: any non-zero value is charging
+];
+const NINJUTSO_ONLINE = ninjutsoStep(0x13, (v) => (v === 1 ? {} : OFFLINE)); // receivers: is the mouse online
 
 let deluxSeq = 0;
 function deluxRequest() {
@@ -962,18 +980,22 @@ const DEVICES = [
     }],
   },
   {
-    // 2.4G mice on the 1EA7 receiver (issue #48), as TaskbarVitals reads them (raigor.cpp, checked on
-    // a 1ea7:0066 dongle; 0064 is in its list): report B5 on 0xFFB5/0x0001, 8 bytes. B5 05 makes the
-    // dongle send its registers as B5 05 <address> 04 ..; the one at address 0x94 has the percent in
-    // byte 6. The heartbeat it sends on its own, B5 67 .. .. .. .. <state> <percent>, has it too.
+    // 2.4G mice on the 1EA7 receiver (issues #48, #447, #457, #395): report B5 on 0xFFB5/0x0001, 8 bytes.
+    // B5 05 makes the dongle send its registers as B5 05 <address> 04 ..; the heartbeat it sends on its
+    // own, B5 67 .., ends in the same byte as register 0x94's byte 6. TaskbarVitals took that byte for the
+    // percent, but it is a link flag: full status-page dumps of a Raigor III on 1ea7:0066 (ferloom issue
+    // #904) keep it at 0x40 from nearly empty to full and drop it to 00 when the mouse is switched off,
+    // and #447's card stayed at 49 % for days. So the receiver tells only whether the mouse is on.
     name: '2.4G mouse (1EA7 receiver)', kind: 'mouse', vendorId: 0x1ea7, productIds: [0x0064, 0x0066],
     channel: { usagePage: 0xffb5, usage: 0x01 },
     steps: [{
       request: [0xb5, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
       parse(f) {
         if (f.length < 8 || f[0] !== 0xb5) return null;
-        const level = f[1] === 0x05 && f[2] === 0x94 ? f[6] : f[1] === 0x67 ? f[7] : null;
-        return level >= 1 && level <= 100 ? { capacity: level } : null;
+        const link = f[1] === 0x05 && f[2] === 0x94 ? f[6] : f[1] === 0x67 ? f[7] : null;
+        if (link === null) return null;
+        if (link === 0) return OFFLINE;
+        throw new Error('mouse gives no battery level over this receiver');
       },
     }],
   },
@@ -1430,9 +1452,13 @@ const DEVICES = [
     steps: [{ request: pad([0x55, 0x65, 0x01], 64), parse: mchoseStatus }],
   },
   {
-    name: 'Logitech G633, G733, G933', kind: 'headset', vendorId: LOGITECH, productIds: [0x0a5c, 0x0a89, 0x0a5b, 0x0a87, 0x0ab5, 0x0afe, 0x0b1f],
+    name: 'Logitech G633, G933', kind: 'headset', vendorId: LOGITECH, productIds: [0x0a5c, 0x0a89, 0x0a5b, 0x0a87],
     channel: LOGITECH_CHANNEL, steps: [hidppVoltageStep([0x08, 0x0a], G633_CURVE)],
   },
+  ...Object.entries(G733_CURVES).map(([pid, points]) => ({
+    name: 'Logitech G733', kind: 'headset', vendorId: LOGITECH, productIds: [Number(pid)],
+    channel: LOGITECH_CHANNEL, steps: [hidppVoltageStep([0x08, 0x0a], points)],
+  })),
   {
     name: 'Logitech G533', kind: 'headset', vendorId: LOGITECH, productIds: [0x0a66],
     channel: { ...LOGITECH_CHANNEL, interface: 3 }, steps: [hidppVoltageStep([0x07, 0x01], G533_CURVE)],
@@ -1814,6 +1840,24 @@ const DEVICES = [
     ],
   },
   {
+    // KRUX Drox keyboard on its 2.4G dongle 3299:2736 (issue #332). Krux's web driver (krux.tech/drox-soft, read
+    // 2026-12-10) talks to this id in PMO's AA frames on 0xFF60/0x61: AA <cmd> <offset lo hi> <length>,
+    // answered with the same header and 55 (done) or 0F (failed) at byte 7. Its command list names
+    // 0x30 = battery status; PMO's own hub (pmohub.cn, the same code) reads it as start AA 10, AA 30 with
+    // length 0x18, level at byte 8, then stop AA 11. Without the start the keyboard answers 0F. Not
+    // confirmed on hardware.
+    name: 'KRUX Drox (dongle)', kind: 'keyboard', vendorId: 0x3299, productIds: [0x2736],
+    channel: { usagePage: 0xff60, usage: 0x61 },
+    steps: [
+      { request: pad([0x00, 0xaa, 0x10, 0, 0, 0], 33), parse: (f) => (pmoReply(f, 0x10) ? {} : null) },
+      {
+        request: pad([0x00, 0xaa, 0x30, 0, 0, 0x18], 33),
+        parse: (f) => (!pmoReply(f, 0x30) || f[8] < 1 ? null : { capacity: Math.min(f[8], 100) }),
+      },
+      { request: pad([0x00, 0xaa, 0x11, 0, 0, 0], 33), noReply: true, wait: 30, parse: () => null },
+    ],
+  },
+  {
     // ATK "Waizowl" mice (ATK's web hub, class Qr; vendor driver decoded, not hardware-confirmed): report
     // 2, 0E 81 01 = get control data; byte 5 the level, 6 the state (1 charging, 2 asleep or not linked).
     // ATK's hub sends and reads it as FEATURE report 2 (class I$ promiseRun: sendFeatureReport, then
@@ -2001,9 +2045,15 @@ const DEVICES = [
   {
     // Ninjutso Sora V3 (OpenMouse's ninjutso codecs; HaloBattery: both links matched NinjaForce):
     // feature report 6, 16 bytes; 06 12 = level, 06 11 = charging; the value at byte 8.
-    name: 'Ninjutso Sora V3', kind: 'mouse', vendorId: 0x093a, productIds: [0xeb02, 0xe010],
-    channel: { usagePage: 0xff01 },
-    steps: [ninjutsoStep(0x12, (v) => (v >= 1 && v <= 100 ? { capacity: v } : null)), ninjutsoStep(0x11, (v) => ({ charging: v === 1 }))],
+    // Its 2.4G receiver is eb02 (#379): NinjaForce (ninjaforce.co, read 2026-12-10) sends report 6 to whichever
+    // collection declares it and, on its receivers (eb01, eb02, eb03), first asks 06 13 whether the mouse is
+    // online (byte 8 = 1). Windows refused report 6 on the receiver's 0xFF01, so 0xFF00 and 0xFF02 follow.
+    name: 'Ninjutso Sora V3', kind: 'mouse', vendorId: 0x093a, productIds: [0xe010],
+    channel: NINJUTSO_CHANNELS, steps: NINJUTSO_STEPS,
+  },
+  {
+    name: 'Ninjutso Sora V3', kind: 'mouse', vendorId: 0x093a, productIds: [0xeb02, 0xeb03],
+    channel: NINJUTSO_CHANNELS, steps: [NINJUTSO_ONLINE, ...NINJUTSO_STEPS],
   },
   {
     // Ninjutso TEN / TEN AIR receiver 093a:eb01 (issue #445): OpenMouse's mouse-protocol (from the JavaScript
@@ -2011,8 +2061,7 @@ const DEVICES = [
     // group, read the same way. The owner's scan saw feature 6 all zeros, which is what it returns before
     // a request is set. NinjaForce itself was not reachable to re-read. Not confirmed on hardware.
     name: 'Ninjutso TEN', kind: 'mouse', vendorId: 0x093a, productIds: [0xeb01],
-    channel: { usagePage: 0xff01 },
-    steps: [ninjutsoStep(0x12, (v) => (v >= 1 && v <= 100 ? { capacity: v } : null)), ninjutsoStep(0x11, (v) => ({ charging: v === 1 }))],
+    channel: NINJUTSO_CHANNELS, steps: [NINJUTSO_ONLINE, ...NINJUTSO_STEPS],
   },
   // G-Wolves VUK on its 8K Receiver-N (33e4:3917, issue #375) and its cable (3908). G-Wolves' web driver
   // (mouse.xyz) marks the VUK "old protocol"; its getOldBattery (read in a copy of that driver's code):

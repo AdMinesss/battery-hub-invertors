@@ -85,7 +85,7 @@ test('HyperX Cloud Alpha Wireless: a level of 0 is not a reading', () => {
 });
 
 test('Logitech headsets convert voltage through the model curve', () => {
-  const parse = entry(0x046d, 0x0ab5).steps[0].parse;
+  const parse = entry(0x046d, 0x0a5c).steps[0].parse;
   const at = (mv, state) => parse(pad([0x11, 0xff, 8, 0x0a, mv >> 8, mv & 0xff, state], 20));
   assert.equal(at(4100, 1).capacity, 100);
   assert.equal(at(3750, 1).capacity, 40);
@@ -885,9 +885,11 @@ test('ROG Claymore II asks 12 01 and the 1EA7 receiver answers at register 0x94 
   assert.equal(rog.parse(frame([0x12, 0x02, 0, 0, 0, 50, 0, 0, 0])), null);
   const mouse = entry(0x1ea7, 0x0064).steps[0];
   assert.deepEqual(mouse.request, [0xb5, 0x05, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(mouse.parse([0xb5, 0x05, 0x94, 0x04, 0, 0, 63, 0]), { capacity: 63 });
+  // The byte TaskbarVitals read is a link flag (#447: Raigor III dumps, 0x40 from empty to full).
+  assert.throws(() => mouse.parse([0xb5, 0x05, 0x94, 0x04, 0xff, 0x09, 0x40, 0x38]), / no battery level /);
+  assert.throws(() => mouse.parse([0xb5, 0x67, 0x8e, 0x38, 0x89, 0xff, 0x09, 0x40]), / no battery level /);
+  assert.equal(mouse.parse([0xb5, 0x67, 0x8e, 0x38, 0x89, 0xff, 0x09, 0x00]).offline, true);
   assert.equal(mouse.parse([0xb5, 0x05, 0x93, 0x04, 0, 0, 63, 0]), null);
-  assert.deepEqual(mouse.parse([0xb5, 0x67, 1, 2, 3, 4, 1, 88]), { capacity: 88 });
 });
 
 test('ASUS ROG mice, MSI VERSA 300, Waizowl OGM 8K and the Void v2 on its cable', () => {

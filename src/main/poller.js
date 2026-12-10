@@ -384,6 +384,11 @@ function readWindowsRoute(route) {
 async function pollAllDevices(onUpdate, only = null) {
   let live = await getLiveDevices(false);
   await reconcile(live);
+  // A card saved as "Unknown device" takes the name the device list now gives it (Razer ids, #336).
+  const before = store.getDevices();
+  for (const d of live) {
+    if (before[d.id] && before[d.id].product === 'Unknown device' && d.product !== 'Unknown device') store.upsertDevice(d.id, { product: d.product });
+  }
   const saved = store.getDevices();
   const usesWindows = Object.values(saved).some((c) => !c.hidden && routesOf(c).some((r) => system.isSystemId(r.id)));
   // The Bluetooth LE devices saved cards read directly: only those are asked on the reader's timer.
@@ -511,6 +516,12 @@ async function pollAllDevices(onUpdate, only = null) {
       const saved = store.getDevices()[id];
       const expected = isExpectedFailure(result.error.message, Boolean(saved.lastReadingAt));
       const patch = { lastError: result.error.message, online: true, failedReads: expected ? 0 : (saved.failedReads || 0) + 1 };
+      // A device whose receiver gives no level at all: an old reading (the 1EA7 link flag read as a
+      // percent before 2.1.0) would only mislead.
+      if (/ no battery level /.test(result.error.message) && saved.lastReading) {
+        trend.delete(id);
+        Object.assign(patch, { lastReading: null, lastReadingAt: null });
+      }
       store.upsertDevice(id, patch);
       onUpdate({ ...store.getDevices()[id] });
       if (isNapping(result.error.message, saved.lastReadingAt)) napping.push(id);
