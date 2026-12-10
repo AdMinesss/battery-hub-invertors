@@ -71,6 +71,7 @@ const IDS = new Set([
   '3554:fc0a', // Zebronics receiver: level only ever seen at 100 % (table.js, TaskbarVitals)
   '3537:100f', // GameSir Nova 2 Lite / Nova 2 / Nova Lite receiver and cable (README, CHANGELOG, table.js)
   '260d:0042', // DAREU 2.4G receiver, TG firmware (#434, table.js, dr.dareu.com)
+  '39a5:3ff1', // Misiom Alpha Pro through Misiom's audio driver (#421, SystemBatteries.cs, card id audio:39a5:3ff1)
   '258a:0150', // BASIKE BA-KEY391 / RK receiver (#89, compx, RK Keyboard Software 4.6)
   '3299:2736', // KRUX Drox dongle (#332, PMO AA frames from Krux's web driver)
   '372e:106c', // keyboards on BY Tech's 8K Wireless Receiver (#273, bytech-8k.js, AULA HUB)
@@ -111,6 +112,8 @@ const IDS = new Set([
 // 'vvvv:pppp' (lowercase hex) for a saved device id ("vendor:product:serial", decimal), or null for
 // a device that isn't a USB one (Bluetooth, Xbox wireless).
 function hardwareOf(deviceId) {
+  const audio = /^audio:([0-9a-f]{4}:[0-9a-f]{4})$/.exec(String(deviceId || '')); // read through its maker's audio driver
+  if (audio) return audio[1];
   const m = /^(\d+):(\d+)(?::|$)/.exec(String(deviceId || ''));
   if (!m) return null;
   const hex = (n) => Number(n).toString(16).padStart(4, '0');

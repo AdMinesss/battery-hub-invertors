@@ -139,6 +139,6 @@ function stopWatching() {
 const get = (id) => latest.get(id) || bleNow(ble.get(id)) || null;
 const list = () => Array.from(latest.values()).concat(Array.from(ble.values(), bleNow));
 const hasScanned = () => seenAt > 0;
-const isSystemId = (id) => /^(bt|ble|xinput):/.test(id);
+const isSystemId = (id) => /^(bt|ble|xinput|audio):/.test(id);
 
 module.exports = { scan, selfTest, startWatching, stopWatching, get, list, hasScanned, isSystemId, parseScan, _ble: ble, BLE_STALE_MS };

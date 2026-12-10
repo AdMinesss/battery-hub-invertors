@@ -16,6 +16,7 @@ All notable changes to this project are documented here. Versions follow
 - Ninjutso TEN / TEN AIR on its receiver (093a:eb01, issue #445): level and charging, read the same way as the Sora V3 (from Ninjutso's NinjaForce web panel, as another project read it). Not confirmed on hardware yet.
 - AULA keyboards on BY Tech's 8K Wireless Receiver (372e:106c, such as the AULA HERO 68 XS, issues #273, #337): level and charging, asked the way AULA's own web driver (AULA HUB) asks them. The battery message in one owner's scan decodes to the level they saw. Not confirmed on hardware yet.
 - BASIKE BA-KEY391 and Royal Kludge keyboards on the 2.4G receiver 258a:0150 (issue #89): level and charging, asked the way Royal Kludge's own RK software asks this receiver. Not confirmed on hardware yet.
+- Misiom Alpha Pro headset on its 2.4G dongle (39a5:3ff1, issue #421): level, read the way Misiom's own O HUB reads it, through Misiom's audio driver (so that driver, installed with O HUB, must be there). It appears in Add device. Not confirmed on hardware yet.
 - KRUX Drox keyboard on its 2.4G dongle (3299:2736, issue #332): level, asked in the commands of Krux's own web driver, read the way PMO's hub (the same software) reads it. Not confirmed on hardware yet.
 
 ### Changed

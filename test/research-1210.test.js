@@ -99,3 +99,10 @@ test('BASIKE / RK receiver 258a:0150 is read by compx (#89); KRUX Drox AA frames
   assert.equal(power.parse(reply(0x30, 0x0f, 78)), null);
   assert.equal(stop.noReply, true);
 });
+
+test('Misiom Alpha Pro through Misiom\'s driver is a Windows route and not confirmed yet (#421)', () => {
+  assert.equal(require('../src/main/system-batteries').isSystemId('audio:39a5:3ff1'), true);
+  assert.equal(require('../src/main/hid/unconfirmed').isUnconfirmed('audio:39a5:3ff1'), true);
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/main/batteries/SystemBatteries.cs'), 'utf8');
+  assert.match(src, /MISIOM_IOCTL = 0x002214D3/);
+});

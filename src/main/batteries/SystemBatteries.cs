@@ -1,4 +1,5 @@
-// Batteries Windows already knows about: paired Bluetooth devices and Xbox controllers.
+// Batteries Windows already knows about: paired Bluetooth devices and Xbox controllers; and the Misiom
+// Alpha Pro headset, read through Misiom's own audio driver.
 // Prints one JSON line per scan. With --every N it keeps scanning until the app (--parent) exits.
 //
 // The same work as system-batteries.ps1, as a small program: kept running, PowerShell holds about
@@ -155,6 +156,90 @@ static class Program
         catch (EntryPointNotFoundException) { }
     }
 
+    // Misiom Alpha Pro headset on its 2.4G dongle 39a5:3ff1 (issue #421), as Misiom's O HUB 1.1.1 reads it
+    // (usbDevice.js, windowsUsbControl.js; read 2026-12-10): not over HID but through the "xmosctl" audio
+    // interface of Misiom's own driver (shengmang-misiom.inf), DeviceIoControl 0x2214D3 with a 128-byte
+    // request: 23, 67, 23, 0x87 as 32-bit words, 1 at offset 24. The answer is 87 <level>; 00 00 = off,
+    // 87 00 = not ready yet. O HUB asks every 5 minutes; this asks at most once a minute. No charging state.
+    // Without Misiom's driver the interface isn't there and nothing is listed. Not confirmed on hardware.
+    static readonly Guid KSCATEGORY_AUDIO = new Guid("6994AD04-93EF-11D0-A3CC-00A0C9223196");
+    const uint MISIOM_IOCTL = 0x002214D3;
+    static DateTime misiomAskedAt = DateTime.MinValue;
+    static int misiomLevel = -1;
+    static bool misiomOn;
+
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    static extern int CM_Get_Device_Interface_List_SizeW(out int length, ref Guid cls, string device, uint flags);
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+    static extern int CM_Get_Device_Interface_ListW(ref Guid cls, string device, char[] buffer, int length, uint flags);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string path, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle device, uint code, byte[] input, int inputSize, byte[] output, int outputSize, out int returned, IntPtr overlapped);
+
+    static string MisiomPath()
+    {
+        Guid cls = KSCATEGORY_AUDIO;
+        int length;
+        if (CM_Get_Device_Interface_List_SizeW(out length, ref cls, null, 0) != 0 || length <= 1) return null;
+        char[] list = new char[length];
+        if (CM_Get_Device_Interface_ListW(ref cls, null, list, length, 0) != 0) return null;
+        foreach (string path in new string(list).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string p = path.ToLowerInvariant();
+            if (p.Contains("vid_39a5&pid_3ff1&mi_") && p.EndsWith("\\xmosctl")) return path;
+        }
+        return null;
+    }
+
+    static void PutWord(byte[] b, int offset, uint value) { BitConverter.GetBytes(value).CopyTo(b, offset); }
+
+    // 87 <level> as O HUB reads it: the level, 0 when off, -1 when there is no answer (or not ready).
+    public static int MisiomLevel(byte[] reply)
+    {
+        if (reply == null || reply.Length < 2) return -1;
+        if (reply[0] == 0 && reply[1] == 0) return 0;
+        if (reply[0] != 0x87 || reply[1] < 1 || reply[1] > 100) return -1;
+        return reply[1];
+    }
+
+    static int AskMisiom(string path)
+    {
+        using (var h = CreateFileW(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+        {
+            if (h.IsInvalid) return -1;
+            var request = new byte[128];
+            PutWord(request, 0, 23); PutWord(request, 4, 67); PutWord(request, 8, 23); PutWord(request, 12, 0x87); PutWord(request, 24, 1);
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                var reply = new byte[128];
+                int returned;
+                if (DeviceIoControl(h, MISIOM_IOCTL, request, request.Length, reply, reply.Length, out returned, IntPtr.Zero))
+                {
+                    int level = MisiomLevel(reply);
+                    if (level >= 0) return level;
+                }
+                Thread.Sleep(500);
+            }
+            return -1;
+        }
+    }
+
+    static void Misiom(List<string> found)
+    {
+        string path = MisiomPath();
+        if (path == null) { misiomLevel = -1; return; }
+        if (DateTime.UtcNow - misiomAskedAt >= TimeSpan.FromSeconds(60))
+        {
+            misiomAskedAt = DateTime.UtcNow;
+            int level = AskMisiom(path);
+            if (level > 0) { misiomLevel = level; misiomOn = true; }
+            else if (level == 0) misiomOn = false;
+        }
+        // Off, it keeps its last level, as a Bluetooth device that went away does.
+        if (misiomLevel > 0) found.Add(Entry("audio:39a5:3ff1", "Misiom Alpha Pro", "misiom", misiomLevel, misiomOn));
+    }
+
     static string Entry(string id, string name, string kind, int capacity, bool connected, string type = null)
     {
         return "{\"id\":" + Quote(id) + ",\"name\":" + Quote(name) + ",\"kind\":" + Quote(kind) +
@@ -194,6 +279,7 @@ static class Program
             var found = new List<string>();
             try { Bluetooth(found); } catch (Exception) { }
             XInput(found);
+            try { Misiom(found); } catch (Exception) { }
             try
             {
                 Console.Out.WriteLine("[" + string.Join(",", found.ToArray()) + "]");

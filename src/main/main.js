@@ -335,7 +335,7 @@ app.on('before-quit', () => { isQuitting = true; });
 
 // ---- IPC: devices ----
 
-const SYSTEM_SOURCE = { bluetooth: 'Bluetooth', xinput: 'Xbox wireless' };
+const SYSTEM_SOURCE = { bluetooth: 'Bluetooth', xinput: 'Xbox wireless', misiom: 'Misiom driver' };
 
 ipcMain.handle('devices:list-live', async () => {
   const [devices, systemDevices] = await Promise.all([hidClient.enumerate({ fresh: true }), system.scan()]);
