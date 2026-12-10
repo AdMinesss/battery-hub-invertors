@@ -106,3 +106,51 @@ test('Misiom Alpha Pro through Misiom\'s driver is a Windows route and not confi
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/main/batteries/SystemBatteries.cs'), 'utf8');
   assert.match(src, /MISIOM_IOCTL = 0x002214D3/);
 });
+
+test('Flydigi Charging Dock 2 Pro 37d7:6001: 5A A5 EF frames, docked flag and bars (#373)', () => {
+  const c = require('../src/main/hid/drivers/controllers');
+  const owner = hex('5a a5 ef 08 01 00 39 00 01 00 32 00 00');
+  assert.equal(c.parseFlydigiDock(owner).offline, true); // the owner's scan: no controller on the dock
+  assert.deepEqual(c.parseFlydigiDock(hex('5a a5 ef 08 01 00 39 01 04 00 32')), { capacity: 80, charging: false });
+  assert.deepEqual(c.parseFlydigiDock(hex('00 5a a5 ef 08 01 00 39 01 06 00 32')), { charging: true });
+  assert.equal(c.parseFlydigiDock(hex('5a a5 01 08 01 00 39 01 04')), null);
+  assert.equal(detectDriver({ id: 'x', vendorId: 0x37d7, productId: 0x6001, product: 'CD2', channels: [{ usagePage: 0xffa0, usage: 1, path: 'a' }] }).id, 'controllers');
+});
+
+test('HECATE G3 Max (#453), ENDORFY Viro (#401), HUAWEI CD28-S (#319), MSI GM41 (#155)', () => {
+  const g3 = table.find({ vendorId: 0x35bb, productId: 0xa22b, channels: [] });
+  assert.equal(g3.family, 'HECATE G3 Max');
+  assert.deepEqual(g3.steps[0].request, [0xd0, 0x35, 0xbb, 0x01, 0x00]);
+  assert.deepEqual(g3.steps[0].parse(hex('d0 35 bb 04 00 01 5a 00')), { capacity: 90, charging: false });
+  assert.equal(table.find({ vendorId: 0x35bb, productId: 0xa22a, channels: [] }).wired, true);
+
+  const viro = table.find({ vendorId: 0x3738, productId: 0x00ee, channels: [] });
+  assert.deepEqual(viro.steps[0].request.slice(0, 4), [0x55, 0x65, 0x01, 0x00]);
+  assert.deepEqual(viro.steps[0].parse(hex('55 65 4b 02')), { capacity: 75, charging: false });
+  assert.deepEqual(viro.steps[0].parse(hex('55 65 32 03')), { capacity: 50, charging: true });
+
+  const cd28 = table.find({ vendorId: 0x12d1, productId: 0x10db, channels: [] }).steps[0];
+  assert.deepEqual(cd28.request.slice(0, 6), [0x05, 0x20, 0x00, 0x1a, 0x06, 0x00]);
+  assert.equal(cd28.parse(hex('05 00 00 aa 00 00 00 00 ff 00')), null); // the owner's frames
+  assert.equal(cd28.parse(hex('05 20 00 07 0f 00 00 00 10 01')), null);
+  assert.deepEqual(cd28.parse(hex('05 20 00 1a 06 00 00 00 28 00')), { capacity: 40, charging: false });
+  assert.deepEqual(cd28.parse(hex('05 22 00 1a 06 00 00 00 64 02')), { capacity: 100, charging: true });
+
+  const gm41 = require('../src/main/hid/drivers/msi-gm41');
+  assert.equal(detectDriver({ vendorId: 0x0db0, productId: 0x0d4c, product: 'GM41', channels: [{ usagePage: 0xff10, usage: 0x06, path: 'a' }] }).id, 'msi-gm41');
+  assert.deepEqual(gm41.parseFrame(hex('a0 85 07 00'), 0x0d4c), { capacity: 73, charging: false });
+  assert.deepEqual(gm41.parseFrame(hex('a0 d7 07 01'), 0x0d4c), { capacity: 100, charging: true });
+  assert.deepEqual(gm41.parseFrame(hex('a0 00 06 00'), 0x0d4b), { capacity: 1, charging: true });
+  assert.equal(gm41.parseFrame(hex('f5 00 06 00'), 0x0d4c), null);
+});
+
+test('Apple and Misiom readers: the decoding lives in the C# helpers (#452 #286 #451)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ble = fs.readFileSync(path.join(__dirname, '../src/main/batteries/BleBatteries.cs'), 'utf8');
+  assert.match(ble, /_VID&0001004C_PID&/);
+  assert.match(ble, /0x201F/);
+  const sys = fs.readFileSync(path.join(__dirname, '../src/main/batteries/SystemBatteries.cs'), 'utf8');
+  assert.match(sys, /"3206", "7015", "Misiom Scorpio"/);
+  assert.equal(require('../src/main/hid/unconfirmed').isUnconfirmed('audio:3206:7015'), true);
+});

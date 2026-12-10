@@ -3,6 +3,14 @@
 // it directly, read-only: paired devices only, no exclusive access, the way BlueGauge does.
 // Prints one JSON line: [{"id":"ble:<mac>","name":...,"kind":"bluetooth","capacity":N,"connected":true}].
 // A device without the Battery Service, or asleep, is left out.
+//
+// AirPods Max and Beats headphones (issues #452, #286) get no level in Windows and have no Battery Service,
+// but they send Apple's "proximity pairing" status (Apple data, type 07) all the time, the one an iPhone's
+// battery pop-up shows. This listens for it (passively: nothing is sent) while such a headset is connected
+// and lists it under its classic MAC. The level comes in steps of 10 %. Matched to the paired headset by
+// its model, which is the PID Windows gives it (_VID&0001004C_PID&201F), and the strongest signal: the
+// broadcast address is random. Read the same way by AirPodsDesktop, OpenPods, LibrePods and the
+// furiousMAC Continuity dissector. Not confirmed on hardware.
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -10,6 +18,7 @@ using System.Text;
 using System.Threading;
 using Windows.Foundation;
 using Windows.Devices.Bluetooth;
+using Windows.Devices.Bluetooth.Advertisement;
 using Windows.Devices.Bluetooth.GenericAttributeProfile;
 using Windows.Storage.Streams;
 
@@ -23,6 +32,8 @@ static class Program
     static PropertyKey Key(string guid, uint pid) { PropertyKey k; k.Fmtid = new Guid(guid); k.Pid = pid; return k; }
     static readonly PropertyKey BATTERY = Key("104EA319-6EE2-4701-BD47-8DDBF425BBE5", 2);
     static readonly PropertyKey NAME = Key("b725f130-47ef-101a-a5f1-02608c9eebac", 10);
+    static readonly PropertyKey CONNECTED = Key("83DA6326-97A6-4088-9453-A1923F573B29", 15);
+    const uint FILTER_ENUMERATOR = 0x1;
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_ID_List_SizeW(out int length, string filter, uint flags);
@@ -93,6 +104,102 @@ static class Program
         return -1;
     }
 
+    // ---- Apple proximity pairing ----
+    class AppleTarget { public string Mac; public int Model; public string Name; public byte[] Best; public int Rssi = -999; }
+
+    // Headsets with one battery field: AirPods Max (Lightning, USB-C x2), Beats Studio3, Solo3, BeatsX, Powerbeats3.
+    static readonly int[] SINGLE = { 0x200A, 0x201F, 0x202D, 0x2009, 0x2006, 0x2005, 0x2003 };
+    static int Family(int model) { return model == 0x202D ? 0x201F : model; }
+
+    // 07 19 <prefix> <model lo hi> <status> <battery nibbles> <charging bits | case> ..: the level in tenths
+    // (0 = under 10 %, 10 = full, 15 = unknown) and whether it charges, or null.
+    public static int[] AppleLevel(byte[] d)
+    {
+        if (d == null || d.Length != 27 || d[0] != 0x07 || d[1] != 0x19) return null;
+        if (Array.IndexOf(SINGLE, d[3] | (d[4] << 8)) < 0) return null;
+        int n = d[6] & 0x0F, chg = 0x10;
+        // The other side's field, as AirPodsDesktop falls back. That field is unused (0) on these headsets (the
+        // captured AirPods Max), so a 0 there is no level, not "under 10 %".
+        if (n == 0x0F) { n = d[6] >> 4; chg = 0x20; if (n == 0) return null; }
+        if (n > 10) return null;
+        return new[] { n == 0 ? 5 : n * 10, (d[7] & chg) != 0 ? 1 : 0 };
+    }
+
+    // Connected Apple classic headsets (by MAC), from their service nodes' ids, with a name from their device node.
+    static List<AppleTarget> AppleTargets()
+    {
+        var targets = new List<AppleTarget>();
+        int length;
+        uint flags = FILTER_ENUMERATOR | FILTER_PRESENT;
+        if (CM_Get_Device_ID_List_SizeW(out length, "BTHENUM", flags) != 0) return targets;
+        char[] buffer = new char[length];
+        if (CM_Get_Device_ID_ListW("BTHENUM", buffer, length, flags) != 0) return targets;
+        var models = new Dictionary<string, int>();
+        foreach (string id in new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(id, @"_VID&0001004C_PID&([0-9A-F]{4})\\.*&([0-9A-F]{12})_C[0-9A-F]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success) models[m.Groups[2].Value.ToUpperInvariant()] = Convert.ToInt32(m.Groups[1].Value, 16);
+        }
+        if (models.Count == 0) return targets;
+        foreach (string id in Ids())
+        {
+            var dev = System.Text.RegularExpressions.Regex.Match(id, @"^BTHENUM\\DEV_([0-9A-F]{12})\\", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!dev.Success) continue;
+            string mac = dev.Groups[1].Value.ToUpperInvariant();
+            int model;
+            if (!models.TryGetValue(mac, out model) || Array.IndexOf(SINGLE, model) < 0) continue;
+            uint node;
+            if (CM_Locate_DevNodeW(out node, id, 0) != 0) continue;
+            if (Read(node, BATTERY) != null) continue; // Windows has a level: the other helper lists it
+            byte[] connected = Read(node, CONNECTED);
+            if (connected == null || connected[0] == 0) continue;
+            byte[] name = Read(node, NAME);
+            targets.Add(new AppleTarget { Mac = mac, Model = model, Name = name == null ? "Bluetooth headset" : Encoding.Unicode.GetString(name).TrimEnd('\0') });
+        }
+        // Two connected headsets of one model can't be told apart: skip both.
+        targets.RemoveAll(t => targets.FindAll(o => Family(o.Model) == Family(t.Model)).Count > 1);
+        return targets;
+    }
+
+    static void ListenApple(List<AppleTarget> targets)
+    {
+        var watcher = new BluetoothLEAdvertisementWatcher();
+        watcher.ScanningMode = BluetoothLEScanningMode.Passive;
+        object gate = new object();
+        DateTime? allSeenAt = null;
+        watcher.Received += (sender, e) =>
+        {
+            int rssi = e.RawSignalStrengthInDBm;
+            if (rssi == -127 || rssi < -80) return;
+            foreach (var md in e.Advertisement.ManufacturerData)
+            {
+                if (md.CompanyId != 0x004C || md.Data.Length != 27) continue;
+                byte[] d = new byte[27];
+                DataReader.FromBuffer(md.Data).ReadBytes(d);
+                if (AppleLevel(d) == null) continue;
+                int model = d[3] | (d[4] << 8);
+                lock (gate)
+                {
+                    foreach (var t in targets)
+                    {
+                        if (Family(t.Model) != Family(model) || rssi <= t.Rssi) continue;
+                        t.Best = d;
+                        t.Rssi = rssi;
+                    }
+                    if (allSeenAt == null && targets.TrueForAll(t => t.Best != null)) allSeenAt = DateTime.UtcNow;
+                }
+            }
+        };
+        watcher.Start();
+        var end = DateTime.UtcNow.AddSeconds(6);
+        while (DateTime.UtcNow < end && watcher.Status != BluetoothLEAdvertisementWatcherStatus.Aborted)
+        {
+            lock (gate) { if (allSeenAt != null && DateTime.UtcNow - allSeenAt.Value > TimeSpan.FromSeconds(1.5)) break; }
+            Thread.Sleep(50);
+        }
+        watcher.Stop();
+    }
+
     static string Quote(string s)
     {
         var sb = new StringBuilder("\"");
@@ -140,6 +247,20 @@ static class Program
             string label = name == null ? "Bluetooth device" : Encoding.Unicode.GetString(name).TrimEnd('\0');
             found.Add("{\"id\":" + Quote("ble:" + mac) + ",\"name\":" + Quote(label) + ",\"kind\":\"bluetooth\",\"capacity\":" + level + ",\"connected\":true}");
         }
+        try
+        {
+            var apple = AppleTargets();
+            if (only != null) apple.RemoveAll(t => !only.Contains(t.Mac));
+            if (apple.Count > 0) ListenApple(apple);
+            foreach (var t in apple)
+            {
+                int[] level = AppleLevel(t.Best);
+                if (level == null || !seen.Add(t.Mac)) continue;
+                found.Add("{\"id\":" + Quote("ble:" + t.Mac) + ",\"name\":" + Quote(t.Name) + ",\"kind\":\"bluetooth\",\"capacity\":" + level[0] +
+                    ",\"connected\":true,\"charging\":" + (level[1] == 1 ? "true" : "false") + "}");
+            }
+        }
+        catch (Exception) { }
         Console.Out.WriteLine("[" + string.Join(",", found.ToArray()) + "]");
         return 0;
     }

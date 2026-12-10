@@ -52,6 +52,21 @@ function parseFlydigi(f, productId) {
   return level >= 1 && level <= 100 ? { capacity: level, charging: status === 1 } : null;
 }
 
+// ---- Flydigi Controller Charging Dock 2 Pro (37d7:6001, issue #373), as Flydigi Space Station 4.2.3.1 reads it
+// (Flydigi.ChargerSdk ChargerProtocol, ChargerRepository.OnRawDataReceived; read 2026-12-10): the dock sends
+// 5A A5 EF frames by itself on 0xFFA0/0x0001; byte 7 = 1 while a controller sits on it, byte 8 = that
+// controller's level in bars, 1-5, and 6 while it charges (Space Station then shows only a charging icon).
+// Nothing is sent to it. Not confirmed on hardware.
+const FLYDIGI_DOCK = 0x6001;
+function parseFlydigiDock(f) {
+  const r = f[0] !== 0x5a && f[1] === 0x5a ? f.slice(1) : f; // a report id 0 kept in front
+  if (r.length < 9 || r[0] !== 0x5a || r[1] !== 0xa5 || r[2] !== 0xef) return null;
+  if (r[7] !== 1) return { offline: true }; // no controller on the dock
+  if (r[8] >= 1 && r[8] <= 5) return { capacity: r[8] * 20, charging: false };
+  return r[8] === 6 ? { charging: true } : null;
+}
+const dockLevels = new Map(); // device id -> the last level in bars, shown while the controller charges
+
 // ---- 8BitDo in D-input mode: f[14] bit 7 charging, bits 0-6 percent (100 = full), on firmware that sends
 // 34-byte reports, as SDL's 8BitDo driver reads it (SDL_hidapi_8bitdo.c, contributed by 8BitDo): the
 // Ultimate 2 Wireless 6012 and BT 6011, and the Ultimate 3 202f. The Pro 2/3 and SN30/SF30 Pro need a mode
@@ -145,6 +160,16 @@ function plan(d) {
     const requests = flydigiRequest(d.productId);
     return channel && { channel, read: (c) => listen(c, (f) => parseFlydigi(f, d.productId), { ms: 1500, request: () => [requests[turn++ % 2]], repoke: 500 }) };
   }
+  if (d.vendorId === FLYDIGI && d.productId === FLYDIGI_DOCK) {
+    const channel = has(d, 0xffa0, 0x01);
+    return channel && { channel, read: async (c) => {
+      const reading = await listen(c, parseFlydigiDock, { ms: 3000 });
+      if (!reading || reading.offline) return reading;
+      if (typeof reading.capacity === 'number') { dockLevels.set(d.id, reading.capacity); return reading; }
+      if (!dockLevels.has(d.id)) throw new Error('waiting for the controller level (it is charging on the dock)');
+      return { capacity: dockLevels.get(d.id), charging: true };
+    } };
+  }
   if (d.vendorId === EIGHTBITDO && (EIGHTBITDO_PIDS.has(d.productId) || EIGHTBITDO_CONFIG.has(d.productId))) {
     const config = EIGHTBITDO_CONFIG.has(d.productId) && has(d, 0xff7a, 0x01);
     const usePad = EIGHTBITDO_PIDS.has(d.productId) && pad;
@@ -185,4 +210,4 @@ async function readBattery(d) {
   return reading;
 }
 
-module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parse8BitDo, parseUltimate2, parseDeviceType, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };
+module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parseFlydigiDock, parse8BitDo, parseUltimate2, parseDeviceType, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };

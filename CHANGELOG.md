@@ -17,6 +17,13 @@ All notable changes to this project are documented here. Versions follow
 - AULA keyboards on BY Tech's 8K Wireless Receiver (372e:106c, such as the AULA HERO 68 XS, issues #273, #337): level and charging, asked the way AULA's own web driver (AULA HUB) asks them. The battery message in one owner's scan decodes to the level they saw. Not confirmed on hardware yet.
 - BASIKE BA-KEY391 and Royal Kludge keyboards on the 2.4G receiver 258a:0150 (issue #89): level and charging, asked the way Royal Kludge's own RK software asks this receiver. Not confirmed on hardware yet.
 - Misiom Alpha Pro headset on its 2.4G dongle (39a5:3ff1, issue #421): level, read the way Misiom's own O HUB reads it, through Misiom's audio driver (so that driver, installed with O HUB, must be there). It appears in Add device. Not confirmed on hardware yet.
+- AirPods Max and Beats headphones (Studio3, Solo3, BeatsX, Powerbeats3; issues #452, #286): Windows gets no level for them, so Battery Hub now listens, while they are connected, to the short status signal they send out (the one an iPhone's battery pop-up uses), and shows the level in steps of 10 %, with charging. Nothing is sent to them. Not confirmed on hardware yet.
+- Misiom Scorpio headset on its 2.4G dongle (3206:7015, issue #451): read like the Alpha Pro, through Misiom's audio driver, the way Misiom's O HUB reads it. Not confirmed on hardware yet.
+- HECATE G3 Max headset on its dock base, receiver and cable (35bb:a22b, a226, a22a, a225; issue #453): level and charging, asked the way Edifier's HECATE app asks it (the same as the G5 Max). Not confirmed on hardware yet.
+- ENDORFY Viro Wireless headset on its 2.4G receiver (3738:00ee, issue #401): level and charging, asked the way ENDORFY's own Viro Studio asks it. Not confirmed on hardware yet.
+- HUAWEI CD28-S (星跃鼠标 GT) mouse on its NearLink receiver (12d1:10db, issue #319): level and charging, asked the way HUAWEI GoPlay asks it. Not confirmed on hardware yet.
+- MSI GM41 Lightweight Wireless on its receiver and cable (0db0:0d4c / 0d4b, issue #155): level and charging, from the message the mouse sends by itself, read the way MSI Center reads it. Nothing is written to it. Not confirmed on hardware yet.
+- Flydigi Controller Charging Dock 2 Pro (37d7:6001, issue #373): while a controller sits on the dock, the dock's card shows its level in steps of 20 %, as Flydigi Space Station shows it. Nothing is written to it. Not confirmed on hardware yet.
 - KRUX Drox keyboard on its 2.4G dongle (3299:2736, issue #332): level, asked in the commands of Krux's own web driver, read the way PMO's hub (the same software) reads it. Not confirmed on hardware yet.
 
 ### Changed

@@ -1007,6 +1007,20 @@ const DEVICES = [
     steps: [{ request: pad([0x00, 0x12, 0x07], 65), parse: asusMouse }],
   },
   {
+    // HUAWEI 星跃鼠标 GT 竞技版 CD28-S on its NearLink receiver 12d1:10db (issue #319), as HUAWEI GoPlay 13.0.5.185
+    // reads it (HidReadDevicePowerInfo; read 2026-12-10): output report 5 (4 off the receiver) on 0xFFB3/1,
+    // 05 <sum lo hi of bytes 3-63> 1A 06; the answer repeats 1A at byte 3, FF or FE at byte 7 is an error,
+    // AA at byte 3 means no data. Level at byte 8, state at byte 9 (1 on power, 2 full). The ATK NearLink
+    // power info, framed Huawei's way. Not confirmed on hardware.
+    name: 'HUAWEI CD28-S (NearLink receiver)', kind: 'mouse', vendorId: 0x12d1, productIds: [0x10db],
+    channel: { usagePage: 0xffb3, usage: 0x01 },
+    steps: [{
+      request: pad([0x05, 0x20, 0x00, 0x1a, 0x06], 64), timeoutMs: 2000,
+      parse: (f) => (f.length < 10 || f[0] !== 0x05 || f[3] !== 0x1a || f[7] === 0xff || f[7] === 0xfe ? null
+        : f[8] === 0 ? OFFLINE : { capacity: Math.min(f[8], 100), charging: f[9] > 0 }),
+    }],
+  },
+  {
     // MSI VERSA 300 Elite Wireless (issue #154): the battery query MSI's GM31 answers (0F 20) on
     // 0xFF0D/0x00B0. Reply 0F 20 ..., byte 14: bit 7 charging, the rest the percent. MSI Center's
     // 41 80 is never sent.
@@ -1325,6 +1339,12 @@ const DEVICES = [
   hecate('HECATE G5 MAX v2', [0xa23f], 0xd0, /mi_04&col03/i, /mi_04&col04/i),
   // On the cable: the G5 Max a211, the dock edition's headset a229 and the G5 MAX v2 a23e.
   hecate('HECATE G5 Max (cable)', [0xa211, 0xa229, 0xa23e], 0xe0, /mi_03&col02/i, /mi_03&col03/i, { wired: true }),
+  // HECATE G3 Max (issue #453): Edifier's HECATE 1.2.0 and 5.1.3 drive the g3max and g3maxdock device files
+  // with the G5 Max code (Connecter_G5Max), on these collections: the dock base a22b and the receiver
+  // a226 (asked on col03, woken on col04); on the cable a22a and a225 (col02 / col03). Read 2026-12-10.
+  // Not confirmed on hardware.
+  hecate('HECATE G3 Max', [0xa22b, 0xa226], 0xd0, /mi_03&col03/i, /mi_03&col04/i, { family: 'HECATE G3 Max' }),
+  hecate('HECATE G3 Max (cable)', [0xa22a, 0xa225], 0xe0, /mi_03&col02/i, /mi_03&col03/i, { family: 'HECATE G3 Max', wired: true }),
   {
     // ATK NearLink mice and dongles (issue #129), as ATK's own hub reads them (hub.atk.pro 3.2.34,
     // EVISION controller, class qr extends Aee; read 2026-12-01): every id on collection 0xFFB2/1;
@@ -1449,6 +1469,15 @@ const DEVICES = [
     // The X9's protocol behind a C-Media dongle (HeadsetControl mchose_v9_pro, issue #43).
     name: 'MCHOSE V9 PRO', kind: 'headset', vendorId: 0x291d, productIds: [0x385d],
     channel: { usagePage: 0xff90 },
+    steps: [{ request: pad([0x55, 0x65, 0x01], 64), parse: mchoseStatus }],
+  },
+  {
+    // ENDORFY Viro Wireless on its 2.4G receiver 3738:00ee (issue #401), as ENDORFY's own Viro Studio 1.0.0.4
+    // reads it (C-Media's CmHidra SDK; read 2026-12-10): it writes 55 65 01 (64 bytes) to the collection with
+    // report 0x55 ("Set Battery HID") and takes 55 65 <level> <state> back, state 3 = charging, 0x1A = no
+    // level yet. The same C-Media message as the MCHOSE V9 PRO. Not confirmed on hardware.
+    name: 'ENDORFY Viro Wireless', kind: 'headset', vendorId: 0x3738, productIds: [0x00ee],
+    channel: { usagePage: 0xff13, usage: 0x01 },
     steps: [{ request: pad([0x55, 0x65, 0x01], 64), parse: mchoseStatus }],
   },
   {

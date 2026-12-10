@@ -376,7 +376,7 @@ function isClaimed(device) {
 function readWindowsRoute(route) {
   if (!system.hasScanned()) return { status: 'pending' };
   const found = system.get(route.id);
-  if (found && found.connected) return { status: 'ok', reading: { capacity: found.capacity, charging: null } };
+  if (found && found.connected) return { status: 'ok', reading: { capacity: found.capacity, charging: typeof found.charging === 'boolean' ? found.charging : null } };
   return { status: 'no-candidates', remembered: found ? found.capacity : null };
 }
 
