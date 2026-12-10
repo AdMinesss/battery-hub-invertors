@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Versions follow
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-10
+
 ### Added
 - MCHOSE V9 Turbo headset on its dongle (3837:600d, issue #442): level and charging, asked the way MCHOSE's M HUB asks the V9 Turbo+ (the owner's scan shows the same answer, 50 %). Not confirmed on hardware yet.
 - Rapoo V700DIY-98 keyboard on its 2.4G receiver (24ae:1905, issue #439): Battery Hub listens for the level and charging the keyboard sends by itself (the same byte its owner's Set up profile reads), and writes nothing to it. No Set up needed. Not confirmed on hardware yet.
@@ -674,7 +676,8 @@ First stable release, consolidating the 1.0.x and 1.1.x series.
 Initial public release: live battery monitoring for wireless HID devices, per-device tray
 icons, low-battery notifications, history sparklines and the guided calibration wizard.
 
-[Unreleased]: https://github.com/battery-hub/battery-hub/compare/v2.0.13...HEAD
+[Unreleased]: https://github.com/battery-hub/battery-hub/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/battery-hub/battery-hub/compare/v2.0.13...v2.1.0
 [2.0.13]: https://github.com/battery-hub/battery-hub/compare/v2.0.12...v2.0.13
 [2.0.12]: https://github.com/battery-hub/battery-hub/compare/v2.0.11...v2.0.12
 [2.0.11]: https://github.com/battery-hub/battery-hub/compare/v2.0.10...v2.0.11
