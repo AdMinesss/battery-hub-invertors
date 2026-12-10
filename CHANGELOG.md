@@ -24,6 +24,7 @@ All notable changes to this project are documented here. Versions follow
 - HUAWEI CD28-S (星跃鼠标 GT) mouse on its NearLink receiver (12d1:10db, issue #319): level and charging, asked the way HUAWEI GoPlay asks it. Not confirmed on hardware yet.
 - MSI GM41 Lightweight Wireless on its receiver and cable (0db0:0d4c / 0d4b, issue #155): level and charging, from the message the mouse sends by itself, read the way MSI Center reads it. Nothing is written to it. Not confirmed on hardware yet.
 - Flydigi Controller Charging Dock 2 Pro (37d7:6001, issue #373): while a controller sits on the dock, the dock's card shows its level in steps of 20 %, as Flydigi Space Station shows it. Nothing is written to it. Not confirmed on hardware yet.
+- Akko keyboards on Akko's "2.4G Wireless Keyboard" receiver (25a7:2420, issue #456), read the way Akko's own web driver reads them. Not confirmed on hardware yet.
 - XP-Pen pen tablets over Bluetooth, such as the Deco mini7W V2 (issue #329): level and charging, asked over XP-Pen's own Bluetooth channel the way XP-Pen's driver asks it (Windows shows no level for them). Not confirmed on hardware yet.
 - KRUX Drox keyboard on its 2.4G dongle (3299:2736, issue #332): level, asked in the commands of Krux's own web driver, read the way PMO's hub (the same software) reads it. Not confirmed on hardware yet.
 
@@ -33,6 +34,7 @@ All notable changes to this project are documented here. Versions follow
 - Razer devices that give Windows no name (the Mouse Dock Pro, the DeathAdder V3 Pro dongle; issues #336, #259) are named from Battery Hub's Razer list instead of "Unknown device"; saved cards take the name too.
 
 ### Fixed
+- AirPods Max and Beats over Bluetooth: with two headphones of the same model paired, one could be skipped by mistake, or both kept so that one showed the other's level. Both are now skipped, as intended, since their signals can't be told apart.
 - Settings → Run check: when Windows took too long to list the USB devices, the check said the device reader didn't start and suggested reinstalling Battery Hub (issue #355). It now says Windows was slow, and suggests restarting Battery Hub and unplugging unused USB hubs or receivers.
 - Generic 2.4G mice on the 1EA7 receiver (1ea7:0064 / 0066, issues #447, #457, #395, #48): the card showed a level that never changed. The byte it came from only says whether the mouse is on (seen in dumps of a real Fantech Raigor III), and this receiver gives no battery level. The card now says so, and shows when the mouse is off.
 - Razer wireless mice (issue #411, also #336): when Razer Synapse or Chroma answered first, or the dongle said "failed", Battery Hub gave up with "device did not accept the request". It now asks again, the way Razer's own software does, and if it still fails, the card says what the dongle answered.

@@ -258,7 +258,15 @@ static class Program
             targets.Add(new AppleTarget { Mac = mac, Model = model, Name = name == null ? "Bluetooth headset" : Encoding.Unicode.GetString(name).TrimEnd('\0') });
         }
         // Two connected headsets of one model can't be told apart: skip both.
-        targets.RemoveAll(t => targets.FindAll(o => Family(o.Model) == Family(t.Model)).Count > 1);
+        // Count first: RemoveAll moves items while its predicate runs, so counting inside it depends on the order.
+        var families = new Dictionary<int, int>();
+        foreach (var t in targets)
+        {
+            int n;
+            families.TryGetValue(Family(t.Model), out n);
+            families[Family(t.Model)] = n + 1;
+        }
+        targets.RemoveAll(t => families[Family(t.Model)] > 1);
         return targets;
     }
 

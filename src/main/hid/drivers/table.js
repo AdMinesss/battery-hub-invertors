@@ -311,6 +311,17 @@ function dareuTgBattery(f) {
   return { capacity: Math.min(g[7], 100), charging };
 }
 
+// Akko's 2.4G keyboard receiver (the Akko entry): feature report 0 comes back with the report-id byte first;
+// Akko's own byte numbers start after it.
+const akkoData = (f) => (f.length > 0 && f[0] === 0 ? f.slice(1) : f);
+const akkoMode = (f) => { const g = akkoData(f); return g.length >= 2 && g[0] === 0xaa && g[1] === 0x55 ? {} : null; };
+function akkoBattery(f) {
+  const g = akkoData(f);
+  if (g.length < 3 || g[0] !== 1) return null;
+  if (g[2] !== 0) return OFFLINE;
+  return g[1] >= 1 && g[1] <= 100 ? { capacity: g[1], charging: false } : null;
+}
+
 // ATK HUB's EVISION_V2 keyboard replies (the YOGO 75 PRO entry): AA, byte 2 = FF an error, the request code
 // echoed at bytes 5-6, data from byte 8.
 const atkEvisionReply = (f, code) => f.length >= 10 && f[0] === 0xaa && f[5] === code && f[6] === 0;
@@ -1849,6 +1860,19 @@ const DEVICES = [
     name: 'DAREU 2.4G receiver (TG)', kind: 'keyboard', vendorId: 0x260d, productIds: [0x0042],
     channel: { usagePage: 0x000c, usage: 0x01 },
     steps: [{ via: 'feature', request: pad([0x00, 0x10, 0x03, 0x07, 0x80], 65), reportId: 0x00, length: 65, wait: 50, tries: 6, parse: dareuTgBattery }],
+  },
+  {
+    // Akko's "2.4G Wireless Keyboard" receiver 25A7:2420 (issue #456), as Akko's own web driver reads it
+    // (web.akkogear.com, read 2026-12-10: filter {type "DeviceYZW", 9639/9248, usage page 1, usage 6}, class
+    // ZF, feature report 0, 64 bytes). It sends FD and reads back AA 55 (a keyboard is on 2.4G), then every
+    // 2 s sends FB and reads back <1 = can read> <level> <0 = online> <can write>. It has no charging flag,
+    // and while the keyboard is away it keeps the last level. Not confirmed on hardware.
+    name: 'Akko 2.4G receiver', kind: 'keyboard', vendorId: 0x25a7, productIds: [0x2420],
+    channel: { usagePage: 0x0001, usage: 0x0006 },
+    steps: [
+      { via: 'feature', request: pad([0x00, 0xfd], 65), reportId: 0x00, length: 65, wait: 20, tries: 4, parse: akkoMode },
+      { via: 'feature', request: pad([0x00, 0xfb], 65), reportId: 0x00, length: 65, wait: 20, tries: 4, parse: akkoBattery },
+    ],
   },
   {
     // ATK YOGO 75 PRO keyboard on its 2.4G dongle 373B:11FF (issue #444), as ATK's own ATK HUB reads it (v3.2.35,

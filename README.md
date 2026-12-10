@@ -176,7 +176,7 @@ Battery Hub reads the devices below directly, plus any Bluetooth device that rep
 | I-CHIP | not confirmed yet: Icefall PRO G375 (379a:0921) |
 | YICHIP 2.4G receiver | AJAZZ AJ159 APEX, AJ179 PRO, Lingbao M5 Pro, Attack Shark R2 and other mice and keyboards on YICHIP and Rongyuan receivers (also MonsGeek, Epomaker, MSI, Trust and VGN ones) |
 | BY Tech | PIAO 8K, EWEADN S9 and other BY Tech mice |
-| Akko, Telink, Wobkey | Mice on the Akko 8K receiver, and Telink mice and Wobkey keyboards on the same platform |
+| Akko, Telink, Wobkey | Mice on the Akko 8K receiver, and Telink mice and Wobkey keyboards on the same platform, and keyboards on Akko's 2.4G receiver (not confirmed yet) |
 | Ardor Gaming | not confirmed yet: Renegade mouse (2.4G receiver 25a7:fa4a) |
 | VGN | Dragonfly 3 MasterGT, Dragonfly Y2 / F1 V2, F1 V2 Extreme, Falcon3 Extreme and other VGN mice; N75 V2, V108, V87 V2, V98pro V3 keyboard dongles; not confirmed yet: V98Pro V4 (2.4G dongle) |
 | Keychron, SKN | Mice on the Ultra-Link 8K receiver; Nape Pro trackball |

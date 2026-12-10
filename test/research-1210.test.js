@@ -167,3 +167,19 @@ test('Run check: a device list that timed out says so, not "reinstall" (#355)', 
   assert.match(JSON.stringify(result), /took too long to list your USB devices/);
   assert.doesNotMatch(JSON.stringify(result), /Reinstall/);
 });
+
+test('Akko 2.4G receiver 25a7:2420: FD mode check, then FB level (#456)', () => {
+  const { find } = require('../src/main/hid/drivers/table');
+  const entry = find({ vendorId: 0x25a7, productId: 0x2420, channels: [{ usagePage: 1, usage: 6 }] });
+  assert.ok(entry && /Akko/.test(entry.name));
+  const [mode, level] = entry.steps;
+  assert.deepStrictEqual(mode.request.slice(0, 2), [0x00, 0xfd]);
+  assert.deepStrictEqual(level.request.slice(0, 2), [0x00, 0xfb]);
+  const frame = (bytes) => [0x00, ...bytes, ...new Array(64 - bytes.length).fill(0)];
+  assert.deepStrictEqual(mode.parse(frame([0xaa, 0x55])), {});
+  assert.strictEqual(mode.parse(frame([0x00, 0x00])), null);
+  assert.deepStrictEqual(level.parse(frame([0x01, 57, 0x00, 0x01])), { capacity: 57, charging: false });
+  assert.deepStrictEqual(level.parse([0x01, 57, 0x00, 0x01]), { capacity: 57, charging: false });
+  assert.ok(level.parse(frame([0x01, 57, 0x01])).offline);
+  assert.strictEqual(level.parse(frame([0x00, 57, 0x00])), null);
+});
