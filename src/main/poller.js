@@ -5,6 +5,8 @@ const system = require('./system-batteries');
 const hidClient = require('./hid/hid-client');
 const monitor = require('./monitor');
 const store = require('./store');
+const luxpower = require('./luxpower');
+const deye = require('./deye');
 const { pushHistory } = require('./history');
 const { isExpectedFailure } = require('./diagnostics');
 
@@ -133,12 +135,18 @@ function isTracked(id) {
 // the event-driven monitor path.
 function commitReading(id, reading, onUpdate) {
   if (!isTracked(id)) return;
+  const cfg = store.getDevices()[id];
+  const patch = readingPatch(id, cfg, reading);
+  store.upsertDevice(id, patch);
+  onUpdate({ ...cfg, ...patch });
+}
+
+function readingPatch(id, cfg, reading) {
   const charging = reading.charging === null || reading.charging === undefined
     ? inferCharging(id, reading.capacity)
     : reading.charging;
-  const cfg = store.getDevices()[id] || { id };
   const now = Date.now();
-  const patch = {
+  return {
     lastReading: { ...reading, charging },
     lastReadingAt: now,
     lastError: null,
@@ -146,8 +154,57 @@ function commitReading(id, reading, onUpdate) {
     online: true,
     history: pushHistory(cfg.history, reading.capacity, charging, now),
   };
-  store.upsertDevice(id, patch);
-  onUpdate({ ...cfg, ...patch });
+}
+
+const inverters = new Map([
+  [luxpower.DRIVER_ID, { ...luxpower, product: 'LuxPower', manufacturer: 'LuxpowerTek', key: (profile) => profile.inverterSerial }],
+  [deye.DRIVER_ID, { ...deye, product: 'Deye', manufacturer: 'Deye', key: ({ host, port, unitId }) => `${host}:${port}:${unitId}` }],
+]);
+const isInverter = (driverId) => inverters.has(driverId);
+
+let addingInverter = false;
+async function addInverter(driverId, input, onUpdate) {
+  const driver = inverters.get(driverId);
+  const profile = driver?.connectionProfile(input);
+  if (!profile) return { error: 'settings' };
+  if (addingInverter) return { error: 'busy' };
+  addingInverter = true;
+  try {
+    return await withPollingPaused(async () => {
+      let reading;
+      try {
+        reading = await driver.readBattery(profile);
+      } catch (error) {
+        return { error: error.code || 'connection' };
+      }
+      const id = `${driverId}:${driver.key(profile)}`;
+      const cfg = store.getDevices()[id] || {};
+      const device = store.upsertDevice(id, {
+        driverId,
+        deviceType: 'inverter',
+        product: driver.product,
+        manufacturer: driver.manufacturer,
+        profile,
+        hidden: false,
+        ...readingPatch(id, cfg, reading),
+      });
+      onUpdate(device);
+      return { ok: true };
+    });
+  } finally {
+    addingInverter = false;
+  }
+}
+
+async function pollInverters(onUpdate, only) {
+  const devices = Object.values(store.getDevices()).filter((cfg) =>
+    isInverter(cfg.driverId) && !cfg.hidden && (!only || only.includes(cfg.id)));
+  await Promise.all(devices.map(async ({ id, driverId, profile }) => {
+    const reading = await inverters.get(driverId).readBattery(profile).catch(() => null);
+    if (!isTracked(id)) return;
+    if (reading) commitReading(id, reading, onUpdate);
+    else onUpdate(store.upsertDevice(id, { online: false, lastError: 'not connected', failedReads: 0 }));
+  }));
 }
 
 // Run fn with polling held off, after any poll already in flight has finished. A poll during
@@ -176,7 +233,9 @@ async function pollOnce(onUpdate, { force = false, only = null } = {}) {
       // runs alongside them and only the cards read through Windows wait for it.
       systemScan = system.scan().catch(() => {});
     }
-    await pollAllDevices(onUpdate, only);
+    // A network battery can still answer when opening or enumerating HID devices fails.
+    const results = await Promise.allSettled([pollAllDevices(onUpdate, only), pollInverters(onUpdate, only)]);
+    for (const result of results) if (result.status === 'rejected') throw result.reason;
     if (systemScan) await systemScan;
   } finally {
     systemScan = null;
@@ -407,7 +466,7 @@ async function pollAllDevices(onUpdate, only = null) {
   for (const id of order) {
     if (only && !only.includes(id)) continue;
     const cfg = saved[id];
-    if (!isTracked(id)) continue;
+    if (isInverter(cfg.driverId) || !isTracked(id)) continue;
     const routes = routesOf(cfg);
 
     // Event-driven devices (headset): a long-lived subprocess owns the connection and
@@ -576,4 +635,4 @@ function restart(onUpdate) {
   start(onUpdate);
 }
 
-module.exports = { start, stop, restart, pollOnce, onUsbChange, withPollingPaused, isClaimed, setCardsChangedHandler, isAway, isNapping, inferCharging };
+module.exports = { start, stop, restart, pollOnce, onUsbChange, withPollingPaused, addInverter, isInverter, isClaimed, setCardsChangedHandler, isAway, isNapping, inferCharging };

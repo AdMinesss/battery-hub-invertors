@@ -130,6 +130,12 @@ const DRAW_TRAY_KIND = `function drawTrayKind(x, s, kind, fill, color, charging,
   } else if (kind === 'pen') {
     line(22.5, 2.5, 27.5, 7.5, 10.5, 20.5, 4.5, 21.5, 5.5, 15.5, 22.5, 2.5);
     line(19.5, 5.5, 24.5, 10.5);
+  } else if (kind === 'inverter') {
+    rr(4, 2, 24, 19, 3); x.stroke();
+    line(8, 21, 8, 22); line(24, 21, 24, 22);
+    x.beginPath(); x.moveTo(8, 13);
+    x.bezierCurveTo(11.5, 6.5, 13.5, 7.5, 16, 12);
+    x.bezierCurveTo(18.5, 16.5, 20.5, 17.5, 24, 11); x.stroke();
   } else { // plug
     line(12, 2, 12, 7); line(20, 2, 20, 7);
     x.beginPath(); x.moveTo(7.5, 7); x.lineTo(24.5, 7); x.lineTo(24.5, 11); x.arc(16, 11, 8.5, 0, Math.PI); x.closePath(); x.fill(); x.stroke();

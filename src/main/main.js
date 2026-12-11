@@ -368,12 +368,18 @@ ipcMain.handle('devices:list-live', async () => {
 ipcMain.handle('devices:list-saved', () => store.getDevices());
 
 ipcMain.handle('devices:add', (evt, { id, driverId, profile, product, manufacturer, deviceType }) => {
+  if (poller.isInverter(driverId)) throw new Error('Use the inverter setup');
   const saved = store.upsertDevice(id, {
     driverId, profile: profile || null, product, manufacturer, hidden: false,
     ...(deviceType ? { deviceType } : {}),
   });
   restartPoller();
   return saved;
+});
+
+ipcMain.handle('devices:add-inverter', (evt, driverId, profile) => {
+  if (!mainWindow || evt.senderFrame !== mainWindow.webContents.mainFrame) return { error: 'settings' };
+  return poller.addInverter(driverId, profile, broadcast);
 });
 
 ipcMain.handle('devices:remove', (evt, id) => {

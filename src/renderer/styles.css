@@ -644,6 +644,11 @@ html, body {
 .calibrate-form { display: flex; flex-direction: column; gap: 14px; }
 .form-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .form-row input[type="number"] { width: 88px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--hover-fill); color: var(--text); font-size: 13px; }
+.inverter-form { max-width: 460px; }
+.inverter-form .form-row { flex-wrap: wrap; justify-content: space-between; }
+.inverter-form .step-desc { margin-bottom: 0; }
+.inverter-form input[type="text"] { width: 160px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--hover-fill); color: var(--text); font-size: 13px; }
+.inverter-status:empty { display: none; }
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
 
 /* pairing scan */

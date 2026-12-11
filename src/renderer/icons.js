@@ -1,6 +1,7 @@
 // Fluent UI System Icons (MIT, Microsoft), 20px regular. The set has no computer mouse, so that
 // one is drawn here to match its weight.
 const ICON_PATHS = {
+  "inverter": "M5 2h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-1v1h-1v-1H7v1H6v-1H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 1a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H5Zm2 2h6v1H7V5Zm-.5 7a.5.5 0 0 1-.85-.52C6.4 10.1 7.3 9 8.5 9c1.13 0 1.55.93 1.95 1.76.32.68.59 1.24 1.05 1.24.68 0 1.28-.79 2-2a.5.5 0 0 1 .86.52C13.56 11.88 12.7 13 11.5 13c-1.11 0-1.55-.92-1.95-1.76C9.23 10.56 8.97 10 8.5 10c-.65 0-1.27.78-2 2Z",
   "checkOk": "M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16m0 1a7 7 0 1 0 0 14 7 7 0 0 0 0-14m3.36 4.65c.17.17.2.44.06.63l-.06.07-4 4a.5.5 0 0 1-.64.07l-.07-.06-2-2a.5.5 0 0 1 .63-.77l.07.06L9 11.3l3.65-3.65c.2-.2.51-.2.7 0",
   "checkWarn": "M7.37 3.56a3 3 0 0 1 5.26 0l5.5 10A3 3 0 0 1 15.5 18h-11a3 3 0 0 1-2.63-4.44zm4.38.48a2 2 0 0 0-3.5 0l-5.5 10A2 2 0 0 0 4.5 17h11a2 2 0 0 0 1.75-2.96zM10 12.75a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5m0-6.25c.28 0 .5.22.5.5v4a.5.5 0 0 1-1 0V7c0-.28.22-.5.5-.5",
   "checkFail": "M10 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16m0 1a7 7 0 1 0 0 14 7 7 0 0 0 0-14M7.8 7.11l.08.06L10 9.3l2.12-2.12a.5.5 0 0 1 .64-.06l.07.06c.17.18.2.44.06.64l-.06.07L10.7 10l2.12 2.12c.17.17.2.44.06.64l-.06.07a.5.5 0 0 1-.64.06l-.07-.06L10 10.7l-2.12 2.12a.5.5 0 0 1-.64.06l-.07-.06a.5.5 0 0 1-.06-.64l.06-.07L9.3 10 7.17 7.88a.5.5 0 0 1-.06-.64l.06-.07a.5.5 0 0 1 .64-.06",
@@ -21,6 +22,7 @@ const ICON_PATHS = {
 
 function iconFor(product, driverId) {
   const p = (product || '').toLowerCase();
+  if (driverId === 'luxpower' || driverId === 'deye') return 'inverter';
   if (driverId === 'mchose' || driverId === 'audeze' || driverId === 'inzone' || p.includes('headset') || p.includes('headphone') || p.includes('earbud') || p.includes('buds')
     || /\b(barracuda|blackshark|kraken|nari)\b/.test(p)) return 'headset'; // Razer headsets don't say "headset"
   if (driverId === 'playstation' || p.includes('xbox')) return 'controller';
@@ -48,7 +50,7 @@ function iconSvg(name, size = 20) {
 
 // Device types that have their own tray pictures (assets/tray/tray-<type>-<level>.png).
 // Every icon a device can be given in the app has one, so the tray follows the app's choice.
-const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller', 'mic', 'speaker', 'camera', 'pen', 'plug'];
+const TRAY_KINDS = ['mouse', 'keyboard', 'headset', 'controller', 'mic', 'speaker', 'camera', 'pen', 'plug', 'inverter'];
 
 // The main process uses this file too, to pick a device's tray picture.
 if (typeof module !== 'undefined' && module.exports) module.exports = { ICON_PATHS, TRAY_KINDS, iconFor, deviceIconName };

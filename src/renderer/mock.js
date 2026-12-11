@@ -60,6 +60,13 @@ if (!window.batteryHub) {
     ]),
     listSavedDevices: async () => sample,
     addDevice: async () => ({}),
+    addInverter: async (driverId, profile) => {
+      const isDeye = driverId === 'deye';
+      const id = isDeye ? `deye:${profile.host}:${profile.port}:${profile.unitId}` : `luxpower:${profile.inverterSerial}`;
+      sample[id] = { id, product: isDeye ? 'Deye' : 'LuxPower', driverId, deviceType: 'inverter',
+        online: true, lastReadingAt: Date.now(), lastReading: { capacity: 74, charging: true } };
+      return { ok: true };
+    },
     removeDevice: async () => true,
     renameDevice: async (id, name) => { if (sample[id]) sample[id].customName = name; return sample[id]; },
     setDeviceIcon: async (id, icon) => { if (sample[id]) sample[id].customIcon = icon; return sample[id]; },

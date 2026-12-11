@@ -91,6 +91,16 @@ Open **Add device**. Devices Battery Hub recognises are marked **Supported**: ju
 3. Pick the value that matches your current battery level.
 4. If the device uses a different scale, enter your real level and Battery Hub converts it from then on.
 
+### Connect a LuxPower inverter
+
+Open **Add device → LuxPower inverter → Set up**. Enter the Wi-Fi dongle's local IPv4 address, its TCP port (normally `8000`), and the 10-character serial numbers of both the dongle and the inverter. Select **Connect**. Battery Hub reads the charge level and charging status before adding the card.
+
+The dongle must support the [local LuxPower TCP protocol](https://github.com/ant0nkr/luxpower-ha-integration#port-8000-connects-then-resets). Battery Hub reads battery data over the local network. If the dongle's address changes, run setup again with the same inverter serial number to keep the card and its history.
+
+### Connect a Deye inverter
+
+Open **Add device → Deye inverter → Set up**. Enter the IPv4 address of the Modbus TCP endpoint and its port (usually `502`), the inverter's Modbus unit ID (usually `1`), and the inverter family. Select **LP1** for the single-phase hybrid map or **LP3 / HP3** for the three-phase hybrid map. Battery Hub reads the primary battery level and charging status using Modbus function `03`. Your inverter or RS485 gateway must expose standard Modbus TCP.
+
 ### The dashboard
 
 Each card shows the level with a green, yellow or red ring, whether it's charging, a history sparkline, the time left and how old the reading is. Click a card for its full history. From the ⋯ menu you can rename a device, change its icon or hide it, and you can drag cards to reorder them. Hidden devices keep their setup, are no longer polled and can be restored at any time.
@@ -98,6 +108,8 @@ Each card shows the level with a green, yellow or red ring, whether it's chargin
 ### Settings
 
 Language, theme, card density, reduce motion, low-battery level, tray icons, launch at login and refresh interval.
+
+Set **Settings → System tray → Tray layout → Icons in a row** for one tray icon per connected device. To keep an icon next to the clock, drag it out of the Windows tray overflow.
 
 ## Supported devices
 
@@ -201,7 +213,7 @@ A device connected two ways, such as a controller on its cable and over Bluetoot
 
 ## Privacy
 
-Battery Hub runs entirely on your PC and collects nothing. It goes online only to reach GitHub: to check for and download updates, and for the version check in **Settings → Help**. Device reports and support requests open a filled-in GitHub form in your browser, and nothing is sent until you submit it yourself. Battery history and settings stay in `%APPDATA%\battery-hub`.
+Battery Hub runs entirely on your PC and collects nothing. It reaches GitHub for updates and the version check in **Settings → Help**. Inverter readings stay on your local network. Device reports and support requests open a filled-in GitHub form in your browser, and nothing is sent until you submit it yourself. Battery history and settings stay in `%APPDATA%\battery-hub`.
 
 ## Building from source
 

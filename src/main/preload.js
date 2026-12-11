@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('batteryHub', {
   listLiveDevices: () => ipcRenderer.invoke('devices:list-live'),
   listSavedDevices: () => ipcRenderer.invoke('devices:list-saved'),
   addDevice: (payload) => ipcRenderer.invoke('devices:add', payload),
+  addInverter: (driverId, profile) => ipcRenderer.invoke('devices:add-inverter', driverId, profile),
   removeDevice: (id) => ipcRenderer.invoke('devices:remove', id),
   renameDevice: (id, name) => ipcRenderer.invoke('devices:rename', { id, name }),
   setDeviceIcon: (id, icon) => ipcRenderer.invoke('devices:set-icon', { id, icon }),

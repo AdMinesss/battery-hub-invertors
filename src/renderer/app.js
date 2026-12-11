@@ -537,6 +537,65 @@ async function triggerRescan() {
 
 document.getElementById('rescan-btn').addEventListener('click', triggerRescan);
 
+function wireInverterSetup(driverId, readFields, errors) {
+  const form = document.getElementById(`${driverId}-form`);
+  const status = document.getElementById(`${driverId}-status`);
+  const setup = document.getElementById(`${driverId}-setup`);
+  const button = form.querySelector('button');
+  setup.addEventListener('click', () => {
+    switchView(driverId);
+    form.elements.host.focus();
+  });
+  document.getElementById(`${driverId}-back`).addEventListener('click', () => {
+    switchView('discover');
+    setup.focus();
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const { host, port } = form.elements;
+    button.disabled = true;
+    status.textContent = 'Connecting to inverter…';
+    try {
+      const result = await window.batteryHub.addInverter(driverId, {
+        host: host.value, port: port.valueAsNumber, ...readFields(form.elements),
+      });
+      if (result.ok) {
+        form.reset();
+        status.textContent = '';
+        if (state.view === driverId) switchView('dashboard');
+        else if (state.view === 'dashboard') refreshDashboard();
+      } else {
+        status.textContent = result.error === 'busy' ? 'An inverter connection check is already in progress.'
+          : (Object.hasOwn(errors, result.error) ? errors[result.error] : errors.unknown);
+      }
+    } catch (_) {
+      status.textContent = errors.unknown;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+wireInverterSetup('luxpower', ({ dongleSerial, inverterSerial }) => ({
+  dongleSerial: dongleSerial.value, inverterSerial: inverterSerial.value,
+}), {
+  settings: 'Enter a valid IPv4 address, port, and both 10-character serial numbers.',
+  unreachable: 'The LuxPower address did not respond. Check the current dongle IP in your router and make sure the dongle is connected.',
+  refused: 'The device refused the TCP connection. Check the port and confirm the dongle supports local access.',
+  connection: 'TCP connected, but LuxPower did not return battery data. Check both serial numbers and confirm the dongle supports local access.',
+  unknown: 'Could not read the LuxPower battery. Check the dongle address, port, and both serial numbers.',
+});
+
+wireInverterSetup('deye', ({ unitId, family }) => ({ unitId: unitId.valueAsNumber, family: family.value }), {
+  settings: 'Enter a valid IPv4 address, TCP port, Modbus unit ID and inverter family.',
+  unreachable: 'The Modbus TCP address did not respond. Check the IP address and network connection.',
+  refused: 'The device refused the TCP connection. Check the Modbus TCP port.',
+  connection: 'No valid Modbus TCP reply. Check the Modbus unit ID and the gateway mode.',
+  registers: 'Deye did not return valid battery readings. Check the inverter family and battery connection.',
+  unknown: 'Could not read the Deye battery.',
+});
+
 // ---------- calibration wizard ----------
 
 async function startCalibration(id, product, manufacturer) {
@@ -767,7 +826,7 @@ function startRename(card, dev) {
 // ---------- change icon ----------
 
 // Picking one stores a customIcon override; "Auto" clears it and falls back to the automatic icon (deviceIconName).
-const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen']];
+const ICON_CHOICES = [['mouse', 'Mouse'], ['keyboard', 'Keyboard'], ['headset', 'Headset'], ['mic', 'Microphone'], ['speaker', 'Speaker'], ['camera', 'Camera'], ['controller', 'Controller'], ['pen', 'Pen'], ['inverter', 'Inverter']];
 
 function openIconPicker(card, dev) {
   document.querySelectorAll('.icon-picker').forEach((p) => p.remove()); // one at a time

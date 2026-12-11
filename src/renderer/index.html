@@ -80,7 +80,73 @@
               <span>Rescan</span>
             </button>
           </header>
-          <div class="list" id="discover-list"></div>
+          <div class="list">
+            <div class="list-item">
+              <div class="list-item-main">
+                <span class="list-item-emoji" data-icon="inverter"></span>
+                <div class="list-item-title">LuxPower inverter</div>
+              </div>
+              <button class="btn btn-primary" id="luxpower-setup">Set up</button>
+            </div>
+            <div class="list-item">
+              <div class="list-item-main">
+                <span class="list-item-emoji" data-icon="inverter"></span>
+                <div class="list-item-title">Deye inverter</div>
+              </div>
+              <button class="btn btn-primary" id="deye-setup">Set up</button>
+            </div>
+            <div class="list" id="discover-list"></div>
+          </div>
+        </section>
+
+        <section id="view-luxpower" class="view">
+          <header class="view-header">
+            <div class="header-with-back">
+              <button class="btn btn-ghost btn-icon" id="luxpower-back" title="Back">
+                <svg width="14" height="14" viewBox="0 0 14 14"><path d="M8.5 2.5 L4 7 l4.5 4.5" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <h1>LuxPower inverter</h1>
+            </div>
+          </header>
+          <div class="calibrate-body">
+            <form class="step-card calibrate-form inverter-form" id="luxpower-form">
+              <p class="step-desc">Use a compatible Wi-Fi dongle on the same network as this PC.</p>
+              <label class="form-row">Dongle IPv4 address <input name="host" type="text" inputmode="decimal" dir="ltr" maxlength="15" placeholder="192.168.1.10" required /></label>
+              <label class="form-row">TCP port <input name="port" type="number" min="1" max="65535" value="8000" dir="ltr" required /></label>
+              <label class="form-row">Dongle serial number <input name="dongleSerial" type="text" pattern="[A-Za-z0-9]{10}" maxlength="10" dir="ltr" required /></label>
+              <label class="form-row">Inverter serial number <input name="inverterSerial" type="text" pattern="[A-Za-z0-9]{10}" maxlength="10" dir="ltr" required /></label>
+              <div><button class="btn btn-primary" type="submit">Connect</button></div>
+              <p class="settings-hint inverter-status" id="luxpower-status" role="status"></p>
+            </form>
+          </div>
+        </section>
+
+        <section id="view-deye" class="view">
+          <header class="view-header">
+            <div class="header-with-back">
+              <button class="btn btn-ghost btn-icon" id="deye-back" title="Back">
+                <svg width="14" height="14" viewBox="0 0 14 14"><path d="M8.5 2.5 L4 7 l4.5 4.5" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <h1>Deye inverter</h1>
+            </div>
+          </header>
+          <div class="calibrate-body">
+            <form class="step-card calibrate-form inverter-form" id="deye-form">
+              <p class="step-desc">Enter the address of your Modbus TCP endpoint.</p>
+              <label class="form-row">IPv4 address <input name="host" type="text" inputmode="decimal" dir="ltr" maxlength="15" placeholder="192.168.1.10" required /></label>
+              <label class="form-row">TCP port <input name="port" type="number" min="1" max="65535" value="502" dir="ltr" required /></label>
+              <label class="form-row">Modbus unit ID <input name="unitId" type="number" min="1" max="247" value="1" dir="ltr" required /></label>
+              <label class="form-row">Inverter family
+                <select class="select" name="family" required>
+                  <option value="" disabled selected>Select a family</option>
+                  <option value="single">Single-phase hybrid (LP1)</option>
+                  <option value="three">Three-phase hybrid (LP3 / HP3)</option>
+                </select>
+              </label>
+              <div><button class="btn btn-primary" type="submit">Connect</button></div>
+              <p class="settings-hint inverter-status" id="deye-status" role="status"></p>
+            </form>
+          </div>
         </section>
 
         <section id="view-calibrate" class="view">
@@ -218,18 +284,18 @@
             <div class="settings-row">
               <div class="settings-label">
                 <span class="settings-title">Tray battery icons</span>
-                <span class="settings-hint">Show a taskbar icon per device with its level.</span>
+                <span class="settings-hint">Show battery status in the Windows system tray.</span>
               </div>
               <button class="toggle" data-setting="trayEnabled" role="switch"><span class="toggle-knob"></span></button>
             </div>
             <div class="settings-row" data-depends="trayEnabled">
               <div class="settings-label">
                 <span class="settings-title">Tray layout</span>
-                <span class="settings-hint">One icon per device, or a single icon listing them all.</span>
+                <span class="settings-hint">Drag icons from the Windows tray overflow to show them next to the clock.</span>
               </div>
               <div class="segmented" data-setting="trayMode">
-                <button data-value="perDevice">Per device</button>
-                <button data-value="list">Single list</button>
+                <button data-value="list">Single icon</button>
+                <button data-value="perDevice">Icons in a row</button>
               </div>
             </div>
             <div class="settings-row" data-depends="trayEnabled">
